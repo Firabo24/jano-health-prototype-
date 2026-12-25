@@ -1,6 +1,6 @@
 /**
  * Jano Health — Post-Core Execution Track 3
- * First-Site Deployment Readiness & Go-Live Execution Center
+ * First-Site Readiness Planning Center
  *
  * Operational Command Center for:
  * 1. Repository Reality Audit & Capability Matrix
@@ -51,6 +51,8 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
   const [deploymentPlan] = useState(firstSiteReadinessService.getDeploymentPlan());
   const [satExecutions, setSatExecutions] = useState(firstSiteReadinessService.getSatExecutions());
   const [readiness] = useState(firstSiteReadinessService.getReadinessAssessment());
+  const [clinicalGates] = useState(firstSiteReadinessService.evaluateClinicalSafetyGates());
+  const [securityGates] = useState(firstSiteReadinessService.evaluateProductionSecurityGates());
   const [decision, setDecision] = useState(firstSiteReadinessService.getDecisionDossier());
   const [readinessPkg, setReadinessPkg] = useState<FirstSiteDeploymentReadinessPackage | null>(null);
   const [runbookOpen, setRunbookOpen] = useState(false);
@@ -58,30 +60,18 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
 
   // Form states for recording On-Site SAT
   const [selectedSatCat, setSelectedSatCat] = useState<SatCategory>('OFFLINE');
-  const [satOperator, setSatOperator] = useState('Dr. Tadesse (Field Clinician)');
-  const [satActualObs, setSatActualObs] = useState('Encounter created on physical tablet disconnected from hub; verified instant IDB persistence.');
+  const [satOperator, setSatOperator] = useState('');
+  const [satActualObs, setSatActualObs] = useState('');
 
   const handleRecordOnSiteSat = () => {
-    try {
-      const exec = firstSiteReadinessService.recordOnSiteSatExecution({
-        category: selectedSatCat,
-        testOperator: satOperator,
-        actualBehavior: satActualObs,
-        result: 'PASS',
-        sha256EvidenceHash: 'a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8',
-      });
-      setSatExecutions([...firstSiteReadinessService.getSatExecutions()]);
-      setActionMessage(`On-Site SAT record saved for category: ${selectedSatCat}.`);
-    } catch (err: unknown) {
-      setActionMessage(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    setActionMessage('NOT RUN. No pilot facility has been selected or authorized. The prototype does not accept supplied text or hashes as on-site SAT evidence.');
   };
 
   const handleGeneratePackage = () => {
     try {
       const pkg = firstSiteReadinessService.generateReadinessPackage();
       setReadinessPkg(pkg);
-      setActionMessage('First-Site Readiness Package compiled with SHA-256 cryptographic seal.');
+      setActionMessage('Unsealed planning package generated. No cryptographic seal or go-live approval is claimed.');
     } catch (err: unknown) {
       setActionMessage(`Error: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -90,14 +80,14 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
   const handleUpdateDecision = (outcome: GoNoGoOutcome) => {
     const res = firstSiteReadinessService.recordGoNoGoDecision({
       outcome,
-      reviewerName: 'Clinical Safety Officer & Operations Board',
-      reviewerRole: 'CSO & Deployment Director',
-      licenseOrCredential: 'MD, MPH, ISO 14971 Certified',
-      rationale: `Manual governance decision recorded: ${outcome}. Evaluated based on repository readiness audit and site blockers.`,
+      reviewerName: 'Not assigned',
+      reviewerRole: 'No authorized facility reviewer appointed',
+      licenseOrCredential: 'Not provided',
+      rationale: 'No facility is selected or authorized; no site-readiness, clinical, legal, or independent evidence has been verified.',
     });
     if (res.success && res.dossier) {
       setDecision(res.dossier);
-      setActionMessage(`Go/No-Go Decision updated to: ${outcome}`);
+      setActionMessage('NOT_READY recorded. Human authorization is not verified and no go-live decision is issued.');
     } else {
       setActionMessage(`Decision update rejected: ${res.error}`);
     }
@@ -106,13 +96,13 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
   return (
     <div className="space-y-6 text-slate-100">
       {/* Statutory & Reality Banner */}
-      <div className="bg-slate-900 border border-emerald-500/40 rounded-lg p-4 bg-gradient-to-r from-slate-900 via-emerald-950/20 to-slate-900">
+      <div className="bg-slate-900 border border-teal-500/40 rounded-lg p-4 bg-gradient-to-r from-slate-900 via-teal-950/20 to-slate-900">
         <div className="flex items-start gap-3">
-          <Building className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
+          <Building className="w-5 h-5 text-teal-400 mt-0.5 shrink-0" />
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold tracking-wide text-emerald-300 uppercase">
-                Post-Core Track 3 — First-Site Deployment Readiness & Go-Live Execution
+                Post-Core Track 3 — First-Site Readiness Planning — No Site Selected
               </span>
               <span className="text-xs text-slate-400">· Site State:</span>
               <span className="text-xs font-mono font-bold text-amber-300 bg-amber-950/60 border border-amber-800 px-2 py-0.5 rounded">
@@ -148,7 +138,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           onClick={() => setActiveTab('audit')}
           className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
             activeTab === 'audit'
-              ? 'bg-emerald-500 text-slate-950 font-bold'
+              ? 'bg-teal-500 text-slate-950 font-bold'
               : 'text-slate-400 hover:text-white bg-slate-800/60'
           }`}
         >
@@ -197,7 +187,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           }`}
         >
           <Activity className="w-3.5 h-3.5" />
-          SAT 17 Categories (On-Site vs Synthetic)
+          SAT 17 Categories — Not Run
         </button>
         <button
           onClick={() => setActiveTab('gates')}
@@ -219,7 +209,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           }`}
         >
           <FileCheck2 className="w-3.5 h-3.5" />
-          Go/No-Go Dossier & Package
+          NOT_READY Dossier & Planning Package
         </button>
       </div>
 
@@ -235,7 +225,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                 </p>
               </div>
               <div className="text-xs font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1 rounded">
-                362 IDB STORES · ZERO DRIFT
+                362 IndexedDB stores in source schema — not field validated
               </div>
             </div>
 
@@ -259,23 +249,23 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] pt-1 border-t border-slate-900">
                     <div className="p-1.5 bg-slate-900/80 rounded border border-slate-800">
                       <span className="text-slate-500 block text-[10px]">Implemented</span>
-                      <span className="text-emerald-400 font-medium">YES (In Repo)</span>
+                      <span className={item.implemented ? "text-teal-300 font-medium" : "text-slate-400 font-medium"}>{item.implemented ? "YES — CODE PRESENT" : "NO — NOT CONFIGURED"}</span>
                     </div>
                     <div className="p-1.5 bg-slate-900/80 rounded border border-slate-800">
                       <span className="text-slate-500 block text-[10px]">Internal Tests</span>
-                      <span className="text-emerald-400 font-medium">VERIFIED (Passing)</span>
+                      <span className={item.internallyVerified ? "text-teal-300 font-medium" : "text-amber-300 font-medium"}>{item.internallyVerified ? "VERIFIED" : "NOT VERIFIED IN THIS DOSSIER"}</span>
                     </div>
                     <div className="p-1.5 bg-slate-900/80 rounded border border-slate-800">
                       <span className="text-slate-500 block text-[10px]">On-Site Tested</span>
-                      <span className="text-amber-400 font-medium">NOT YET (Pending)</span>
+                      <span className="text-amber-300 font-medium">{item.siteVerified ? "VERIFIED" : "NOT VERIFIED"}</span>
                     </div>
                     <div className="p-1.5 bg-slate-900/80 rounded border border-slate-800">
                       <span className="text-slate-500 block text-[10px]">External Assessed</span>
-                      <span className="text-slate-400 font-medium">ASPIRATIONAL</span>
+                      <span className="text-slate-400 font-medium">{item.externallyAssessed ? "ASSESSED" : "NOT ASSESSED"}</span>
                     </div>
                     <div className="p-1.5 bg-slate-900/80 rounded border border-slate-800">
                       <span className="text-slate-500 block text-[10px]">Prod Configured</span>
-                      <span className="text-amber-400 font-medium">CLEAN SANITIZED</span>
+                      <span className="text-slate-400 font-medium">{item.productionConfigured ? "CONFIGURED" : "NOT CONFIGURED"}</span>
                     </div>
                   </div>
 
@@ -398,10 +388,10 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   </span>
                 </div>
                 <ul className="text-slate-300 space-y-1 text-[11px]">
-                  <li>· Hardware compatibility: Verified (Android 12+ / Linux)</li>
-                  <li>· Local storage: Verified (362 stores, IndexedDB & SQLite)</li>
-                  <li>· Solar battery backup: Pending on-site commissioning</li>
-                  <li>· Offline operation: Fully proven in 15/15 regression tests</li>
+                  <li>· Hardware compatibility: Not assessed — no site or device selected</li>
+                  <li>· Source schema: 362 IndexedDB stores; no facility storage qualification</li>
+                  <li>· Power and backup: Not assessed — site survey required</li>
+                  <li>· Offline workflow: Code is present; current CI status and facility behavior are not asserted here</li>
                 </ul>
               </div>
 
@@ -415,9 +405,9 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                 </div>
                 <ul className="text-slate-300 space-y-1 text-[11px]">
                   <li>· Intended workflows: Triage, Outpatient SOAP, Dispense</li>
-                  <li>· Emergency care protection: Active & fail-closed</li>
-                  <li>· Medication formulary: Essential drug list loaded</li>
-                  <li>· Designated CSO: Pending formal written delegation letter</li>
+                  <li>· Emergency care protection: Not clinically validated or site verified</li>
+                  <li>· Medication formulary: Not loaded or verified for an authorized facility</li>
+                  <li>· Clinical Safety Officer: Not appointed</li>
                 </ul>
               </div>
 
@@ -430,10 +420,10 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   </span>
                 </div>
                 <ul className="text-slate-300 space-y-1 text-[11px]">
-                  <li>· Staff accounts provisioned: Pending site roster submission</li>
-                  <li>· Training curriculum: Ready (8h classroom + 16h shadow)</li>
-                  <li>· Competency assessments: Pending session delivery</li>
-                  <li>· Escalation contacts: Defined in support plan</li>
+                  <li>· Staff accounts: No facility roster or provisioning evidence</li>
+                  <li>· Training curriculum: Planning template only; no staff trained</li>
+                  <li>· Competency assessments: No records present</li>
+                  <li>· Escalation contacts: Not assigned; support agreement pending</li>
                 </ul>
               </div>
 
@@ -446,10 +436,10 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   </span>
                 </div>
                 <ul className="text-slate-300 space-y-1 text-[11px]">
-                  <li>· Site acceptance criteria: Formally approved (17 cats)</li>
-                  <li>· Medical data retention: 20-year statutory policy active</li>
-                  <li>· Incident procedures: Incident log separated from IT tickets</li>
-                  <li>· Regional Bureau MoA: Pending formal signature</li>
+                  <li>· Site acceptance criteria: Draft; facility approval not recorded</li>
+                  <li>· Medical-record retention: Not configured; authoritative Ethiopian source pending</li>
+                  <li>· Incident procedures: Not adopted by a pilot facility</li>
+                  <li>· Facility authorization: Not obtained</li>
                 </ul>
               </div>
             </div>
@@ -563,11 +553,11 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-slate-400">Synthetic Passing:</span>
-                <span className="font-mono text-emerald-400 font-bold">17/17</span>
+                <span className="font-mono text-amber-300 font-bold">{satExecutions.filter((t) => t.environment === 'LOCAL_SYNTHETIC' && t.result === 'PASS').length}/17</span>
                 <span className="text-slate-500">|</span>
                 <span className="text-slate-400">On-Site Verified:</span>
                 <span className="font-mono text-amber-400 font-bold">
-                  {satExecutions.filter((t) => t.environment === 'FACILITY_ON_SITE').length}/17
+                  {satExecutions.filter((t) => t.environment === 'FACILITY_ON_SITE' && t.result === 'PASS').length}/17
                 </span>
               </div>
             </div>
@@ -575,7 +565,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
             {/* Test Execution Recorder Form */}
             <div className="p-4 bg-slate-950 rounded border border-slate-800 text-xs space-y-3 mb-5">
               <span className="font-semibold text-emerald-400 block">
-                Record On-Site Physical Tablet SAT Execution
+                On-Site SAT is disabled until a facility and evidence verifier exist
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
@@ -609,6 +599,8 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   <input
                     type="text"
                     value={satOperator}
+                    disabled
+                    placeholder="Not available — no facility selected"
                     onChange={(e) => setSatOperator(e.target.value)}
                     className="w-full bg-slate-900 border border-slate-700 text-xs rounded p-1.5 text-slate-200"
                   />
@@ -618,16 +610,19 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   <input
                     type="text"
                     value={satActualObs}
+                    disabled
+                    placeholder="No site execution has occurred"
                     onChange={(e) => setSatActualObs(e.target.value)}
                     className="w-full bg-slate-900 border border-slate-700 text-xs rounded p-1.5 text-slate-200"
                   />
                 </div>
               </div>
               <button
+                disabled
                 onClick={handleRecordOnSiteSat}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-semibold transition-colors"
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-teal-500 text-white rounded text-xs font-semibold transition-colors"
               >
-                Log Physical On-Site SAT Execution
+                SAT NOT RUN — facility not selected
               </button>
             </div>
 
@@ -644,7 +639,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                       <span className="text-slate-300">{t.description}</span>
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      Observed: {t.actualObservedBehavior} · Operator: {t.testOperator}
+                      Observed: {t.actualObservedBehavior} · Operator: {t.testOperator ?? 'Not assigned'}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
@@ -657,7 +652,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                     >
                       {t.environment}
                     </span>
-                    <span className="text-emerald-400 font-mono font-bold">{t.result}</span>
+                    <span className="text-amber-300 font-mono font-bold">{t.result}</span>
                   </div>
                 </div>
               ))}
@@ -680,38 +675,38 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-slate-500 block text-[10px]">Clinician Review Required</span>
-                <span className="text-emerald-400 font-bold">TRUE (Mandatory)</span>
-                <p className="text-[10px] text-slate-400">AI advisory outputs cannot bypass treating doctor.</p>
+                <span className="text-teal-300 font-bold">{clinicalGates.clinicianReviewRequired ? "TRUE — REQUIRED" : "NOT VERIFIED"}</span>
+                <p className="text-[10px] text-slate-400">No clinical AI model is configured; clinician review remains a required design constraint.</p>
               </div>
 
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-slate-500 block text-[10px]">Autonomous Mutation Allowed</span>
-                <span className="text-rose-400 font-bold">FALSE (Strictly Prohibited)</span>
+                <span className="text-teal-300 font-bold">{clinicalGates.isAutonomousMutationAllowed ? "TRUE — NOT ACCEPTABLE" : "FALSE — PROHIBITED"}</span>
                 <p className="text-[10px] text-slate-400">Zero automated database mutations permitted.</p>
               </div>
 
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-slate-500 block text-[10px]">Emergency Triage Protection</span>
-                <span className="text-emerald-400 font-bold">ACTIVE & UNBLOCKED</span>
-                <p className="text-[10px] text-slate-400">Emergency workflows never blocked by license or sync.</p>
+                <span className="text-amber-300 font-bold">{clinicalGates.emergencyTriageProtectionActive ? "VERIFIED" : "NOT VERIFIED"}</span>
+                <p className="text-[10px] text-slate-400">Requires clinical and site validation before live use.</p>
               </div>
 
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-slate-500 block text-[10px]">Wrong-Patient Prevention</span>
-                <span className="text-emerald-400 font-bold">ACTIVE & ENFORCED</span>
-                <p className="text-[10px] text-slate-400">Dual-identifier confirmation on every encounter.</p>
+                <span className="text-amber-300 font-bold">{clinicalGates.wrongPatientPreventionVerified ? "VERIFIED" : "NOT VERIFIED"}</span>
+                <p className="text-[10px] text-slate-400">Identity workflow has not been validated at a facility.</p>
               </div>
 
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-slate-500 block text-[10px]">Offline Mesh Synchronization</span>
-                <span className="text-emerald-400 font-bold">ACTIVE (P2P Idempotent)</span>
-                <p className="text-[10px] text-slate-400">Zero data loss on complete WAN disconnection.</p>
+                <span className="text-amber-300 font-bold">{clinicalGates.queueRecoveryAndSyncVerified ? "VERIFIED" : "NOT VERIFIED"}</span>
+                <p className="text-[10px] text-slate-400">No site synchronization or data-loss validation has been performed.</p>
               </div>
 
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-slate-500 block text-[10px]">Medical Data Retention</span>
-                <span className="text-emerald-400 font-bold">20 STATUTORY YEARS</span>
-                <p className="text-[10px] text-slate-400">Permanent patient record protection enacted.</p>
+                <span className="text-amber-300 font-bold">{readiness.governance.statutoryRetentionPolicyEnacted ? "VERIFIED" : "NOT CONFIGURED"}</span>
+                <p className="text-[10px] text-slate-400">No statutory retention duration has been verified or configured.</p>
               </div>
             </div>
           </div>
@@ -727,7 +722,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               <div>
                 <h3 className="text-sm font-semibold text-white">Go/No-Go Governance Decision</h3>
                 <p className="text-xs text-slate-400">
-                  Only an authorized human decision can approve live activation. Evaluated against 5 physical blockers.
+                  This prototype can record NOT_READY only. No human authorization or go-live decision can be verified here.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -758,48 +753,35 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-slate-500">Reviewer Credential: </span>
-                  <span className="text-slate-300">{decision.authorizedReviewer.licenseOrCredential}</span>
+                  <span className="text-slate-300">{decision.authorizedReviewer.licenseOrCredential ?? 'Not provided'}</span>
                 </div>
                 <div>
                   <span className="text-slate-500">Signoff Timestamp: </span>
-                  <span className="text-slate-300 font-mono">{decision.signoffTimestamp}</span>
+                  <span className="text-slate-300 font-mono">{decision.signoffTimestamp ?? 'Not signed'}</span>
                 </div>
                 <div>
                   <span className="text-slate-500">Human Authorization: </span>
-                  <span className="text-emerald-400 font-mono">VERIFIED HUMAN CSO</span>
+                  <span className="text-amber-300 font-mono">{decision.humanAuthorizationVerified ? "VERIFIED" : "NOT VERIFIED / NOT SIGNED"}</span>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-slate-800">
               <button
-                onClick={() => handleUpdateDecision('READY_WITH_BLOCKERS')}
-                className="px-3 py-1.5 bg-amber-600/80 hover:bg-amber-600 text-white rounded text-xs font-medium"
-              >
-                Set READY_WITH_BLOCKERS
-              </button>
-              <button
                 onClick={() => handleUpdateDecision('NOT_READY')}
-                className="px-3 py-1.5 bg-rose-600/80 hover:bg-rose-600 text-white rounded text-xs font-medium"
+                className="px-3 py-1.5 bg-rose-700/80 hover:bg-rose-700 text-white rounded text-xs font-medium"
               >
-                Set NOT_READY
+                Record NOT_READY
               </button>
-              <button
-                onClick={() => handleUpdateDecision('CONDITIONALLY_READY')}
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded text-xs font-medium"
-              >
-                Set CONDITIONALLY_READY
-              </button>
-            </div>
-          </div>
+            </div>          </div>
 
           {/* 20-Point Readiness Package Generator */}
           <div className="bg-slate-900 border border-slate-800 rounded-lg p-5">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
               <div>
-                <h3 className="text-sm font-semibold text-white">First-Site Deployment Readiness Package</h3>
+                <h3 className="text-sm font-semibold text-white">First-Site Readiness Planning Package</h3>
                 <p className="text-xs text-slate-400">
-                  Compiles all 20 sections with evidence hashes, exact unverified statements, and SHA-256 seal.
+                  Compiles a 20-section planning record with explicit evidence gaps. The package is not sealed and is not a deployment approval.
                 </p>
               </div>
               <div className="flex gap-2">
@@ -808,14 +790,14 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs font-medium flex items-center gap-1.5"
                 >
                   <Terminal className="w-3.5 h-3.5" />
-                  {runbookOpen ? 'Hide Runbook' : 'View Cutover Runbook'}
+                  {runbookOpen ? 'Hide Runbook' : 'View Planning Checklist'}
                 </button>
                 <button
                   onClick={handleGeneratePackage}
                   className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-semibold flex items-center gap-1.5 shadow-sm"
                 >
                   <FileCheck2 className="w-3.5 h-3.5" />
-                  Generate Sealed Package
+                  Generate Unsealed Planning Package
                 </button>
               </div>
             </div>
@@ -830,7 +812,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               <div className="p-4 bg-slate-950 border border-emerald-500/40 rounded text-xs space-y-3 font-mono">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <span className="font-bold text-emerald-400">
-                    20-POINT FIRST-SITE READINESS PACKAGE SEALED
+                    20-SECTION PLANNING PACKAGE — NOT SEALED
                   </span>
                   <span className="text-slate-400 text-[11px]">{readinessPkg.generatedAt}</span>
                 </div>
@@ -838,6 +820,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   <div>Target Release: {readinessPkg.targetReleaseVersion}</div>
                   <div>IDB Stores: {readinessPkg.databaseStoreCount}</div>
                   <div>SAT Synthetic: {readinessPkg.section6_acceptanceTestMatrixSummary.passedSynthetic}/17</div>
+                  <div>SAT Not Run: {readinessPkg.section6_acceptanceTestMatrixSummary.notRun}/17</div>
                   <div>SAT On-Site: {readinessPkg.section6_acceptanceTestMatrixSummary.passedOnSite}/17</div>
                 </div>
                 <div className="p-2.5 bg-slate-900 rounded border border-slate-800 text-[11px] space-y-1">
@@ -847,7 +830,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   ))}
                 </div>
                 <div className="pt-2 border-t border-slate-800 text-[11px] text-emerald-300 break-all">
-                  SHA-256 INTEGRITY SEAL: {readinessPkg.section18_evidenceProvenanceSha256}
+                  PACKAGE SEAL STATUS: {readinessPkg.packageSealStatus}
                 </div>
               </div>
             )}
