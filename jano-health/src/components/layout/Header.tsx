@@ -64,25 +64,15 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
     <header className="bg-slate-950 border-b border-slate-800 text-slate-100 px-4 py-2.5 flex items-center justify-between gap-4 sticky top-0 z-40">
       {/* Brand & Facility Info */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
-          <img src="/jano-mark.svg" alt="Jano Health" className="w-8 h-8 rounded-lg shadow-sm" />
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-base tracking-tight text-white">Jano Health</span>
-              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-teal-900/60 text-teal-300 border border-teal-700/50">
-                Sovereign Medical Intelligence
+        <div className="flex items-center gap-2.5">
+          <img src="/brand/jano-family-emblem.svg" alt="Jano Health family emblem" className="w-10 h-10 object-contain" />
+          <div className="flex flex-col items-start gap-1">
+            <img src="/brand/jano-wordmark.svg" alt="Jano Health" className="h-7 w-[92px] object-contain object-left" />
+            {authMode === 'development' && (
+              <span className="inline-flex items-center gap-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30" title="Development simulation using synthetic identities and records">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" /> Demo environment
               </span>
-              {authMode === 'development' && (
-                <span
-                  className="hidden xl:inline-flex items-center gap-1 text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30"
-                  title="Running in local development simulation environment with synthetic identities"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                  Dev / Demo
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-400 hidden sm:block">Care. Connected. Intelligent. Anywhere.</p>
+            )}
           </div>
         </div>
 
@@ -113,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by Jano ID, name, phone, or Fayda verification status..."
+            placeholder="Search demo records by Jano MRN, name, phone, or locality..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-950/70 border border-slate-800 focus:border-teal-500 rounded-md pl-9 pr-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none transition-colors"
@@ -134,6 +124,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
               <>
                 <button
                   onClick={toggleSimulatedOffline}
+                  disabled={authMode !== 'development'}
                   className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border transition-colors ${
                     syncStats.simulatedOffline || syncStats.isSimulatedOffline
                       ? 'bg-amber-950/60 border-amber-800/80 text-amber-300'
@@ -141,19 +132,19 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
                       ? 'bg-red-950/60 border-red-800/80 text-red-300'
                       : 'bg-emerald-950/60 border-emerald-800/80 text-emerald-300'
                   }`}
-                  title="Click to toggle simulated offline mode (for rural connectivity testing)"
+                  title="Toggle simulated offline mode — development demo only"
                 >
                   {isOffline ? (
                     <>
                       <WifiOff className="w-3.5 h-3.5 text-amber-400" />
                       <span className="font-medium text-[11px]">
-                        {syncStats.simulatedOffline || syncStats.isSimulatedOffline ? 'Simulated Offline' : 'Offline Mode'}
+                        {authMode === 'development' ? (syncStats.simulatedOffline || syncStats.isSimulatedOffline ? 'Simulated Offline' : 'Demo Offline') : 'Connectivity unverified'}
                       </span>
                     </>
                   ) : (
                     <>
                       <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="font-medium text-[11px]">Online</span>
+                      <span className="font-medium text-[11px]">{authMode === 'development' ? 'Demo Online' : 'Connectivity unverified'}</span>
                     </>
                   )}
                 </button>
@@ -167,7 +158,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
                 >
                   <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin text-teal-400' : ''}`} />
                   <span className="text-[11px] font-mono font-medium">
-                    {queued > 0 ? `${queued} Queued` : 'Synced'}
+                    {queued > 0 ? `${queued} Queued` : authMode === 'development' ? 'Demo Sync' : 'Sync state unverified'}
                   </span>
                 </button>
               </>
@@ -187,12 +178,12 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
             </div>
           </div>
 
-          <div className="relative group">
+          <div className="relative group" hidden={authMode !== 'development'}>
             <select
               value={currentUser.id}
               onChange={(e) => switchUserById(e.target.value)}
               className="bg-slate-800 text-slate-200 text-xs border border-teal-500/40 hover:border-teal-400 rounded px-2 py-1 font-medium focus:outline-none focus:border-teal-400 cursor-pointer max-w-[180px] sm:max-w-[210px] truncate"
-              title="Switch Synthetic Demo Identity (Multi-Role Testing)"
+              title="Switch synthetic demo identity — development only"
             >
               {availableUsers.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -204,6 +195,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
 
           {/* Quick Open Demo Accounts Directory */}
           <button
+            hidden={authMode !== 'development'}
             onClick={openLoginPortal}
             className="flex items-center gap-1 text-xs px-2 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 transition-colors cursor-pointer"
             title="Open Full Development / Demo Accounts Directory"

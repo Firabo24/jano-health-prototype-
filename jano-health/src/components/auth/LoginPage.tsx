@@ -47,8 +47,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const { setCurrentUser, setCurrentFacility, authMode } = useAuth();
 
   // Standard login form state
-  const [email, setEmail] = useState('sarah.alemu@janohealth.org');
-  const [password, setPassword] = useState('demo123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -91,6 +91,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   }, [categoryFilter, searchQuery]);
 
   const handleSelectDemoUser = (user: DemoUser) => {
+    if (authMode !== 'development' || !user.isDevelopmentOnly) {
+      setAuthError('Synthetic demo identities are available only in development mode.');
+      return;
+    }
     setCurrentUser(user);
     if (user.facilityId && DEMO_FACILITY_REGISTRY[user.facilityId]) {
       setCurrentFacility(DEMO_FACILITY_REGISTRY[user.facilityId]);
@@ -109,7 +113,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     if (isProd) {
       try {
         const adapter = getAuthAdapter();
-        await adapter.signIn({ email: email.trim(), password });
+        const session = await adapter.signIn({ email: email.trim(), password });
+        setCurrentUser(session.user);
         if (onSuccess) {
           onSuccess();
         }
@@ -121,18 +126,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
       return;
     }
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      const matched = CANONICAL_DEMO_USERS.find(
-        (u) => u.email.toLowerCase() === email.trim().toLowerCase()
-      );
+    const matched = CANONICAL_DEMO_USERS.find(
+      (u) => u.email.toLowerCase() === email.trim().toLowerCase()
+    );
+    setIsSubmitting(false);
 
-      if (matched) {
-        handleSelectDemoUser(matched);
-      } else {
-        setAuthError('Invalid credentials. In development mode, please select an account from the Demo Accounts directory below.');
-      }
-    }, 250);
+    if (matched && matched.isDevelopmentOnly && password === matched.developmentCredentialHint) {
+      handleSelectDemoUser(matched);
+    } else {
+      setAuthError('Email or demo password is incorrect. You can also open a clearly labelled demo account below.');
+    }
   };
 
   const getRoleBadgeStyle = (role: RoleType) => {
@@ -188,31 +191,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-4 sm:p-6 lg:p-8">
+    <div className="jano-login min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-4 sm:p-6 lg:p-8">
       {/* Brand Header */}
       <div className="w-full max-w-6xl flex flex-col items-center text-center mt-4 mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <img src="/jano-mark.svg" alt="Jano Health" className="w-12 h-12 rounded-xl shadow-lg shadow-black/40" />
-          <div className="text-left">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono">
-                Jano Health
-              </h1>
-              <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-teal-900/70 text-teal-300 border border-teal-700/60">
-                Sovereign Medical Intelligence
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">Care. Connected. Intelligent. Anywhere.</p>
-          </div>
+        <div className="flex flex-col items-center gap-2 mb-4">
+          <img src="/brand/jano-primary-dark.svg" alt="Jano Health — Care. Connected. Intelligent. Anywhere." className="w-52 sm:w-60 h-auto object-contain" />
         </div>
 
         {/* Environment Banner */}
         {authMode === 'production' ? (
           <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-semibold uppercase tracking-wider font-mono">Production Environment (Firebase Auth Fail-Closed)</span>
+            <span className="font-semibold uppercase tracking-wider font-mono">Production authentication unavailable</span>
             <span className="text-slate-400">|</span>
-            <span className="text-slate-300">Strict Cryptographic ID Token Verification Enforced</span>
+            <span className="text-slate-300">No synthetic identities are permitted in production mode</span>
           </div>
         ) : (
           <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
@@ -226,14 +218,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
 
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Standard Credentials Login (4 Cols) */}
-        <div className="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-5">
+        <div className={authMode === 'development' ? 'lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-5' : 'lg:col-span-12 bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-5'}>
           <div>
             <h2 className="text-base font-semibold text-white flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-teal-400" />
-              Standard Clinician Login
+              Sign in to Jano Health
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Sign in with your clinical credentials or test against existing accounts.
+              Use an authorized account. Synthetic demo identities are restricted to development mode.
             </p>
           </div>
 
@@ -258,7 +250,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Access Passcode / Key</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Password</label>
               <input
                 type="password"
                 required
@@ -285,13 +277,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
               <span>Security & Audit Boundary</span>
             </div>
             <p className="leading-relaxed">
-              Every authenticated clinical session is bound to an immutable local event ledger. Role capabilities and facility boundaries are strictly enforced.
+              This prototype uses synthetic demonstration identities. Its local role and facility checks are not a substitute for production identity verification, server-side authorization, or clinical governance.
             </p>
           </div>
         </div>
 
         {/* Right Column: Development / Demo Accounts Directory (8 Cols) */}
-        <div className="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-5">
+        <div hidden={authMode !== 'development'} className="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -301,7 +293,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 </h2>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Click any synthetic healthcare identity to authenticate and test role-specific workflows instantly.
+                Open a synthetic account to explore role-specific demo workflows. These identities are not real clinicians.
               </p>
             </div>
 
@@ -448,7 +440,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                         onClick={() => handleSelectDemoUser(user)}
                         className="bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white border border-teal-500/40 hover:border-teal-500 text-xs font-semibold px-3 py-1 rounded transition-all flex items-center gap-1 cursor-pointer"
                       >
-                        <span>Login as {user.fullName.split(' ')[0]}</span>
+                        <span>Open {user.fullName.split(' ')[0]} demo</span>
                         <ArrowRight className="w-3 h-3" />
                       </button>
                     )}

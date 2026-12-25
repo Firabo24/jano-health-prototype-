@@ -1,7 +1,7 @@
 /**
  * Jano Health - Synthetic Demo Clinical Data
- * High-fidelity, medically plausible synthetic dataset for clinical validation.
- * DISCLAIMER: Synthetic demo data for demonstration, clinical simulation, and testing only.
+ * Fictional synthetic dataset for interface demonstration and software testing.
+ * DISCLAIMER: Not sourced from real patients and not clinically validated or suitable for care.
  */
 
 import {

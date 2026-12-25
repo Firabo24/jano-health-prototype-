@@ -55,8 +55,6 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
       (patient.givenName && patient.givenName.toLowerCase().includes(query)) ||
       (patient.familyName && patient.familyName.toLowerCase().includes(query)) ||
       patient.mrn.toLowerCase().includes(query) ||
-      (patient.nationalId && patient.nationalId.toLowerCase().includes(query)) ||
-      (patient.nationalIdentifier && patient.nationalIdentifier.toLowerCase().includes(query)) ||
       (patient.phone && patient.phone.includes(query)) ||
       (patient.villageTown && patient.villageTown.toLowerCase().includes(query));
 
@@ -74,9 +72,9 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
       {/* Top Header & Registration Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">Master Patient Index</h1>
+          <h1 className="text-xl font-bold text-white tracking-tight">Patient Directory</h1>
           <p className="text-xs text-slate-400">
-            Registered longitudinal records across {currentFacility.name} and clinical mesh nodes
+            Synthetic demonstration records scoped to {currentFacility.name}. Not live patient records.
           </p>
         </div>
 
@@ -106,7 +104,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by MRN, Name, National ID, Phone, or Village..."
+            placeholder="Search by Jano MRN, name, phone, or locality..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-950 border border-slate-700 rounded-md pl-9 pr-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
@@ -150,6 +148,10 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
             <div
               key={patient.id}
               onClick={() => onSelectPatient(patient.id)}
+              onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectPatient(patient.id); } }}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open patient chart for ${patient.firstName} ${patient.lastName}`}
               className={`bg-slate-900 border rounded-lg p-4 cursor-pointer transition-all flex flex-col justify-between space-y-3 ${
                 isMerged
                   ? 'border-amber-900/60 hover:border-amber-700 bg-amber-950/10'
@@ -227,7 +229,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
                 <span className="text-slate-400 truncate max-w-[180px]">
                   {patient.allergiesSummary && patient.allergiesSummary.length > 0
                     ? `Allergies: ${patient.allergiesSummary[0]}`
-                    : 'No known allergies'}
+                    : 'Allergy status not recorded'}
                 </span>
 
                 <span className="text-teal-400 font-semibold hover:underline">

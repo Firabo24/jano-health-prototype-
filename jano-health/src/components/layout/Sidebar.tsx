@@ -168,6 +168,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className="w-64 bg-slate-950 border-r border-slate-800 flex flex-col shrink-0 select-none">
+      <div className="px-4 pt-4 pb-3 border-b border-slate-800/80">
+        <div className="flex items-center gap-2">
+          <img src="/brand/jano-family-emblem.svg" alt="Jano Health family emblem" className="w-9 h-9 object-contain" />
+          <img src="/brand/jano-wordmark.svg" alt="Jano Health" className="w-[88px] h-8 object-contain object-left" />
+        </div>
+        <p className="mt-2 text-[9px] leading-relaxed tracking-wide text-slate-400">Care. Connected. Intelligent. Anywhere.</p>
+      </div>
       <div className="flex-1 overflow-y-auto py-3 px-2 space-y-4 text-slate-300 scrollbar-thin">
         {filteredGroups.map((group) => (
           <div key={group.title} className="space-y-1">
@@ -219,7 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span>Environment</span>
           <span className="text-amber-300 font-semibold flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-            {authMode === 'development' ? 'DEMO MODE' : 'PRODUCTION'}
+            {authMode === 'development' ? 'DEMO MODE' : 'AUTH BLOCKED'}
           </span>
         </div>
         <p className="text-[10px] text-slate-400">Fayda adapter: NOT CONFIGURED</p>

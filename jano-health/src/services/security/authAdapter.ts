@@ -12,7 +12,7 @@
 
 import { User, RoleType } from '../../domain/types';
 import { DEMO_USERS } from '../../data/syntheticDemoData';
-import { CANONICAL_DEMO_USERS, getAllDemoUsers, findDemoUser } from '../../config/demoUsers';
+import { CANONICAL_DEMO_USERS, findDemoUser } from '../../config/demoUsers';
 
 export interface AuthCredentials {
   email: string;
@@ -57,7 +57,12 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
     try {
       const savedUser = typeof localStorage !== 'undefined' ? localStorage.getItem('jano_ui_session_user') : null;
       if (savedUser) {
-        const user: User = JSON.parse(savedUser);
+        const parsed = JSON.parse(savedUser);
+        const user = findDemoUser(parsed.id);
+        if (!user || !user.isDevelopmentOnly) {
+          localStorage.removeItem('jano_ui_session_user');
+          throw new Error('Stored demo identity is not recognized.');
+        }
         this.currentSession = {
           user,
           token: `dev-offline-token-${user.id}`,
@@ -87,12 +92,16 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
   }
 
   public async signIn(credentials: AuthCredentials): Promise<AuthSession> {
-    const matched =
-      findDemoUser(credentials.email) ||
-      CANONICAL_DEMO_USERS.find((u) => u.email.toLowerCase() === credentials.email.toLowerCase()) ||
-      DEMO_USERS.find((u) => u.email.toLowerCase() === credentials.email.toLowerCase()) ||
-      CANONICAL_DEMO_USERS[2] ||
-      DEMO_USERS[0];
+    const normalizedEmail = credentials.email.trim().toLowerCase();
+    const matched = CANONICAL_DEMO_USERS.find(
+      (user) => user.email.toLowerCase() === normalizedEmail && user.isDevelopmentOnly
+    );
+    const passwordMatches = Boolean(credentials.password && matched?.developmentCredentialHint === credentials.password);
+    const pinMatches = Boolean(credentials.pin && matched?.developmentPin === credentials.pin);
+
+    if (!matched || (!passwordMatches && !pinMatches)) {
+      throw new Error('Invalid development demo credentials.');
+    }
 
     this.currentSession = {
       user: matched,
@@ -101,7 +110,7 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
     };
 
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('jano_ui_session_user', JSON.stringify(matched));
+      localStorage.setItem('jano_ui_session_user', JSON.stringify({ id: matched.id }));
     }
     this.notify();
     return this.currentSession;

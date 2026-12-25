@@ -41,37 +41,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE as AuthMode) || 'development';
   const [lastAuthError, setLastAuthError] = useState<AuthorizationError | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    // Retain logged-out flag across page reloads if explicitly signed out
+    // Restore only an explicitly selected development demo session.
+    // Production always starts unauthenticated until a verified provider session exists.
+    if (authMode !== 'development') return false;
     const loggedOut = localStorage.getItem('jano_ui_session_logged_out');
-    return loggedOut !== 'true';
+    const savedUser = localStorage.getItem('jano_ui_session_user');
+    return loggedOut !== 'true' && Boolean(savedUser);
   });
 
   const [currentUser, setCurrentUserState] = useState<User | DemoUser>(() => {
-    // In development mode, load last selected demo user profile for session continuity
-    const saved = localStorage.getItem('jano_ui_session_user');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const matched = findDemoUser(parsed.id) || parsed;
-        return matched;
-      } catch {
-        // fallback
+    // Restore only a known canonical synthetic identity in development mode.
+    if (authMode === 'development') {
+      const saved = localStorage.getItem('jano_ui_session_user');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          const matched = findDemoUser(parsed.id);
+          if (matched?.isDevelopmentOnly) return matched;
+        } catch {
+          localStorage.removeItem('jano_ui_session_user');
+        }
       }
     }
-    return CANONICAL_DEMO_USERS[2] || DEMO_USERS[0]; // Default: Dr. Sarah Alemu (Physician)
+    return CANONICAL_DEMO_USERS[2] || DEMO_USERS[0]; // Unauthenticated development placeholder
   });
 
   const [currentFacility, setCurrentFacilityState] = useState<Facility>(() => {
-    const saved = localStorage.getItem('jano_ui_session_facility');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        return DEMO_FACILITY_REGISTRY[parsed.id] || parsed;
-      } catch {
-        // fallback
+    if (authMode === 'development') {
+      const saved = localStorage.getItem('jano_ui_session_facility');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          return DEMO_FACILITY_REGISTRY[parsed.id] || DEMO_FACILITIES[0];
+        } catch {
+          localStorage.removeItem('jano_ui_session_facility');
+        }
       }
     }
-    return DEMO_FACILITIES[0]; // Uvinza Primary Health Centre
+    return DEMO_FACILITIES[0]; // Demonstration facility placeholder
   });
 
   // Keep cloud repository security boundary in sync
@@ -80,14 +87,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [currentUser, currentFacility]);
 
   useEffect(() => {
-    localStorage.setItem('jano_ui_session_user', JSON.stringify(currentUser));
-  }, [currentUser]);
+    if (authMode === 'development') {
+      localStorage.setItem('jano_ui_session_user', JSON.stringify({ id: currentUser.id }));
+    } else {
+      localStorage.removeItem('jano_ui_session_user');
+    }
+  }, [currentUser, authMode]);
 
   useEffect(() => {
-    localStorage.setItem('jano_ui_session_facility', JSON.stringify(currentFacility));
-  }, [currentFacility]);
+    if (authMode === 'development') {
+      localStorage.setItem('jano_ui_session_facility', JSON.stringify({ id: currentFacility.id }));
+    } else {
+      localStorage.removeItem('jano_ui_session_facility');
+    }
+  }, [currentFacility, authMode]);
 
   const setCurrentUser = (user: User | DemoUser) => {
+    if (authMode === 'production' && (user as DemoUser).isDevelopmentOnly) {
+      const error = new AuthorizationError('production.identity', user.role, 'Synthetic demo identities cannot authenticate in production mode');
+      setLastAuthError(error);
+      return;
+    }
     setCurrentUserState(user);
     setIsAuthenticated(true);
     localStorage.removeItem('jano_ui_session_logged_out');
@@ -130,14 +150,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchUserByRole = (role: RoleType) => {
-    const match = CANONICAL_DEMO_USERS.find((u) => u.role === role) || DEMO_USERS.find((u) => u.role === role);
+    if (authMode !== 'development') return;
+    const match = CANONICAL_DEMO_USERS.find((u) => u.role === role && u.isDevelopmentOnly);
     if (match) {
       setCurrentUser(match);
     }
   };
 
   const switchUserById = (userId: string) => {
+    if (authMode !== 'development') return;
     const match = findDemoUser(userId) || CANONICAL_DEMO_USERS.find((u) => u.id === userId);
+    if (match && !match.isDevelopmentOnly) return;
     if (match) {
       setCurrentUser(match);
     }
@@ -208,7 +231,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         currentUser,
         currentFacility,
-        availableUsers: CANONICAL_DEMO_USERS,
+        availableUsers: authMode === 'development' ? CANONICAL_DEMO_USERS.filter((user) => user.isDevelopmentOnly) : [],
         availableFacilities: facilitiesList.length > 0 ? facilitiesList : DEMO_FACILITIES,
         authMode,
         authProviderName: getAuthAdapter().providerName,
