@@ -12,6 +12,8 @@
  *   statutory marketing clearance, ISO certification, or medical device license.
  */
 
+import { traceabilityEvidenceService } from './traceabilityEvidenceService';
+
 import {
   EngineeringChangeOrder,
   ReleaseEvidenceDossier,
@@ -55,12 +57,21 @@ export class ChangeControlReleaseDossierService {
 
     if (order.status === 'APPROVED' || order.status === 'DEPLOYED' || order.status === 'VERIFIED') {
       const requiresCso = order.impactAssessment.clinicalSafetyImpact === 'REQUIRES_CLINICAL_SAFETY_OFFICER_SIGN_OFF';
+      const evidenceRefs = [
+        ...(requiresCso ? [order.clinicalSafetyOfficerApprovalEvidenceRef] : []),
+        order.qualityManagerApprovalEvidenceRef,
+        order.engineeringLeadApprovalEvidenceRef,
+        ...(order.status === 'VERIFIED' ? [order.verificationEvidenceRef] : []),
+      ];
+      const evidenceVerified = evidenceRefs.every((ref) => {
+        if (!ref) return false;
+        const artifact = traceabilityEvidenceService.getArtifactById(ref);
+        return Boolean(artifact && artifact.isTamperEvident && artifact.verifiedByAssessorId && artifact.verifiedAt);
+      });
       if (
-        (requiresCso && (!order.clinicalSafetyOfficerApproved || !order.clinicalSafetyOfficerApprovalEvidenceRef)) ||
-        !order.qualityManagerApproved || !order.qualityManagerApprovalEvidenceRef ||
-        !order.engineeringLeadApproved || !order.engineeringLeadApprovalEvidenceRef ||
-        !order.rollbackPlanDocumented ||
-        (order.status === 'VERIFIED' && !order.verificationEvidenceRef)
+        (requiresCso && !order.clinicalSafetyOfficerApproved) ||
+        !order.qualityManagerApproved || !order.engineeringLeadApproved ||
+        !order.rollbackPlanDocumented || !evidenceVerified
       ) {
         return {
           success: false,
