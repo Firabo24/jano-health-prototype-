@@ -12,6 +12,8 @@
  * - Clinical incident closure requires explicit Clinical Safety Officer evaluation.
  */
 
+import { traceabilityEvidenceService } from './traceabilityEvidenceService';
+
 import {
   ClinicalHazardLogEntry,
   ClinicalIncidentReport,
@@ -28,60 +30,8 @@ export class ClinicalSafetySurveillanceService {
   }
 
   private seedBaseline() {
-    // Baseline hazard log
-    const h1: ClinicalHazardLogEntry = {
-      hazardId: 'haz-postcore-01',
-      hazardCode: 'HAZ-RX-004',
-      clinicalDomain: 'Medication Dispense & Interaction',
-      potentialHarm: 'Inadvertent pediatric dosing overdose if offline weight calculation input is corrupted.',
-      initialSeverity: 'CRITICAL',
-      implementedMitigations: [
-        'Deterministic mg/kg range clamps with hard clinical fail-closed blocks',
-        'Mandatory double-clinician confirmation for high-risk pediatric antimalarials',
-        'Advisory dosage alerts with required clinician review',
-      ],
-      residualSeverity: 'NEGLIGIBLE',
-      safetyCaseReference: 'SAFETY_CASE_SECTION_4_PEDIATRICS',
-      status: 'ACTIVE_MITIGATED',
-      lastReviewedAt: '2026-09-08T15:00:00Z',
-      reviewedByClinicalSafetyOfficer: 'Dr. Amina Said, CSO',
-    };
-    this.hazards.set(h1.hazardId, h1);
-
-    const h2: ClinicalHazardLogEntry = {
-      hazardId: 'haz-postcore-02',
-      hazardCode: 'HAZ-TRIAGE-002',
-      potentialHarm: 'Delayed acute emergency triage due to offline mesh synchronization lock.',
-      clinicalDomain: 'Acute Triage',
-      initialSeverity: 'SERIOUS',
-      implementedMitigations: [
-        'Local-first non-blocking Red Flag Emergency queue allows immediate clinical interventions without waiting for sync',
-        'Independent device crash-recovery log for triage records',
-      ],
-      residualSeverity: 'NEGLIGIBLE',
-      safetyCaseReference: 'SAFETY_CASE_SECTION_2_EMERGENCY',
-      status: 'ACTIVE_MITIGATED',
-      lastReviewedAt: '2026-09-10T11:00:00Z',
-      reviewedByClinicalSafetyOfficer: 'Dr. Amina Said, CSO',
-    };
-    this.hazards.set(h2.hazardId, h2);
-
-    // Initial clinical incident report (strictly non-IT support)
-    const inc1: ClinicalIncidentReport = {
-      incidentId: 'inc-clin-2026-001',
-      facilityId: 'fac-amgh',
-      reportedAt: '2026-09-12T09:15:00Z',
-      reportedBy: 'Nurse In-Charge Grace Mwamba',
-      clinicalSummary: 'Offline tablet displayed advisory warning for adult dosage on adolescent patient with unrecorded weight.',
-      patientImpact: 'POTENTIAL_HARM_INTERCEPTED',
-      disposition: 'CLOSED_RESOLVED',
-      isSeparatedFromTechSupport: true, // HARD INVARIANT
-      clinicianReviewRequired: true, // Advisory-only invariant
-      correctiveCapaId: 'capa-2026-008-adolescent-weight',
-      closedAt: '2026-09-15T16:00:00Z',
-      closedBySafetyOfficer: 'Dr. Amina Said, CSO',
-    };
-    this.incidents.set(inc1.incidentId, inc1);
+    // No site-specific hazards or clinical incidents are seeded. Empty registers
+    // mean no reports have been entered, not that the product is clinically safe.
   }
 
   public getAllHazards(): ClinicalHazardLogEntry[] {
@@ -111,21 +61,34 @@ export class ClinicalSafetySurveillanceService {
     incidentId: string,
     safetyOfficerId: string,
     disposition: IncidentDisposition,
-    correctiveCapaId?: string
+    correctiveCapaId?: string,
+    authorizationEvidenceRef?: string,
+    closureEvidenceRef?: string
   ): { success: boolean; incident?: ClinicalIncidentReport; error?: string } {
     const inc = this.incidents.get(incidentId);
     if (!inc) return { success: false, error: 'Incident not found' };
 
-    // HARD INVARIANT: Only authorized clinical safety officer can close clinical incident
-    if (!safetyOfficerId || !safetyOfficerId.toLowerCase().includes('cso') && !safetyOfficerId.toLowerCase().includes('safety')) {
+    const appointmentArtifact = authorizationEvidenceRef
+      ? traceabilityEvidenceService.getArtifactById(authorizationEvidenceRef)
+      : undefined;
+    const closureArtifact = closureEvidenceRef
+      ? traceabilityEvidenceService.getArtifactById(closureEvidenceRef)
+      : undefined;
+    if (
+      !safetyOfficerId ||
+      !appointmentArtifact || !appointmentArtifact.isTamperEvident || !appointmentArtifact.verifiedByAssessorId || !appointmentArtifact.verifiedAt ||
+      !closureArtifact || !closureArtifact.isTamperEvident || !closureArtifact.verifiedByAssessorId || !closureArtifact.verifiedAt
+    ) {
       return {
         success: false,
-        error: 'REJECTED: Clinical safety incident closure requires Clinical Safety Officer sign-off.',
+        error: 'REJECTED: Incident closure requires independently verified CSO appointment evidence and a verified incident-review/closure artifact.',
       };
     }
 
     inc.disposition = disposition;
     inc.closedBySafetyOfficer = safetyOfficerId;
+    inc.clinicalSafetyOfficerAuthorizationEvidenceRef = authorizationEvidenceRef;
+    inc.closureEvidenceRef = closureEvidenceRef;
     inc.closedAt = new Date().toISOString();
     if (correctiveCapaId) {
       inc.correctiveCapaId = correctiveCapaId;

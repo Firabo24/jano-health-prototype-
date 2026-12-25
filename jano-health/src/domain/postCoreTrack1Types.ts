@@ -296,6 +296,8 @@ export interface ClinicalIncidentReport {
   correctiveCapaId?: string;
   closedAt?: string;
   closedBySafetyOfficer?: string;
+  clinicalSafetyOfficerAuthorizationEvidenceRef?: string;
+  closureEvidenceRef?: string;
 }
 
 // ============================================================================

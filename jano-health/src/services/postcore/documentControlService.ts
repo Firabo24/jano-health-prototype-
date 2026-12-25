@@ -11,6 +11,8 @@
  * - Every approved revision must record SHA-256 content digest, author, reviewer, approver, and effective date.
  */
 
+import { traceabilityEvidenceService } from './traceabilityEvidenceService';
+
 import {
   ControlledDocument,
   ControlledDocumentState,
@@ -25,72 +27,8 @@ export class DocumentControlService {
   }
 
   private seedBaseline() {
-    const doc1: ControlledDocument = {
-      documentId: 'doc-sop-001',
-      documentNumber: 'SOP-OPS-001',
-      title: 'Standard Operating Procedure: Rugged Tablet Offline Setup & Battery Care',
-      docClass: 'SOP',
-      applicability: ['RUGGED_TABLET', 'RURAL_FACILITY'],
-      currentVersion: '2.1',
-      currentState: 'EFFECTIVE',
-      createdAt: '2026-07-01T08:00:00Z',
-      updatedAt: '2026-08-15T10:00:00Z',
-      revisions: [
-        {
-          revisionNumber: 1,
-          versionString: '1.0',
-          authorId: 'eng-sarah-kweka',
-          reviewerId: 'david-mrosso-qms',
-          approverId: 'dr-amina-said-cso',
-          state: 'SUPERSEDED',
-          effectiveDate: '2026-07-05T00:00:00Z',
-          supersededDate: '2026-08-15T00:00:00Z',
-          changeSummary: 'Initial formal release of rugged hardware deployment SOP.',
-          contentDigest: 'SHA256_d41d8cd98f00b204e9800998ecf8427e',
-          immutabilityLocked: true,
-        },
-        {
-          revisionNumber: 2,
-          versionString: '2.1',
-          authorId: 'eng-sarah-kweka',
-          reviewerId: 'david-mrosso-qms',
-          approverId: 'dr-amina-said-cso',
-          state: 'EFFECTIVE',
-          effectiveDate: '2026-08-15T00:00:00Z',
-          changeSummary: 'Updated solar battery charging thresholds and BLE mesh radio sleep schedules.',
-          contentDigest: 'SHA256_a58f4a3d2e9c1b778204e9800998ecf8',
-          immutabilityLocked: true,
-        },
-      ],
-    };
-    this.documents.set(doc1.documentId, doc1);
-
-    const doc2: ControlledDocument = {
-      documentId: 'doc-vp-004',
-      documentNumber: 'VAL-PROT-004',
-      title: 'Validation Protocol: Emergency Triage Offline-First Fail-Closed Verification',
-      docClass: 'ValidationProtocol',
-      applicability: ['EMERGENCY_DEPARTMENT', 'CLINICAL_CORE'],
-      currentVersion: '1.0',
-      currentState: 'EFFECTIVE',
-      createdAt: '2026-08-01T09:00:00Z',
-      updatedAt: '2026-08-10T14:00:00Z',
-      revisions: [
-        {
-          revisionNumber: 1,
-          versionString: '1.0',
-          authorId: 'dr-amina-said-cso',
-          reviewerId: 'david-mrosso-qms',
-          approverId: 'dr-joseph-ndunguru',
-          state: 'EFFECTIVE',
-          effectiveDate: '2026-08-10T00:00:00Z',
-          changeSummary: 'Formal test protocol for acute trauma triage without server connectivity.',
-          contentDigest: 'SHA256_7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e',
-          immutabilityLocked: true,
-        },
-      ],
-    };
-    this.documents.set(doc2.documentId, doc2);
+    // No approved SOPs, validation protocols, reviewer identities, or document digests
+    // are seeded. New documents begin as DRAFT until independently reviewed.
   }
 
   public getAllDocuments(): ControlledDocument[] {
@@ -156,13 +94,19 @@ export class DocumentControlService {
   public approveRevision(
     documentId: string,
     revisionNumber: number,
-    approverId: string
+    approverId: string,
+    approvalEvidenceRef: string
   ): { success: boolean; document?: ControlledDocument; error?: string } {
     const doc = this.documents.get(documentId);
     if (!doc) return { success: false, error: 'Document not found' };
 
     const targetRev = doc.revisions.find((r) => r.revisionNumber === revisionNumber);
     if (!targetRev) return { success: false, error: 'Revision not found' };
+
+    const approvalArtifact = traceabilityEvidenceService.getArtifactById(approvalEvidenceRef);
+    if (!approvalArtifact || !approvalArtifact.isTamperEvident || !approvalArtifact.verifiedByAssessorId || !approvalArtifact.verifiedAt) {
+      return { success: false, error: 'Document approval requires an independently verified approval evidence artifact.' };
+    }
 
     const now = new Date().toISOString();
 
@@ -176,6 +120,7 @@ export class DocumentControlService {
     }
 
     targetRev.approverId = approverId;
+    targetRev.approvalEvidenceRef = approvalEvidenceRef;
     targetRev.state = 'EFFECTIVE';
     targetRev.effectiveDate = now;
     targetRev.immutabilityLocked = true; // Hard locked once approved

@@ -134,64 +134,17 @@ export class RealSiteDeploymentService {
 
   public advanceDeploymentLifecycle(
     deploymentId: string,
-    targetState: RealSiteDeploymentState,
-    actorId: string,
-    evidenceArtifact?: string
-  ): { success: boolean; deployment?: RealSiteDeployment; reason?: string } {
+    targetState: RealSiteDeployment['state'],
+    _actorId: string,
+    _evidenceArtifact?: string
+  ): { success: boolean; reason?: string } {
     const dep = this.deployments.get(deploymentId);
-    if (!dep) {
-      return { success: false, reason: 'Deployment not found' };
-    }
-
-    if (evidenceArtifact) {
-      return {
-        success: false,
-        reason: 'REJECTED: A free-text artifact ID is not verified empirical evidence. This prototype has no evidence-verification registry; activation remains blocked.',
-      };
-    }
-
-    // HARD INVARIANT: Cannot ACTIVATE without empirical activity evidence
-    if (targetState === 'ACTIVATED' && !dep.hasEmpiricalActivityEvidence) {
-      return {
-        success: false,
-        reason: 'REJECTED: Real-site activation requires empirical deployment activity evidence artifacts.',
-      };
-    }
-
-    // HARD INVARIANT: Cannot HANDOVER or CLOSE without passing or conditionally accepted SAT
-    if (targetState === 'HANDED_OVER' || targetState === 'CLOSED') {
-      const satPlan = this.satPlans.get(`sat-${deploymentId}`);
-      if (!satPlan || (satPlan.overallStatus !== 'PASSED' && satPlan.overallStatus !== 'CONDITIONALLY_ACCEPTED')) {
-        return {
-          success: false,
-          reason: 'REJECTED: Handover/Closure requires verified Site Acceptance Testing (SAT) completion.',
-        };
-      }
-      if (targetState === 'HANDED_OVER') {
-        dep.handedOverDate = new Date().toISOString();
-      }
-      if (targetState === 'CLOSED') {
-        dep.closedDate = new Date().toISOString();
-      }
-    }
-
-    if (targetState === 'ACTIVATED') {
-      dep.activatedDate = new Date().toISOString();
-    }
-
-    dep.state = targetState;
-    this.deployments.set(deploymentId, dep);
-    return { success: true, deployment: dep };
-  }
-
-  // --- Site Acceptance Testing ---
-
-  public getSatPlan(planId: string): SiteAcceptancePlan | undefined {
-    return this.satPlans.get(planId);
-  }
-
-  public getAllSatPlans(): SiteAcceptancePlan[] {
-    return Array.from(this.satPlans.values());
+    if (!dep) return { success: false, reason: 'Deployment not found' };
+    if (targetState === 'PLANNED') return { success: true };
+    return {
+      success: false,
+      reason: 'Deployment lifecycle advancement is disabled. No facility is selected or authorized, and this prototype has no independently verified site-evidence workflow.',
+    };
   }
 
   public recordCriterionResult(
