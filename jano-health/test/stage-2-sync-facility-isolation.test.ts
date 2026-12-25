@@ -347,7 +347,7 @@ async function runStage2SecurityTests() {
 
   await test('User from Tenant A pulling facility from Tenant B is DENIED (403 TENANT_ISOLATION_VIOLATION)', () => {
     const sysadmin = DEVELOPMENT_PRINCIPALS['usr-sysadmin-amanuel']; // in DEFAULT_TENANT_ID (East Africa MoH)
-    // fac-mwanza-regional-01 belongs to SECONDARY_TENANT_ID (Tanzania Lake Zone)
+    // fac-mwanza-regional-01 belongs to SECONDARY_TENANT_ID (Ethiopia Lake Zone)
     const req: any = {
       method: 'GET',
       authenticatedPrincipal: sysadmin,
