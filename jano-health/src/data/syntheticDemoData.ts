@@ -1,6 +1,7 @@
 /**
  * Jano Health - Synthetic Demo Clinical Data
  * Fictional synthetic dataset for interface demonstration and software testing.
+ * Internal legacy fixture IDs are retained for local demo compatibility; displayed identities, locations, and MRNs use Ethiopia-local values.
  * DISCLAIMER: Not sourced from real patients and not clinically validated or suitable for care.
  */
 
@@ -151,7 +152,7 @@ export const DEMO_USERS: User[] = [
 export const DEMO_PATIENTS: Patient[] = [
   {
     id: 'pat-001-mkwawa',
-    mrn: 'JH-AMGH-2026-N4B-00104K',
+    mrn: 'JH-SHMB-2026-N4B-00104A',
     firstName: 'Bekele',
     lastName: 'Tadesse',
     givenName: 'Bekele',
@@ -190,7 +191,7 @@ export const DEMO_PATIENTS: Patient[] = [
   },
   {
     id: 'pat-002-khalid',
-    mrn: 'JH-AMGH-2026-N4B-00188M',
+    mrn: 'JH-SHMB-2026-N4B-00188Q',
     firstName: 'Selamawit',
     lastName: 'Mohammed',
     givenName: 'Selamawit',
@@ -229,7 +230,7 @@ export const DEMO_PATIENTS: Patient[] = [
   },
   {
     id: 'pat-003-ndalu',
-    mrn: 'JH-SCDC-2026-N4B-00241P',
+    mrn: 'JH-AMBO-2026-N4B-00241A',
     firstName: 'Dawit',
     lastName: 'Bekele',
     givenName: 'Dawit',
@@ -267,7 +268,7 @@ export const DEMO_PATIENTS: Patient[] = [
   },
   {
     id: 'pat-004-wambui',
-    mrn: 'JH-AMGH-2026-N4B-00305R',
+    mrn: 'JH-SHMB-2026-N4B-003057',
     firstName: 'Almaz',
     lastName: 'Girma',
     givenName: 'Almaz',
@@ -305,7 +306,7 @@ export const DEMO_PATIENTS: Patient[] = [
   },
   {
     id: 'pat-005-tariq',
-    mrn: 'JH-AMGH-2026-N4B-00412S',
+    mrn: 'JH-AARH-2026-N4B-00412Z',
     firstName: 'Abdi',
     lastName: 'Hussen',
     givenName: 'Abdi',
@@ -344,7 +345,7 @@ export const DEMO_PATIENTS: Patient[] = [
   {
     // Demo patient with Incomplete Date of Birth (Year Only - approximate elder)
     id: 'pat-006-elder-approx',
-    mrn: 'JH-BWHP-2026-N4B-00552W',
+    mrn: 'JH-AMBO-2026-N4B-005524',
     firstName: 'Abebe',
     lastName: 'Worku',
     givenName: 'Abebe',
@@ -383,7 +384,7 @@ export const DEMO_PATIENTS: Patient[] = [
   {
     // Duplicate Demo Candidate Pair - Record A
     id: 'pat-007-dup-primary',
-    mrn: 'JH-AMGH-2026-N4B-00611X',
+    mrn: 'JH-SHMB-2026-N4B-006116',
     firstName: 'Amina',
     lastName: 'Tesfaye',
     givenName: 'Amina',
@@ -423,7 +424,7 @@ export const DEMO_PATIENTS: Patient[] = [
   {
     // Duplicate Demo Candidate Pair - Record B (Secondary match candidate)
     id: 'pat-008-dup-candidate',
-    mrn: 'JH-SCDC-2026-N4B-00612Y',
+    mrn: 'JH-AMBO-2026-N4B-00612B',
     firstName: 'Amina',
     lastName: 'Tesfaye',
     givenName: 'Amina',
@@ -462,7 +463,7 @@ export const DEMO_PATIENTS: Patient[] = [
   {
     // Demo Infant / Pediatric Patient (< 24 months old)
     id: 'pat-009-infant',
-    mrn: 'JH-AMGH-2026-N4B-00714Z',
+    mrn: 'JH-SHMB-2026-N4B-007142',
     firstName: 'Hana',
     lastName: 'Bekele',
     givenName: 'Hana',
@@ -501,7 +502,7 @@ export const DEMO_PATIENTS: Patient[] = [
   {
     // Offline-created Patient pending synchronization
     id: 'pat-010-offline-node',
-    mrn: 'JH-SCDC-2026-OFF-00801A',
+    mrn: 'JH-MOB2-2026-OFF-00801M',
     firstName: 'Elias',
     lastName: 'Tesfaye',
     givenName: 'Elias',

@@ -1,25 +1,21 @@
 /**
- * Jano Health - Deterministic Collision-Resistant MRN Strategy
- * 
- * Clinical Identifier Architecture:
- * Standard Format: JH-<FAC_CODE>-<YEAR>-<DEVICE_SIG>-<SEQ_HEX><CHECKSUM>
- * Example: JH-AMGH-2026-N4B-8042K
- * 
- * Guarantees:
- * 1. Facility Partitioning: Distinguishes registrations across clinics, health posts, and hospitals.
- * 2. Multi-Device Partitioning: Uses a 3-character deterministic device signature, guaranteeing
- *    that multiple offline tablets or laptops operating concurrently in the field never collide.
- * 3. Monotonic / Temporal Ordering: Includes year and monotonically incrementing counter/entropy.
- * 4. Human Readability: Formatted with standard clinical dashes for paper records, wristbands, and verbal triage.
- * 5. Transcription Verification: Modulo-36 check character detects clinical transcription and keyboard entry errors.
+ * Jano Health - Collision-Resistant MRN Strategy
+ *
+ * Standard format: JH-<FAC_CODE>-<YEAR>-<DEVICE_SIG>-<TIME_HEX><RANDOM_BASE36><CHECKSUM>
+ *
+ * Facility and device components reduce collision risk; a cryptographically random
+ * suffix further separates registrations generated offline. This is not a mathematical
+ * guarantee of global uniqueness: production persistence must still enforce a unique
+ * constraint and reconcile collisions across disconnected facilities.
  */
 
 const BASE36_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-let localSequenceCounter = 0;
+
 
 /**
- * Derives a deterministic 3-character base-36 device signature from a deviceId.
+ * Derives a deterministic 3-character base-36 device signature from a stable deviceId.
+ * This signature partitions devices but is not, by itself, a globally unique identifier.
  */
 export function deriveDeviceSignature(deviceId: string): string {
   if (!deviceId) return 'OFF';
@@ -42,6 +38,13 @@ export function extractFacilityCode(facilityIdOrCode: string): string {
   
   // Known facility mappings
   const knownMappings: Record<string, string> = {
+    // Current Ethiopia-local demonstration facilities (legacy IDs retained for persisted demo records).
+    'fac-uvinza-hc': 'SHMB',
+    'fac-kigoma-dh': 'AARH',
+    'fac-nguruka-clinic': 'AMBO',
+    'fac-mobile-unit-02': 'MOB2',
+
+    // Other Ethiopia facility fixtures and generic test facilities.
     'fac-arba-minch-gh': 'AMGH',
     'fac-shebedino-hc': 'SCDC',
     'fac-bonga-rural-hp': 'BWHP',
@@ -85,24 +88,54 @@ export function calculateMRNChecksum(input: string): string {
  * Generates a deterministic, collision-resistant Medical Record Number (MRN).
  * Suitable for offline clinical generation across disconnected facilities and tablets.
  */
+function randomBase36(length: number): string {
+  const bytes = new Uint8Array(length);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (value) => BASE36_CHARS[value % 36]).join('');
+}
+
+function createDeviceId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `device-${crypto.randomUUID()}`;
+  }
+  return `device-${Date.now()}-${randomBase36(16)}`;
+}
+
+/** Persist one random device identity per browser installation where storage is available. */
+function getDefaultDeviceId(): string {
+  if (typeof localStorage === 'undefined') return createDeviceId();
+  try {
+    const key = 'jano_device_identity_v1';
+    const saved = localStorage.getItem(key);
+    if (saved) return saved;
+    const created = createDeviceId();
+    localStorage.setItem(key, created);
+    return created;
+  } catch {
+    return createDeviceId();
+  }
+}
+
+/**
+ * Generates an offline-friendly MRN. A stable per-installation device ID and
+ * random base-36 suffix reduce collisions even after reloads or concurrent tabs.
+ * Backend uniqueness constraints remain mandatory when records synchronize.
+ */
 export function generateMRN(
   facilityIdOrCode: string,
-  deviceId: string = 'client-node-1',
+  deviceId: string = getDefaultDeviceId(),
   year: number = new Date().getFullYear()
 ): string {
   const facCode = extractFacilityCode(facilityIdOrCode);
   const devSig = deriveDeviceSignature(deviceId);
-  
-  localSequenceCounter = (localSequenceCounter + 1) % 65536;
-  
-  // 4-character hex sequence combining counter and time seed
-  const timeSecHex = (Math.floor(Date.now() / 1000) % 4096).toString(16).padStart(3, '0').toUpperCase();
-  const seqHex = (localSequenceCounter % 16).toString(16).toUpperCase();
-  const sequenceStr = `${timeSecHex}${seqHex}`;
-
-  const payload = `JH-${facCode}-${year}-${devSig}-${sequenceStr}`;
+  const timeHex = (Math.floor(Date.now() / 1000) % 4096).toString(16).padStart(3, '0').toUpperCase();
+  const randomSuffix = randomBase36(6);
+  const payload = `JH-${facCode}-${year}-${devSig}-${timeHex}${randomSuffix}`;
   const checksum = calculateMRNChecksum(payload);
-
   return `${payload}${checksum}`;
 }
 
