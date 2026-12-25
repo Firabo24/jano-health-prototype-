@@ -26,59 +26,8 @@ class AssessorFindingsService {
   }
 
   private seedDefaultFindings(): void {
-    const finding1: AssessorFinding = {
-      id: 'fnd-2026-001',
-      programId: 'prg-tz-assurance-2026',
-      scopeType: 'CLINICAL_SAFETY',
-      assessorId: 'assessor-ext-dr-amani',
-      findingCode: 'F-CLIN-01',
-      severity: 'MAJOR',
-      title: 'Pediatric Weight Dosage Warning Boundary Documentation',
-      description: 'Dosing advisory engine must document explicit clinical bounds when weight is <3.0kg in neonatal emergency triage.',
-      standardClause: 'DCB0129 Section 4.2 / ISO 14971 Clause 7.1',
-      affectsClinicalSafety: true,
-      status: 'VERIFIED_CLOSED',
-      raisedAt: '2026-09-10T09:00:00Z',
-      rootCause: 'Lack of explicit neonatal extreme weight boundary guideline in advisory reference card.',
-      remediationPlan: 'Add strict fail-closed boundary prompting clinician to verify manual neonatal reference protocol.',
-      remediationArtifactId: 'ev-clinical_safety-test-suite',
-      remediatedBy: 'eng-clinical-lead',
-      remediatedAt: '2026-09-18T14:00:00Z',
-      reassessedByAssessorId: 'assessor-ext-dr-amani',
-      reassessmentNotes: 'Verified automated test assertions confirm advisory fail-closed boundary below 3.0kg.',
-      clinicalSafetyOfficerSignoff: {
-        officerId: 'user-cso-dr-kweka',
-        officerName: 'Dr. Neema Kweka (CSO)',
-        signedAt: '2026-09-19T10:00:00Z',
-        approved: true,
-      },
-      closedAt: '2026-09-19T11:00:00Z',
-    };
-
-    const finding2: AssessorFinding = {
-      id: 'fnd-2026-002',
-      programId: 'prg-tz-assurance-2026',
-      scopeType: 'CYBERSECURITY',
-      assessorId: 'assessor-ext-eng-bakari',
-      findingCode: 'F-CYBER-01',
-      severity: 'MINOR',
-      title: 'Session Token Expiry on Edge Node Local Cache',
-      description: 'Local session cache on rugged edge tablets should enforce explicit 12-hour timeout in unattended mode.',
-      standardClause: 'OWASP ASVS 3.3.1',
-      affectsClinicalSafety: false,
-      status: 'VERIFIED_CLOSED',
-      raisedAt: '2026-09-12T11:00:00Z',
-      rootCause: 'Default session timeout was set to 24 hours.',
-      remediationPlan: 'Reduced unattended timeout to 12 hours with automatic local credential lock.',
-      remediatedBy: 'eng-sec-lead',
-      remediatedAt: '2026-09-20T16:00:00Z',
-      reassessedByAssessorId: 'assessor-ext-eng-bakari',
-      reassessmentNotes: 'Verified timeout unit tests pass.',
-      closedAt: '2026-09-21T09:00:00Z',
-    };
-
-    this.findings.set(finding1.id, finding1);
-    this.findings.set(finding2.id, finding2);
+    // No independent assessor findings exist until an assessor is formally appointed
+    // and records a finding against a specific assurance program.
   }
 
   public getFindings(programId?: string): AssessorFinding[] {

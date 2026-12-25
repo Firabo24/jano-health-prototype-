@@ -42,65 +42,45 @@ class AssuranceProgramService {
   }
 
   private seedDefaultProgram(): void {
-    const defaultScopes: AssuranceScope[] = ALL_ASSURANCE_SCOPES.map((scopeType, idx) => ({
+    const defaultScopes: AssuranceScope[] = ALL_ASSURANCE_SCOPES.map((scopeType) => ({
       id: `scope-${scopeType.toLowerCase()}-01`,
       scopeType,
-      title: `${scopeType.replace(/_/g, ' ')} Independent Evaluation`,
-      objective: `Evaluate Jano Health evidence artifacts against ${scopeType} standard baselines`,
-      boundaries: [`Subsystem: ${scopeType}`, 'Offline edge nodes', 'Facility sync hub'],
+      title: `${scopeType.replace(/_/g, ' ')} Readiness Scope`,
+      objective: `Define evidence required before any ${scopeType} assessment can begin.`,
+      boundaries: [`Subsystem: ${scopeType}`, 'Prototype repository only', 'No facility deployment or external service assumed'],
       applicableStandards: [
-        scopeType === 'CLINICAL_SAFETY' ? 'DCB0129 / ISO 14971' :
-        scopeType === 'CYBERSECURITY' ? 'OWASP ASVS / IEC 62443' :
-        scopeType === 'INTEROPERABILITY' ? 'HL7 FHIR R4 / IHE' :
-        scopeType === 'AI_ASSURANCE' ? 'WHO AI Health Guidance / ISO 42001' :
-        'ISO 13485 / IEC 62304 Baseline Alignment'
+        scopeType === 'CLINICAL_SAFETY' ? 'ISO 14971 reference only' :
+        scopeType === 'CYBERSECURITY' ? 'OWASP ASVS reference only' :
+        scopeType === 'INTEROPERABILITY' ? 'HL7 FHIR R4 reference only' :
+        scopeType === 'AI_ASSURANCE' ? 'WHO AI health guidance / ISO 42001 reference only' :
+        'Relevant standards to be confirmed with qualified reviewers',
       ],
-      exclusions: ['External third-party proprietary PACS hardware', 'Unmanaged mobile consumer networks'],
-      evidenceIds: [`ev-${scopeType.toLowerCase()}-test-suite`],
-      status: 'IN_EVALUATION',
-      limitations: 'Limited strictly to internal automated and empirical observation logs; excludes external field trials.',
+      exclusions: ['No external facility assessment', 'No clinical validation', 'No government or certification-body endorsement'],
+      evidenceIds: [],
+      status: 'PENDING',
+      limitations: 'Planning scope only. No evidence is attached and no independent assessment has started.',
     }));
 
+    const now = new Date().toISOString();
     const program: AssuranceProgram = {
-      id: 'prg-tz-assurance-2026',
-      programCode: 'AP-TZ-2026-V25',
-      title: 'Tanzania Rural Network Independent Assurance Assessment',
-      organizationId: 'org-mkwawa-district',
-      targetRelease: '25.0.0-PROD',
-      status: 'UNDER_REVIEW',
-      leadAssessorId: 'assessor-ext-dr-amani',
-      complianceOfficerId: 'user-compliance-kibona',
-      clinicalSafetyOfficerId: 'user-cso-dr-kweka',
+      id: 'prg-et-prototype-assurance-plan',
+      programCode: 'AP-ET-PROTOTYPE-PLAN',
+      title: 'Jano Health Ethiopia Prototype Assurance Planning Register',
+      organizationId: 'org-jano-health-prototype',
+      targetRelease: 'prototype-not-released',
+      status: 'PLANNED',
+      complianceOfficerId: 'UNASSIGNED',
+      clinicalSafetyOfficerId: 'UNASSIGNED',
       scopes: defaultScopes,
       milestones: [
-        {
-          id: 'ms-01',
-          title: 'Evidence Package Compilation',
-          targetDate: '2026-09-15',
-          completionDate: '2026-09-14',
-          status: 'COMPLETED',
-          deliverables: ['Traceability Matrix v1', 'Automated Test Logs'],
-        },
-        {
-          id: 'ms-02',
-          title: 'Independent Assessor Review',
-          targetDate: '2026-10-15',
-          status: 'IN_PROGRESS',
-          deliverables: ['Finding Log v1', 'Scope Evaluation Checklists'],
-        },
-        {
-          id: 'ms-03',
-          title: 'Remediation and Closure Verification',
-          targetDate: '2026-11-01',
-          status: 'PENDING',
-          deliverables: ['CAPA Remediations', 'Final Sealed Audit Dossier'],
-        },
+        { id: 'ms-01', title: 'Map applicable Ethiopian legal and regulatory requirements', targetDate: 'TBD', status: 'PENDING', deliverables: ['Authoritative legal sources', 'Qualified local legal review'] },
+        { id: 'ms-02', title: 'Select and authorize a pilot facility', targetDate: 'TBD', status: 'PENDING', deliverables: ['Facility authorization', 'Named clinical owner'] },
+        { id: 'ms-03', title: 'Commission independent technical and clinical safety assessment', targetDate: 'TBD', status: 'PENDING', deliverables: ['Verified evidence pack', 'Independent assessor engagement', 'Clinical safety sign-off'] },
       ],
-      createdAt: '2026-09-01T08:00:00Z',
-      updatedAt: '2026-10-01T10:00:00Z',
+      createdAt: now,
+      updatedAt: now,
       disclaimer: TRACK2_STATUTORY_DISCLAIMER,
     };
-
     this.programs.set(program.id, program);
   }
 
@@ -169,7 +149,19 @@ class AssuranceProgramService {
       return { success: false, error: `Assurance program ${programId} not found.` };
     }
 
-    // HARD INVARIANT: Cannot transition to CLOSED without documented closure evidence
+    // Closure is deliberately disabled until verified artifacts and an independent assessor registry exist.
+    if (newStatus === 'CLOSED') {
+      return { success: false, error: 'Closure is disabled in this prototype until independently verified evidence and an appointed external assessor are recorded.' };
+    }
+
+    if (newStatus === 'UNDER_REVIEW' && !program.leadAssessorId) {
+      return { success: false, error: 'An appointed lead assessor is required before a program can enter independent review.' };
+    }
+
+    if (newStatus === 'READY_FOR_REVIEW' && program.scopes.some((scope) => scope.evidenceIds.length === 0)) {
+      return { success: false, error: 'Every scope must have linked evidence before the program can be marked ready for review.' };
+    }
+
     if (newStatus === 'CLOSED') {
       if (!options?.closureEvidenceId || !options.closureSummary) {
         return {

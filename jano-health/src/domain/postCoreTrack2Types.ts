@@ -151,8 +151,8 @@ export interface TraceLink {
   targetId: string;
   targetType: 'DESIGN' | 'CODE' | 'TEST' | 'EMPIRICAL_LOG' | 'ASSESSMENT';
   relationship: TraceLinkType;
-  verifiedBy: string;
-  verifiedAt: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
 }
 
 export interface EvidenceArtifact {

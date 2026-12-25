@@ -28,84 +28,17 @@ class TraceabilityEvidenceService {
   }
 
   private seedBaselineEvidence(): void {
+    // Requirements are seeded as a planning checklist only. No test artifact,
+    // external review, verified digest, or traceability link is fabricated.
     const baseRequirements = [
       'REQ-OFFLINE-01: Offline clinical encounter documentation without network',
       'REQ-SAFETY-01: Fail-closed emergency clinical care preservation',
-      'REQ-AI-01: AI advisory-only mode with zero autonomous state mutation',
-      'REQ-SEC-01: Distributed node mTLS authentication and encrypted storage',
-      'REQ-INTEROP-01: HL7 FHIR R4 Patient/Encounter export conformance',
-      'REQ-PRIVACY-01: 20-year medical-legal clinical record retention',
+      'REQ-AI-01: Advisory-only behavior and no autonomous state mutation',
+      'REQ-SEC-01: Authentication, authorization, and encrypted storage controls',
+      'REQ-INTEROP-01: HL7 FHIR R4 Patient/Encounter exchange conformance',
+      'REQ-PRIVACY-01: Determine applicable Ethiopian health-data retention and privacy requirements',
     ];
-
-    baseRequirements.forEach((r) => this.requirements.add(r));
-
-    const artifact1: EvidenceArtifact = {
-      id: 'ev-software_quality-test-suite',
-      title: 'Automated Vitest / Tsx Test Suite Execution Logs',
-      scopeType: 'SOFTWARE_QUALITY',
-      artifactType: 'AUTOMATED_TEST_RUN',
-      sha256Digest: 'a1b2c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef',
-      collectedAt: '2026-10-01T12:00:00Z',
-      collectedBy: 'ci-runner-v25',
-      uri: 'test/v25-scale-readiness-commercial-operations.test.ts',
-      verifiedByAssessorId: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T14:30:00Z',
-      isTamperEvident: true,
-    };
-
-    const artifact2: EvidenceArtifact = {
-      id: 'ev-clinical_safety-test-suite',
-      title: 'Clinical Hazard Log & Fail-Closed Emergency Verification Log',
-      scopeType: 'CLINICAL_SAFETY',
-      artifactType: 'BENCHMARK_OBSERVATION',
-      sha256Digest: 'c4d5e6f7a8b90123456789abcdef0123456789abcdef0123456789abcdef0123',
-      collectedAt: '2026-10-01T13:00:00Z',
-      collectedBy: 'clinical-safety-lead',
-      uri: 'docs/safety/clinical-hazard-log-v25.json',
-      verifiedByAssessorId: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T15:00:00Z',
-      isTamperEvident: true,
-    };
-
-    this.artifacts.set(artifact1.id, artifact1);
-    this.artifacts.set(artifact2.id, artifact2);
-
-    const link1: TraceLink = {
-      id: 'trace-link-01',
-      sourceId: 'REQ-OFFLINE-01: Offline clinical encounter documentation without network',
-      sourceType: 'REQUIREMENT',
-      targetId: 'src/services/localRepository.ts',
-      targetType: 'CODE',
-      relationship: 'REQUIREMENT_TO_DESIGN',
-      verifiedBy: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T15:00:00Z',
-    };
-
-    const link2: TraceLink = {
-      id: 'trace-link-02',
-      sourceId: 'src/services/localRepository.ts',
-      sourceType: 'CODE',
-      targetId: 'test/offline-architecture.test.ts',
-      targetType: 'TEST',
-      relationship: 'IMPLEMENTATION_TO_TEST',
-      verifiedBy: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T15:10:00Z',
-    };
-
-    const link3: TraceLink = {
-      id: 'trace-link-03',
-      sourceId: 'REQ-AI-01: AI advisory-only mode with zero autonomous state mutation',
-      sourceType: 'REQUIREMENT',
-      targetId: 'src/services/intelligenceService.ts',
-      targetType: 'CODE',
-      relationship: 'REQUIREMENT_TO_DESIGN',
-      verifiedBy: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T15:15:00Z',
-    };
-
-    this.traceLinks.set(link1.id, link1);
-    this.traceLinks.set(link2.id, link2);
-    this.traceLinks.set(link3.id, link3);
+    baseRequirements.forEach((requirement) => this.requirements.add(requirement));
   }
 
   public getArtifacts(): EvidenceArtifact[] {
@@ -140,14 +73,14 @@ class TraceabilityEvidenceService {
       collectedAt: new Date().toISOString(),
       collectedBy: data.collectedBy,
       uri: data.uri,
-      isTamperEvident: true,
+      isTamperEvident: false,
     };
 
     this.artifacts.set(id, artifact);
     return artifact;
   }
 
-  public addTraceLink(linkData: Omit<TraceLink, 'id'>): TraceLink {
+  public addTraceLink(linkData: Omit<TraceLink, 'id' | 'verifiedBy' | 'verifiedAt'>): TraceLink {
     const id = `trace-${Date.now()}`;
     const link: TraceLink = {
       ...linkData,
@@ -162,7 +95,7 @@ class TraceabilityEvidenceService {
     const coveredReqs = new Set<string>();
 
     allLinks.forEach((link) => {
-      if (link.sourceType === 'REQUIREMENT') {
+      if (link.sourceType === 'REQUIREMENT' && link.verifiedBy && link.verifiedAt) {
         coveredReqs.add(link.sourceId);
       }
     });

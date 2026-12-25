@@ -26,45 +26,8 @@ class ExternalAssessorService {
   }
 
   private seedDefaultAssessors(): void {
-    const leadAssessor: ExternalAssessor = {
-      id: 'assessor-ext-dr-amani',
-      fullName: 'Dr. Amani Mwita',
-      organizationName: 'AfriHealth Quality Assurance Advisory',
-      accreditationBody: 'Independent Health IT Auditor Board',
-      credentials: ['Lead Auditor ISO 13485', 'Certified Clinical Informaticist (CHIA)', 'IEC 62304 Assessor'],
-      specialties: ['SOFTWARE_QUALITY', 'CLINICAL_SAFETY', 'AI_ASSURANCE', 'INTEROPERABILITY'],
-      independenceStatus: 'INDEPENDENT_THIRD_PARTY',
-      conflictOfInterest: {
-        declared: false,
-        details: 'Zero financial, commercial, or authoring relationship with Jano Health core team.',
-        approvedByComplianceOfficer: true,
-      },
-      engagementState: 'ACTIVE',
-      contractStartDate: '2026-08-01',
-      contractEndDate: '2026-12-31',
-      authoredComponentIds: [], // Authored zero components
-    };
-
-    const secAssessor: ExternalAssessor = {
-      id: 'assessor-ext-eng-bakari',
-      fullName: 'Eng. Sarah Bakari',
-      organizationName: 'Kilimanjaro Cyber Systems Verification',
-      accreditationBody: 'CREST Certified Tester / CISSP',
-      credentials: ['CISSP', 'CREST Lead Assessor', 'ISO 27001 Auditor'],
-      specialties: ['CYBERSECURITY', 'INFRASTRUCTURE', 'SUPPLY_CHAIN', 'PRIVACY'],
-      independenceStatus: 'INDEPENDENT_THIRD_PARTY',
-      conflictOfInterest: {
-        declared: false,
-        approvedByComplianceOfficer: true,
-      },
-      engagementState: 'ACTIVE',
-      contractStartDate: '2026-08-15',
-      contractEndDate: '2026-12-31',
-      authoredComponentIds: [],
-    };
-
-    this.assessors.set(leadAssessor.id, leadAssessor);
-    this.assessors.set(secAssessor.id, secAssessor);
+    // No external assessor has been appointed. Do not seed fictitious people,
+    // credentials, accreditation bodies, contracts, or independence claims.
   }
 
   public getAssessors(): ExternalAssessor[] {
@@ -141,6 +104,11 @@ class ExternalAssessorService {
         eligible: false,
         rejectionReason: 'Assessor is classified as NON_INDEPENDENT_PROHIBITED for third-party assurance.',
       };
+    }
+
+    // A planned or uncontracted assessor is not eligible to perform an assessment.
+    if (assessor.engagementState !== 'ACTIVE' && assessor.engagementState !== 'CONTRACTED') {
+      return { eligible: false, rejectionReason: 'Assessor engagement is not active or contracted.' };
     }
 
     // Specialty alignment
