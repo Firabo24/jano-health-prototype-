@@ -827,66 +827,9 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs space-y-2">
-            <div className="font-semibold text-slate-300">Staff Competency Roster (Candidate Facility):</div>
-            <ul className="text-slate-400 space-y-1 font-mono text-[11px]">
-              <li>• Dr. Tadesse Bekele (Physician): Exam 94% (PASS) | 20h practice | RBAC: physician</li>
-              <li>• Sr. Almaz Haile (Nurse): Exam 92% (PASS) | 16h practice | RBAC: nurse</li>
-              <li>• Ato Yohannes Girma (Pharmacist): Exam 90% (PASS) | 16h practice | RBAC: pharmacist</li>
-              <li>• Sr. Hiwot Tefera (Lab Tech): Exam 88% (PASS) | 14h practice | RBAC: lab_technician</li>
-            </ul>
-          </div>
-
-          <div className="pt-2">
-            <button
-              onClick={handleCloseBlocker4}
-              className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              Workforce Verification Not Available in Prototype
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 7: BLOCKER 5 ON-SITE SAT */}
-      {activeTab === 'sat' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-cyan-400" />
-            <div>
-              <h3 className="text-sm font-bold text-white">Blocker 5: Physical On-Site SAT (17 Categories)</h3>
-              <p className="text-xs text-slate-400">
-                Execution of all 17 Site Acceptance Testing categories on physical tablets at the health facility.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-            {[
-              'IDENTITY',
-              'ENCOUNTER',
-              'CLINICAL',
-              'LABORATORY',
-              'RADIOLOGY',
-              'MEDICATION',
-              'PHARMACY',
-              'EMERGENCY',
-              'REFERRAL',
-              'OFFLINE',
-              'SYNCHRONIZATION',
-              'SECURITY',
-              'INTEROPERABILITY',
-              'BACKUP',
-              'RESTORE',
-              'REPORTING',
-              'AI_GOVERNANCE',
-            ].map((cat) => (
-              <div key={cat} className="p-2 bg-slate-950 border border-slate-800 rounded flex items-center justify-between">
-                <span className="font-mono text-[11px] text-slate-300">{cat}</span>
-                <span className="text-[10px] text-emerald-400 font-bold">READY</span>
-              </div>
-            ))}
+          <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs text-slate-400">
+                No staff training, competency, or supervised-access records are present. No clinical workforce has been certified by this prototype.
+              </div>            ))}
           </div>
 
           <div className="pt-2">
