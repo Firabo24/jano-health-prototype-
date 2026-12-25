@@ -73,7 +73,7 @@ export interface FieldWithEvidence<T> {
 export interface FirstSiteDossier {
   id: string;
   siteSelectionState: SiteSelectionState;
-  targetCountry: string; // e.g. Ethiopia / Tanzania
+  targetCountry: string; // Intended initial jurisdiction
   facilityName: FieldWithEvidence<string>;
   facilityLocation: FieldWithEvidence<string>;
   facilityType: FieldWithEvidence<string>;
@@ -262,9 +262,9 @@ export interface SatTestCaseExecution {
 // ============================================================================
 
 export interface ClinicalSafetyOfflineGate {
-  clinicianReviewRequired: boolean; // MUST be true
-  isAutonomousMutationAllowed: boolean; // MUST be false
-  emergencyTriageProtectionActive: boolean; // MUST be true
+  clinicianReviewRequired: boolean; // Must be true before clinical AI is enabled
+  isAutonomousMutationAllowed: boolean; // Must remain false
+  emergencyTriageProtectionActive: boolean; // Must be verified before live use
   wrongPatientPreventionVerified: boolean;
   roleAndFacilityAuthorizationVerified: boolean;
   medicationAllergyConflictAlertsVerified: boolean;
@@ -374,7 +374,7 @@ export interface FirstSiteDeploymentReadinessPackage {
   generatedAt: string;
   targetSiteState: SiteSelectionState;
   targetReleaseVersion: string;
-  databaseStoreCount: number; // 362
+  databaseStoreCount: number; // Current source-code inventory count; not a deployment validation
   section1_executiveSummary: string;
   section2_repositoryVerificationStatus: string;
   section3_confirmedSiteInformation: FirstSiteDossier;
@@ -389,6 +389,7 @@ export interface FirstSiteDeploymentReadinessPackage {
     passedSynthetic: number;
     passedOnSite: number;
     blockedOrFailed: number;
+    notRun: number;
   };
   section7_clinicalSafetyReview: ClinicalSafetyOfflineGate;
   section8_securityPrivacyReadiness: ProductionSecurityGate;
@@ -401,7 +402,8 @@ export interface FirstSiteDeploymentReadinessPackage {
   section15_siteAcceptanceStatus: string;
   section16_goNoGoDecision: GoNoGoDecisionDossier;
   section17_signoffHistory: string[];
-  section18_evidenceProvenanceSha256: string;
+  section18_evidenceProvenanceSha256?: string;
+  packageSealStatus: 'NOT_SEALED' | 'SEALED';
   section19_exactExternalDependencies: string[];
   section20_explicitUnverifiedStatements: string[];
   statutoryDisclaimer: string;
