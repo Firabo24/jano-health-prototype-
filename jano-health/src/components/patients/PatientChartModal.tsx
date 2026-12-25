@@ -779,11 +779,9 @@ export const PatientChartModal: React.FC<PatientChartModalProps> = ({
                 <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-teal-300 border border-slate-700">
                   MRN: {patient.mrn}
                 </span>
-                {patient.nationalId && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-slate-700">
-                    NIDA: {patient.nationalId}
-                  </span>
-                )}
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800/80 text-amber-300 border border-slate-700">
+                  Fayda: {nationalIdentityService.getAdapterStatus()}
+                </span>
                 <span
                   className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold ${
                     patient.triageUrgency === 'emergency'
@@ -1368,7 +1366,7 @@ export const PatientChartModal: React.FC<PatientChartModalProps> = ({
 
           {/* TAB 3: CLINICAL ASSESSMENT & DIAGNOSES (V3) */}
           {activeTab === 'diagnoses' && (
-            <div className="rounded-lg bg-white p-4 text-slate-800 shadow-inner">
+            <div className="rounded-lg bg-slate-900 border border-slate-800 p-4 text-slate-100 shadow-inner">
               <ClinicalAssessmentTab
                 patient={patient}
                 encounters={encounters}
