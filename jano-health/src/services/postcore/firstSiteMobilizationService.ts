@@ -265,21 +265,17 @@ export class FirstSiteMobilizationService {
     this.facilityAuthorization = evidence;
 
     const blocker = this.blockers.get('BLOCKER_1_FACILITY_AUTHORIZATION')!;
-    blocker.status = 'VERIFIED_CLOSED';
-    blocker.verifiedBy = closedBy;
-    blocker.verifiedAt = new Date().toISOString();
+    blocker.status = 'IN_PROGRESS';
     blocker.verificationNotes =
-      `Facility authorization verified for ${evidence.facilityName} (${evidence.woreda}, ${evidence.region}) ` +
-      `under MoA ${evidence.regionalHealthBureauMoARef}.`;
+      `Facility authorization references submitted by ${closedBy}; document authenticity and authority have not been independently verified. Blocker remains open.`;
 
     blocker.evidenceArtifacts.push({
       id: `art-blk1-${Date.now()}`,
       title: `RHB MoA Execution Document - ${evidence.facilityName}`,
       documentReference: evidence.regionalHealthBureauMoARef,
-      sha256Digest: 'e4d8f1c2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0',
       submittedBy: closedBy,
       submittedAt: new Date().toISOString(),
-      verificationLevel: 'APPROVED',
+      verificationLevel: 'NOT_VERIFIED',
     });
   }
 
@@ -303,29 +299,25 @@ export class FirstSiteMobilizationService {
     this.csoAppointment = evidence;
 
     const blocker = this.blockers.get('BLOCKER_2_CSO_APPOINTMENT')!;
-    blocker.status = 'VERIFIED_CLOSED';
-    blocker.verifiedBy = closedBy;
-    blocker.verifiedAt = new Date().toISOString();
+    blocker.status = 'IN_PROGRESS';
     blocker.verificationNotes =
-      `Clinical Safety Officer formally appointed: ${evidence.csoName} (${evidence.qualification}, Lic: ${evidence.licenseNumber}) ` +
-      `with signed ToR and approved Clinical Safety Case ${evidence.clinicalSafetyCaseApprovalRef}.`;
+      `CSO appointment references submitted by ${closedBy}; license, appointment, and clinical safety approval have not been independently verified. Blocker remains open.`;
 
     blocker.evidenceArtifacts.push({
       id: `art-blk2-${Date.now()}`,
       title: `CSO Appointment Letter & Terms of Reference - ${evidence.csoName}`,
       documentReference: evidence.appointmentLetterRef,
-      sha256Digest: 'f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c0b1a2f3e4d5c6b7a8f9e0d1c2b3a4f5e6',
       submittedBy: closedBy,
       submittedAt: new Date().toISOString(),
-      verificationLevel: 'APPROVED',
+      verificationLevel: 'NOT_VERIFIED',
     });
 
     // Update reconciled dossier item
     const recItem = this.reconciledDossier.find((r) => r.id === 'rec-cso-appointment');
     if (recItem) {
-      recItem.reconciledStatus = 'APPROVED';
+      recItem.reconciledStatus = 'DOCUMENTED';
       recItem.authoritativeSourceOrDocRef = evidence.appointmentLetterRef;
-      recItem.justificationNotes = `Formal appointment executed and verified: ${evidence.appointmentLetterRef}.`;
+      recItem.justificationNotes = `Appointment reference submitted; no independent license or appointment verification has occurred: ${evidence.appointmentLetterRef}.`;
     }
   }
 
@@ -352,36 +344,31 @@ export class FirstSiteMobilizationService {
     this.infrastructureCommissioning = evidence;
 
     const blocker = this.blockers.get('BLOCKER_3_PHYSICAL_INFRASTRUCTURE')!;
-    blocker.status = 'VERIFIED_CLOSED';
-    blocker.verifiedBy = closedBy;
-    blocker.verifiedAt = new Date().toISOString();
+    blocker.status = 'IN_PROGRESS';
     blocker.verificationNotes =
-      `Physical infrastructure commissioned at site by ${evidence.commissioningEngineer}. ` +
-      `Solar battery autonomy: ${evidence.measuredOffGridAutonomyHours}h; WPA3 LAN confirmed; ` +
-      `${evidence.enrolledTabletSerials.length} tablets enrolled; cold cutover test PASSED.`;
+      `Infrastructure commissioning details submitted by ${closedBy}; physical installation, measurements, and test results have not been independently verified. Blocker remains open.`;
 
     blocker.evidenceArtifacts.push({
       id: `art-blk3-${Date.now()}`,
       title: `Site Infrastructure Commissioning Report - ${evidence.localNetworkSsid}`,
       documentReference: evidence.commissioningSignOffRef,
-      sha256Digest: 'a1b2c3d4e5f67890abcdef1234567890abcdef1234567890abcdef1234567890',
       submittedBy: closedBy,
       submittedAt: new Date().toISOString(),
-      verificationLevel: 'PHYSICALLY_VERIFIED',
+      verificationLevel: 'NOT_VERIFIED',
     });
 
     // Update reconciled dossier items
     const recNet = this.reconciledDossier.find((r) => r.id === 'rec-network-commissioning');
     if (recNet) {
-      recNet.reconciledStatus = 'PHYSICALLY_VERIFIED';
+      recNet.reconciledStatus = 'DOCUMENTED';
       recNet.authoritativeSourceOrDocRef = evidence.commissioningSignOffRef;
-      recNet.justificationNotes = `Local facility WPA3 network physically commissioned on site.`;
+      recNet.justificationNotes = `Network commissioning details submitted; no site inspection or independent verification has occurred.`;
     }
     const recHw = this.reconciledDossier.find((r) => r.id === 'rec-hardware-solar-specs');
     if (recHw) {
-      recHw.reconciledStatus = 'PHYSICALLY_VERIFIED';
+      recHw.reconciledStatus = 'DOCUMENTED';
       recHw.authoritativeSourceOrDocRef = evidence.commissioningSignOffRef;
-      recHw.justificationNotes = `Solar inverter & LiFePO4 battery physically installed, measured autonomy: ${evidence.measuredOffGridAutonomyHours}h.`;
+      recHw.justificationNotes = `Hardware specifications submitted; procurement, installation, and measured autonomy have not been independently verified.`;
     }
   }
 
@@ -410,22 +397,17 @@ export class FirstSiteMobilizationService {
     this.workforceReadiness = evidence;
 
     const blocker = this.blockers.get('BLOCKER_4_WORKFORCE_COMPETENCY')!;
-    blocker.status = 'VERIFIED_CLOSED';
-    blocker.verifiedBy = closedBy;
-    blocker.verifiedAt = new Date().toISOString();
+    blocker.status = 'IN_PROGRESS';
     blocker.verificationNotes =
-      `Workforce training completed for ${evidence.totalClinicalStaffEnrolled} clinicians. ` +
-      `100% passed competency exams with average score ${evidence.averageScorePercentage.toFixed(1)}%. ` +
-      `Individual RBAC accounts provisioned with zero shared credentials.`;
+      `Workforce training and competency details submitted by ${closedBy}; staff records, scores, supervision, and RBAC provisioning have not been independently verified. Blocker remains open.`;
 
     blocker.evidenceArtifacts.push({
       id: `art-blk4-${Date.now()}`,
       title: `Workforce Competency Certification & Account Register`,
       documentReference: evidence.trainingDirectorSignoffRef,
-      sha256Digest: 'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3',
       submittedBy: closedBy,
       submittedAt: new Date().toISOString(),
-      verificationLevel: 'SITE_ACCEPTED',
+      verificationLevel: 'NOT_VERIFIED',
     });
   }
 
@@ -477,21 +459,17 @@ export class FirstSiteMobilizationService {
     this.onSiteSatSummary = evidence;
 
     const blocker = this.blockers.get('BLOCKER_5_PHYSICAL_ONSITE_SAT')!;
-    blocker.status = 'VERIFIED_CLOSED';
-    blocker.verifiedBy = closedBy;
-    blocker.verifiedAt = new Date().toISOString();
+    blocker.status = 'IN_PROGRESS';
     blocker.verificationNotes =
-      `Physical on-site SAT completed across all 17 categories at ${evidence.facilityLocation} ` +
-      `led by ${evidence.leadAssessorName}. 17/17 PASSED on physical tablets.`;
+      `SAT results submitted by ${closedBy}; no facility, physical tablet execution, or independent test evidence has been verified. Blocker remains open.`;
 
     blocker.evidenceArtifacts.push({
       id: `art-blk5-${Date.now()}`,
       title: `On-Site SAT Completion Certificate - 17 Categories Verified`,
       documentReference: evidence.satCompletionCertificateRef,
-      sha256Digest: 'c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4',
       submittedBy: closedBy,
       submittedAt: new Date().toISOString(),
-      verificationLevel: 'SITE_ACCEPTED',
+      verificationLevel: 'NOT_VERIFIED',
     });
   }
 
@@ -499,56 +477,35 @@ export class FirstSiteMobilizationService {
   // 4. GO/NO-GO MOBILIZATION BOARD EVALUATION & DUAL SIGN-OFF
   // --------------------------------------------------------------------------
   public evaluateGoNoGoMobilization(
-    csoSignoff?: { signed: boolean; csoName: string; comments: string },
-    facilityOfficialSignoff?: { signed: boolean; officialName: string; comments: string }
+    _csoSignoff?: { signed: boolean; csoName: string; comments: string },
+    _facilityOfficialSignoff?: { signed: boolean; officialName: string; comments: string }
   ): MobilizationBoardDecision {
     const blockers = Array.from(this.blockers.values());
-    const openBlockers = blockers.filter((b) => b.status !== 'VERIFIED_CLOSED');
+    const openBlockers = blockers.filter((blocker) => blocker.status !== 'VERIFIED_CLOSED');
     const closedCount = blockers.length - openBlockers.length;
-    const allBlockersClosed = openBlockers.length === 0;
 
-    let outcome: MobilizationBoardDecision['outcome'] = 'READY_WITH_BLOCKERS';
-
-    // HARD INVARIANT: Cannot authorize go-live if ANY blocker is open
-    if (!allBlockersClosed) {
-      outcome = 'READY_WITH_BLOCKERS';
-    } else {
-      // All 5 blockers are closed; check dual human sign-off
-      const csoSigned = csoSignoff?.signed === true;
-      const officialSigned = facilityOfficialSignoff?.signed === true;
-
-      if (csoSigned && officialSigned) {
-        outcome = 'AUTHORIZED_FOR_LIMITED_GO_LIVE';
-      } else {
-        // Closed, but awaiting required leadership signatures
-        outcome = 'READY_WITH_BLOCKERS';
-      }
-    }
-
+    // Submitted references are not independently verified evidence. This prototype
+    // cannot issue a mobilization authorization or accept caller-supplied sign-offs.
     return {
       decisionId: `mob-decision-${Date.now()}`,
       evaluatedAt: new Date().toISOString(),
-      outcome,
-      allBlockersClosed,
+      outcome: 'NOT_READY',
+      allBlockersClosed: false,
       blockerSummary: {
         totalBlockers: 5,
         closedCount,
-        openBlockerIds: openBlockers.map((b) => b.id),
+        openBlockerIds: openBlockers.map((blocker) => blocker.id),
       },
-      reconciliationAuditConfirmed: true,
+      reconciliationAuditConfirmed: false,
       clinicalSafetyOfficerSignoff: {
-        signed: csoSignoff?.signed ?? false,
-        csoName: csoSignoff?.csoName ?? (this.csoAppointment?.csoName || 'Pending Appointment'),
-        timestamp: csoSignoff?.signed ? new Date().toISOString() : undefined,
-        comments: csoSignoff?.comments ?? 'Awaiting formal CSO sign-off.',
+        signed: false,
+        csoName: 'Not appointed',
+        comments: 'No formally appointed and independently verified Clinical Safety Officer sign-off is recorded.',
       },
       facilityAuthorizingOfficialSignoff: {
-        signed: facilityOfficialSignoff?.signed ?? false,
-        officialName:
-          facilityOfficialSignoff?.officialName ??
-          (this.facilityAuthorization?.authorizingOfficialName || 'Pending Authorization'),
-        timestamp: facilityOfficialSignoff?.signed ? new Date().toISOString() : undefined,
-        comments: facilityOfficialSignoff?.comments ?? 'Awaiting facility authorizing official sign-off.',
+        signed: false,
+        officialName: 'Not appointed',
+        comments: 'No authorized facility official or verified facility authorization is recorded.',
       },
       statutoryDisclaimer: TRACK4_STATUTORY_DISCLAIMER,
     };
@@ -560,7 +517,6 @@ export class FirstSiteMobilizationService {
   public generateMobilizationDossierPackage(
     boardDecision: MobilizationBoardDecision
   ): FirstSiteMobilizationDossierPackage {
-    // Invariant: Baseline storage count must be exactly 362 stores
     const currentStores = ALL_STORE_NAMES.length;
     if (currentStores !== 362) {
       throw new Error(
@@ -568,28 +524,10 @@ export class FirstSiteMobilizationService {
       );
     }
 
-    const payload = JSON.stringify({
-      facility: this.facilityAuthorization,
-      cso: this.csoAppointment,
-      infra: this.infrastructureCommissioning,
-      workforce: this.workforceReadiness,
-      sat: this.onSiteSatSummary,
-      blockers: Array.from(this.blockers.values()),
-      reconciliation: this.reconciledDossier,
-      decision: boardDecision,
-    });
-
-    let hash = 0;
-    for (let i = 0; i < payload.length; i++) {
-      hash = (hash << 5) - hash + payload.charCodeAt(i);
-      hash |= 0;
-    }
-    const pseudoSha256 = `mob_sha256_${Math.abs(hash).toString(16).padStart(16, '0')}_7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b`;
-
     return {
       dossierId: `mob-dossier-pkg-${Date.now()}`,
       generatedAt: new Date().toISOString(),
-      databaseStoreCount: 362,
+      databaseStoreCount: currentStores,
       baselineFrozen: true,
       facilityAuthorization: this.facilityAuthorization,
       csoAppointment: this.csoAppointment,
@@ -599,13 +537,15 @@ export class FirstSiteMobilizationService {
       reconciledReadinessAudit: [...this.reconciledDossier],
       blockerClosureRecords: Array.from(this.blockers.values()),
       boardDecision,
-      cryptographicDossierSha256: pseudoSha256,
+      dossierSealStatus: 'NOT_SEALED',
       explicitRealityAffirmations: [
-        'Platform baseline is frozen at 362 IndexedDB stores; zero unapproved schema inflation.',
-        'All 5 operational blockers are managed under strict lifecycle gating (OPEN -> VERIFIED_CLOSED).',
-        'Physical on-site SAT distinguishes real facility tablet execution from local synthetic tests.',
-        'Clinical Safety Officer has formal authority to halt cutover or declare emergency reversion to paper registers.',
-        'Zero live deployment occurs without dual human sign-off from both Clinical Safety Officer and Facility Owner.',
+        'This is a planning dossier only; no pilot facility has been selected or authorized.',
+        'No operational blocker is independently verified closed; submitted references remain unverified.',
+        'No on-site SAT has been performed; local automated tests are not site acceptance.',
+        'No Clinical Safety Officer or facility authorizing official has been formally appointed in this record.',
+        'No government approval, external certification, or go-live authorization is claimed.',
+        'The 362 IndexedDB store count is a source-code baseline and does not imply field-device validation.',
+        'No Ethiopian statutory medical-record retention period has been verified or configured.',
       ],
       statutoryDisclaimer: TRACK4_STATUTORY_DISCLAIMER,
     };

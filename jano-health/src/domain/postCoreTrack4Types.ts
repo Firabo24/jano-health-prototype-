@@ -73,7 +73,7 @@ export interface BlockerEvidenceArtifact {
   id: string;
   title: string;
   documentReference: string;
-  sha256Digest: string;
+  sha256Digest?: string;
   submittedBy: string;
   submittedAt: string;
   verificationLevel: EvidenceVerificationLevel;
@@ -209,6 +209,7 @@ export interface PhysicalOnSiteSatEvidence {
 // ============================================================================
 
 export type MobilizationOutcome =
+  | 'NOT_READY'
   | 'READY_WITH_BLOCKERS'
   | 'AUTHORIZED_FOR_LIMITED_GO_LIVE'
   | 'REJECTED_HALT_DEPLOYMENT';
@@ -257,7 +258,8 @@ export interface FirstSiteMobilizationDossierPackage {
   reconciledReadinessAudit: ReconciledDossierItem[];
   blockerClosureRecords: BlockerClosureRecord[];
   boardDecision: MobilizationBoardDecision;
-  cryptographicDossierSha256: string;
+  cryptographicDossierSha256?: string;
+  dossierSealStatus: 'NOT_SEALED' | 'SEALED';
   explicitRealityAffirmations: string[];
   statutoryDisclaimer: string;
 }
