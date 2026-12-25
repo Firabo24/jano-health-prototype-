@@ -18,3 +18,12 @@ View your app in AI Studio: https://ai.studio/apps/961f1abf-6a9e-4bbd-8a03-4a2fb
 2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
 3. Run the app:
    `npm run dev`
+
+
+## Ethiopia demo configuration
+
+The development demo fixtures are localized to Ethiopian example facilities, regions, +251 phone formats, and Amharic/Afaan Oromoo language labels. All records remain synthetic and must not be treated as real patient data.
+
+Jano-local patient references are not Fayda identifiers. The default national identity adapter remains `NOT_CONFIGURED`; no live Fayda or Ministry of Health connection is claimed. Configure an authorized integration before relying on national identity verification in any real workflow.
+
+Brand direction: matte black and warm gold. Tagline: **Care. Connected. Intelligent. Anywhere.**
