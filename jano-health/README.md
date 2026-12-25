@@ -2,7 +2,7 @@
 
 **Care. Connected. Intelligent. Anywhere.**
 
-Jano Health is an offline-first healthcare infrastructure prototype. This repository contains a React and TypeScript clinical workstation, local persistence and synchronization modules, patient identity workflows, interoperability components, and governed AI capabilities.
+Jano Health is a healthcare infrastructure prototype exploring patient identity, continuity of care, local-first workflows, and governed medical intelligence. This repository contains a React and TypeScript clinical workstation, local persistence and synchronization modules, patient identity workflows, interoperability components, and governed AI capabilities.
 
 ## Run locally
 
@@ -46,4 +46,4 @@ No live Fayda, Ministry of Health, hospital, or national exchange connection is 
 
 ## Brand
 
-Matte black and warm gold, using the Jano J-mark supplied with the app. **Care. Connected. Intelligent. Anywhere.**
+The active application uses the selected Jano Health family emblem (mother in a headwrap, father with textured hair, newborn, and flowing protective gold curves), the lowercase `jano` wordmark with spaced `HEALTH`, and the official tagline: **Care. Connected. Intelligent. Anywhere.** The app assets in `public/brand/` are raster-derived SVG traces for web presentation, not final production vector masters. The selected raster reference remains authoritative. See `docs/brand/JANO_HEALTH_BRAND_IMPLEMENTATION.md`.

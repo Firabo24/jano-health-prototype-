@@ -1,6 +1,6 @@
 /**
  * Jano Health - Main Application Root
- * Offline-first, AI-powered Electronic Health Record (EHR) & Clinical Decision-Support.
+ * Healthcare infrastructure prototype with synthetic demo records and governed capability modules.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -24,7 +24,6 @@ import { ReportsView } from './views/ReportsView';
 import { AdministrationView } from './views/AdministrationView';
 import { SettingsView } from './views/SettingsView';
 import { PatientChartModal } from './components/patients/PatientChartModal';
-import { RegisterPatientModal } from './components/patients/RegisterPatientModal';
 import { LoginPage } from './components/auth/LoginPage';
 import { localDb } from './services/storage/localDatabase';
 import { syncEngine, SyncStats } from './services/sync/syncEngine';
@@ -33,7 +32,6 @@ const JanoHealthApp: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<ActiveNavTab>('dashboard');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [syncStats, setSyncStats] = useState<SyncStats>(syncEngine.getStats());
 
@@ -77,7 +75,7 @@ const JanoHealthApp: React.FC = () => {
         />
 
         {/* Dynamic View Viewport */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-slate-950">
+        <main className="jano-workspace flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           {activeTab === 'dashboard' && (
             <DashboardView
               onNavigate={setActiveTab}
@@ -148,18 +146,6 @@ const JanoHealthApp: React.FC = () => {
         onSelectPatient={(newPatId) => setSelectedPatientId(newPatId)}
       />
 
-      {/* Patient Registration Modal */}
-      <RegisterPatientModal
-        isOpen={isRegisterOpen}
-        onClose={() => setIsRegisterOpen(false)}
-        onPatientRegistered={(patient) => {
-          setSelectedPatientId(patient.id);
-        }}
-        onOpenExistingPatient={(existingId) => {
-          setIsRegisterOpen(false);
-          setSelectedPatientId(existingId);
-        }}
-      />
     </div>
   );
 };
