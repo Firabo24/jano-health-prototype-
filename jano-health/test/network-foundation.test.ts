@@ -49,8 +49,8 @@ async function runNetworkFoundationTests() {
     dateOfBirth: '1992-04-15',
     gender: 'female',
     sex: 'female',
-    villageTown: 'Uvinza',
-    district: 'Uvinza',
+    villageTown: 'Shambu',
+    district: 'Shambu',
     primaryFacilityId: 'fac-uvinza-hc',
     patientStatus: 'ACTIVE',
     triageUrgency: 'routine',
@@ -132,7 +132,7 @@ async function runNetworkFoundationTests() {
   try {
     console.log('[TEST 2] Network Policy Engine Deny-by-Default...');
 
-    // Allowed case: Referral between Uvinza and Kigoma Hospital
+    // Allowed case: Referral between Shambu and Shambu Hospital
     const allowedEval = networkExchangePolicyEngine.evaluatePolicy({
       sourceNodeId: 'node-uvinza-01',
       destinationNodeId: 'node-kigoma-01',
@@ -454,8 +454,8 @@ async function runNetworkFoundationTests() {
       dateOfBirth: '1992-04-15',
       gender: 'female',
       sex: 'female',
-      villageTown: 'Uvinza',
-      district: 'Uvinza',
+      villageTown: 'Shambu',
+      district: 'Shambu',
       primaryFacilityId: 'fac-uvinza-hc',
       patientStatus: 'ACTIVE',
       triageUrgency: 'routine',
@@ -631,7 +631,7 @@ async function runNetworkFoundationTests() {
   try {
     console.log('[TEST 10] Closed-Loop Referral Package Assembly & Counter-Referral...');
 
-    // 1. Create a local referral at Uvinza
+    // 1. Create a local referral at Shambu
     const localRef: Referral = {
       id: 'ref-uv-to-kg-001',
       patientId: 'pat-net-001',
@@ -657,7 +657,7 @@ async function runNetworkFoundationTests() {
     assert.strictEqual(refPackage.patientSummary.fullName, 'Fatuma Mrema');
     assert.strictEqual(refPackage.transportRequirements?.requiresAmbulance, true);
 
-    // 3. Transmit through NetworkExchangeEngine to Kigoma Hospital
+    // 3. Transmit through NetworkExchangeEngine to Shambu Hospital
     const sentMsg = await networkExchangeEngine.sendExchange(
       'node-uvinza-01',
       'node-kigoma-01',

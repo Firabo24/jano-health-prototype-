@@ -59,10 +59,10 @@ async function runFHIRInteroperabilityTestSuite() {
     dateOfBirth: '1988-04-12',
     gender: 'male',
     sex: 'male',
-    phone: '+255712345678',
-    address: 'Uvinza Ward, House 42',
-    villageTown: 'Uvinza',
-    district: 'Kigoma',
+    phone: '+251712345678',
+    address: 'Shambu Ward, House 42',
+    villageTown: 'Shambu',
+    district: 'Shambu',
     primaryFacilityId: 'fac-uvinza-hc',
     registrationFacilityId: 'fac-uvinza-hc',
     patientStatus: 'ACTIVE',
@@ -81,7 +81,7 @@ async function runFHIRInteroperabilityTestSuite() {
     facilityId: testPatient.primaryFacilityId,
     recordedAt: '2026-03-01T08:30:00Z',
     recordedById: 'usr-doc-01',
-    recordedByName: 'Dr. Amina Touré',
+    recordedByName: 'Dr. Amina Alemu',
     temperature: 38.5,
     heartRate: 104,
     respiratoryRate: 22,
@@ -129,9 +129,9 @@ async function runFHIRInteroperabilityTestSuite() {
     encounterId: 'enc_01',
     facilityId: testPatient.primaryFacilityId,
     orderedById: 'usr-doc-01',
-    orderedByName: 'Dr. Amina Touré',
+    orderedByName: 'Dr. Amina Alemu',
     prescribedById: 'usr-doc-01',
-    prescribedByName: 'Dr. Amina Touré',
+    prescribedByName: 'Dr. Amina Alemu',
     medicationDefinitionId: 'med_def_art_lum',
     medicationCode: 'WHO-EML-ART-LUM',
     genericName: 'Artemether + Lumefantrine 20/120mg',
@@ -235,7 +235,7 @@ async function runFHIRInteroperabilityTestSuite() {
     name: [{ family: 'Mpemba', given: ['Zuberi'] }],
     birthDate: '1988-04-12',
     gender: 'male',
-    telecom: [{ system: 'phone', value: '+255799999999' }],
+    telecom: [{ system: 'phone', value: '+251799999999' }],
   };
   const ambiguousReconcile = await fhirIdentityMap.reconcilePatient(incomingAmbiguousPat, testPatient.primaryFacilityId);
   assert.strictEqual(ambiguousReconcile.status, 'IDENTITY_CONFLICT');
@@ -393,7 +393,7 @@ async function runFHIRInteroperabilityTestSuite() {
   const validEntry: FHIRPatient = {
     resourceType: 'Patient',
     id: 'txn-pat-200',
-    name: [{ family: 'Bakari', given: ['Asha'] }],
+    name: [{ family: 'Tadesse', given: ['Asha'] }],
     gender: 'female',
   };
   const invalidEntry = {

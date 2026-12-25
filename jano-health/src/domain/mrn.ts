@@ -40,6 +40,9 @@ export function extractFacilityCode(facilityIdOrCode: string): string {
   const knownMappings: Record<string, string> = {
     // Current Ethiopia-local demonstration facilities (legacy IDs retained for persisted demo records).
     'fac-uvinza-hc': 'SHMB',
+    'fac-rural-dispensary-01': 'SHMB',
+    'fac-district-hospital-01': 'AARH',
+    'fac-mobile-outreach-01': 'MOB2',
     'fac-kigoma-dh': 'AARH',
     'fac-nguruka-clinic': 'AMBO',
     'fac-mobile-unit-02': 'MOB2',
@@ -48,7 +51,6 @@ export function extractFacilityCode(facilityIdOrCode: string): string {
     'fac-arba-minch-gh': 'AMGH',
     'fac-shebedino-hc': 'SCDC',
     'fac-bonga-rural-hp': 'BWHP',
-    'fac-rural-dispensary-01': 'RD01',
     'fac-district-hospital-02': 'DH02',
     'fac-mobile-clinic-03': 'MC03',
   };

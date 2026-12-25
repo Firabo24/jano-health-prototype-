@@ -15,7 +15,7 @@
  */
 
 import assert from 'node:assert';
-import { generateMRN, validateMRN, deriveDeviceSignature } from '../src/domain/mrn';
+import { generateMRN, validateMRN, deriveDeviceSignature, extractFacilityCode } from '../src/domain/mrn';
 import { evaluateDuplicates } from '../src/services/clinical/duplicateDetection';
 import { patientService, AuthenticatedPrincipal } from '../src/services/clinical/patientService';
 import { patientTimelineService } from '../src/services/clinical/patientTimeline';
@@ -38,28 +38,28 @@ async function runClinicalCorePatientTestSuite() {
   // Setup Principals
   const receptionistPrincipal: AuthenticatedPrincipal = {
     id: 'usr-rec-001',
-    fullName: 'Juma Mwamburi',
+    fullName: 'Abebe Worku',
     role: 'receptionist',
     facilityId: 'fac-rural-dispensary-01',
   };
 
   const physicianPrincipal: AuthenticatedPrincipal = {
     id: 'usr-doc-002',
-    fullName: 'Dr. Amina Touré',
+    fullName: 'Dr. Amina Alemu',
     role: 'physician',
     facilityId: 'fac-rural-dispensary-01',
   };
 
   const pharmacyTechPrincipal: AuthenticatedPrincipal = {
     id: 'usr-pharm-003',
-    fullName: 'Baraka Kiprotich',
+    fullName: 'Baraka Abebe',
     role: 'pharmacist',
     facilityId: 'fac-rural-dispensary-01',
   };
 
   const facilityAdminPrincipal: AuthenticatedPrincipal = {
     id: 'usr-admin-004',
-    fullName: 'Grace Mchome',
+    fullName: 'Grace Mekonnen',
     role: 'facility_administrator',
     facilityId: 'fac-rural-dispensary-01',
   };
@@ -73,6 +73,12 @@ async function runClinicalCorePatientTestSuite() {
     assert.ok(mrn1.startsWith('JH-'), 'MRN must start with JH-');
     assert.strictEqual(mrn1.split('-').length, 5, 'MRN must adhere to JH-[FACILITY]-[YEAR]-[DEVICE]-[SEQ+CHK]');
     assert.notStrictEqual(mrn1, mrn2, 'MRNs generated on different devices must not collide');
+    const repeatedMrn = generateMRN('fac-rural-dispensary-01', 'station-01');
+    assert.notStrictEqual(mrn1, repeatedMrn, 'Repeated registrations on one device must receive distinct random suffixes');
+    assert.strictEqual(extractFacilityCode('fac-uvinza-hc'), 'SHMB', 'Shambu demo MRNs use a local facility code');
+    assert.strictEqual(extractFacilityCode('fac-kigoma-dh'), 'AARH', 'Addis Ababa demo MRNs use a local facility code');
+    assert.strictEqual(extractFacilityCode('fac-nguruka-clinic'), 'AMBO', 'Ambo demo MRNs use a local facility code');
+    assert.strictEqual(extractFacilityCode('fac-mobile-unit-02'), 'MOB2', 'Nekemte mobile outreach MRNs use a local facility code');
 
     const validResult1 = validateMRN(mrn1);
     const validResult2 = validateMRN(mrn2);
@@ -93,12 +99,12 @@ async function runClinicalCorePatientTestSuite() {
     // Exact National ID match
     const exactMatch = evaluateDuplicates(
       {
-        givenName: 'Hamisi',
-        familyName: 'Bakari',
+        givenName: 'Bekele',
+        familyName: 'Tadesse',
         dateOfBirth: '1988-04-12',
         nationalId: '19880412-12345-00001-20',
-        phone: '+255712345678',
-        villageTown: 'Kigoma',
+        phone: '+251712345678',
+        villageTown: 'Shambu',
       },
       [
         {
@@ -108,9 +114,9 @@ async function runClinicalCorePatientTestSuite() {
           lastName: 'Bakary',
           dateOfBirth: '1988-04-12',
           nationalId: '19880412-12345-00001-20',
-          phone: '+255712345678',
-          villageTown: 'Kigoma',
-          district: 'Kigoma',
+          phone: '+251712345678',
+          villageTown: 'Shambu',
+          district: 'Shambu',
           primaryFacilityId: 'fac-rural-dispensary-01',
           triageUrgency: 'routine',
           version: 1,
@@ -129,21 +135,21 @@ async function runClinicalCorePatientTestSuite() {
     const fuzzyCandidates = evaluateDuplicates(
       {
         givenName: 'Zaynab',
-        familyName: 'Mkwaua',
+        familyName: 'Worku',
         dateOfBirth: '1995-11-20',
-        phone: '+255755112233',
-        villageTown: 'Ujiji',
+        phone: '+251755112233',
+        villageTown: 'Ambo',
       },
       [
         {
           id: 'pat-existing-02',
           mrn: 'KIG-1001-A1B-8',
           firstName: 'Zainab',
-          lastName: 'Mkwawa',
+          lastName: 'Tadesse',
           dateOfBirth: '1995-11-20',
-          phone: '+255755112233',
-          villageTown: 'Ujiji',
-          district: 'Kigoma',
+          phone: '+251755112233',
+          villageTown: 'Ambo',
+          district: 'Shambu',
           primaryFacilityId: 'fac-rural-dispensary-01',
           triageUrgency: 'routine',
           version: 1,
@@ -172,11 +178,11 @@ async function runClinicalCorePatientTestSuite() {
       dateOfBirth: '1994-08-15',
       dateOfBirthPrecision: 'EXACT',
       sex: 'female',
-      phone: '+255713998877',
+      phone: '+251713998877',
       villageTown: 'Kasulu Rural',
       district: 'Kasulu',
-      region: 'Kigoma',
-      country: 'Tanzania',
+      region: 'Shambu',
+      country: 'Ethiopia',
       bloodGroup: 'B+',
       allergiesSummary: ['Penicillin'],
       triageUrgency: 'routine',
@@ -221,8 +227,8 @@ async function runClinicalCorePatientTestSuite() {
       familyName: 'Omari',
       dateOfBirth: '2000-01-01',
       sex: 'male',
-      villageTown: 'Kigoma',
-      district: 'Kigoma',
+      villageTown: 'Shambu',
+      district: 'Shambu',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
 
@@ -241,8 +247,8 @@ async function runClinicalCorePatientTestSuite() {
       familyName: 'Rashidi',
       dateOfBirth: '1992-03-10',
       sex: 'female',
-      villageTown: 'Dodoma',
-      district: 'Dodoma',
+      villageTown: 'Addis Ababa',
+      district: 'Addis Ababa',
       registrationFacilityId: 'fac-regional-referral-02', // Different facility!
     });
 
@@ -262,7 +268,7 @@ async function runClinicalCorePatientTestSuite() {
       familyName: 'Mwita',
       dateOfBirth: '1994-08-15',
       sex: 'female',
-      phone: '+255713998877',
+      phone: '+251713998877',
       villageTown: 'Kasulu Rural',
       district: 'Kasulu',
       registrationFacilityId: 'fac-rural-dispensary-01',
@@ -280,7 +286,7 @@ async function runClinicalCorePatientTestSuite() {
         familyName: 'Mwita',
         dateOfBirth: '1994-08-15',
         sex: 'female',
-        phone: '+255713998877',
+        phone: '+251713998877',
         villageTown: 'Kasulu Rural',
         district: 'Kasulu',
         registrationFacilityId: 'fac-rural-dispensary-01',
@@ -302,7 +308,7 @@ async function runClinicalCorePatientTestSuite() {
       registeredPatientId,
       {
         preferredName: 'Mama Neema',
-        phone: '+255713998800',
+        phone: '+251713998800',
         villageTown: 'Kasulu Town Center',
       }
     );
@@ -314,7 +320,7 @@ async function runClinicalCorePatientTestSuite() {
     // Verify in localDb
     const updatedDb = localDb.getPatientById(registeredPatientId);
     assert.strictEqual(updatedDb?.version, 2);
-    assert.strictEqual(updatedDb?.phone, '+255713998800');
+    assert.strictEqual(updatedDb?.phone, '+251713998800');
 
     passedTests++;
     console.log('  -> PASS: Demographic update versioned and persisted.');
@@ -329,8 +335,8 @@ async function runClinicalCorePatientTestSuite() {
       familyName: 'Majaliwa',
       dateOfBirth: '1970-05-12',
       sex: 'male',
-      villageTown: 'Kigoma Port',
-      district: 'Kigoma',
+      villageTown: 'Shambu Port',
+      district: 'Shambu',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
     assert.strictEqual(pat2.success, true);
@@ -365,7 +371,7 @@ async function runClinicalCorePatientTestSuite() {
         familyName: 'Mwita-Duplicate',
         dateOfBirth: '1994-08-15',
         sex: 'female',
-        phone: '+255713998811',
+        phone: '+251713998811',
         villageTown: 'Kasulu Outskirts',
         district: 'Kasulu',
         registrationFacilityId: 'fac-rural-dispensary-01',
