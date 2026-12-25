@@ -137,7 +137,7 @@ class AssuranceProgramService {
   public updateProgramStatus(
     programId: string,
     newStatus: AssuranceProgramStatus,
-    options?: {
+    _options?: {
       closureEvidenceId?: string;
       closureSummary?: string;
       openCriticalFindingsCount?: number;
@@ -149,36 +149,19 @@ class AssuranceProgramService {
       return { success: false, error: `Assurance program ${programId} not found.` };
     }
 
-    // Closure is deliberately disabled until verified artifacts and an independent assessor registry exist.
     if (newStatus === 'CLOSED') {
-      return { success: false, error: 'Closure is disabled in this prototype until independently verified evidence and an appointed external assessor are recorded.' };
+      return {
+        success: false,
+        error: 'Closure is disabled in this prototype. It requires independently verified evidence, an appointed assessor, and a validated findings register.',
+      };
     }
 
     if (newStatus === 'UNDER_REVIEW' && !program.leadAssessorId) {
-      return { success: false, error: 'An appointed lead assessor is required before a program can enter independent review.' };
+      return { success: false, error: 'An appointed and verified lead assessor is required before independent review can begin.' };
     }
 
-    if (newStatus === 'READY_FOR_REVIEW' && program.scopes.some((scope) => scope.evidenceIds.length === 0)) {
-      return { success: false, error: 'Every scope must have linked evidence before the program can be marked ready for review.' };
-    }
-
-    if (newStatus === 'CLOSED') {
-      if (!options?.closureEvidenceId || !options.closureSummary) {
-        return {
-          success: false,
-          error: 'INVARIANT VIOLATION: Program cannot be marked CLOSED without closureEvidenceId and closureSummary.',
-        };
-      }
-      if ((options.openCriticalFindingsCount ?? 0) > 0 || (options.openMajorFindingsCount ?? 0) > 0) {
-        return {
-          success: false,
-          error: `INVARIANT VIOLATION: Program cannot be CLOSED while open CRITICAL (${options.openCriticalFindingsCount}) or MAJOR (${options.openMajorFindingsCount}) findings remain.`,
-        };
-      }
-
-      program.closureEvidenceId = options.closureEvidenceId;
-      program.closureSummary = options.closureSummary;
-      program.closedAt = new Date().toISOString();
+    if (newStatus === 'READY_FOR_REVIEW' && program.scopes.some((scope) => scope.evidenceIds.length === 0 || scope.status === 'PENDING')) {
+      return { success: false, error: 'Every scope must have linked evidence and a non-pending assessment state before review readiness can be claimed.' };
     }
 
     program.status = newStatus;
@@ -198,6 +181,10 @@ class AssuranceProgramService {
 
     const scope = program.scopes.find((s) => s.id === scopeId);
     if (!scope) return { success: false, error: 'Scope not found' };
+
+    if (status === 'CONFORMANT' && (scope.evidenceIds.length === 0 || !scope.assignedReviewerId)) {
+      return { success: false, error: 'A scope cannot be marked conformant without linked evidence and an assigned reviewer.' };
+    }
 
     scope.status = status;
     if (limitations) {
