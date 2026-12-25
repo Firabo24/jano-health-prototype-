@@ -1,6 +1,6 @@
 /**
  * Jano Health — Post-Core Track 2
- * External Assurance, Conformance Evidence & Certification Readiness Panel
+ * Assurance Planning & Evidence-Gap Panel
  *
  * Operational Command Center for:
  * 1. Assurance Programs across 12 Scopes
@@ -48,7 +48,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
     'programs' | 'assessors' | 'traceability' | 'findings' | 'conformance' | 'claims_dossier'
   >('programs');
 
-  const [selectedProgramId, setSelectedProgramId] = useState<string>('prg-tz-assurance-2026');
+  const [selectedProgramId, setSelectedProgramId] = useState<string>('prg-et-prototype-assurance-plan');
   const [findingSeverityFilter, setFindingSeverityFilter] = useState<string>('ALL');
   const [auditPacket, setAuditPacket] = useState<IndependentAuditPacket | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
     try {
       const packet = claimControlAndDossierService.generateIndependentAuditPacket(currentProgram.id);
       setAuditPacket(packet);
-      setActionMessage('Audit packet successfully compiled and cryptographically sealed with SHA-256.');
+      setActionMessage('Unsealed internal assurance snapshot generated. It is not an independent audit or cryptographic seal.');
     } catch (err: unknown) {
       setActionMessage(`Error generating audit packet: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -90,7 +90,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold tracking-wide text-amber-300 uppercase">
-                Post-Core Track 2 — External Assurance & Certification Readiness
+                Post-Core Track 2 — Internal Assurance Planning
               </span>
               <span className="text-xs text-slate-400">· Independent Review Boundary</span>
             </div>
@@ -102,7 +102,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
       </div>
 
       {actionMessage && (
-        <div className="bg-slate-800 border border-emerald-500/50 text-emerald-300 px-4 py-2.5 rounded text-xs flex items-center justify-between">
+        <div className="bg-slate-800 border border-teal-500/50 text-teal-300 px-4 py-2.5 rounded text-xs flex items-center justify-between">
           <span>{actionMessage}</span>
           <button
             onClick={() => setActionMessage(null)}
@@ -124,7 +124,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
           }`}
         >
           <Award className="w-3.5 h-3.5" />
-          Assurance Programs & Scopes (12)
+          Assurance Planning Scopes (12)
         </button>
         <button
           onClick={() => setActiveTab('assessors')}
@@ -135,7 +135,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
           }`}
         >
           <ExternalLink className="w-3.5 h-3.5" />
-          External Assessors & Independence
+          Assessor Planning — None Appointed
         </button>
         <button
           onClick={() => setActiveTab('traceability')}
@@ -146,7 +146,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
           }`}
         >
           <Fingerprint className="w-3.5 h-3.5" />
-          Traceability & Evidence SHA-256
+          Traceability & Unverified References
         </button>
         <button
           onClick={() => setActiveTab('findings')}
@@ -157,7 +157,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
           }`}
         >
           <AlertTriangle className="w-3.5 h-3.5" />
-          Assessor Findings & CSO Sign-off
+          Findings Register — No Findings Seeded
         </button>
         <button
           onClick={() => setActiveTab('conformance')}
@@ -179,7 +179,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
           }`}
         >
           <FileCheck2 className="w-3.5 h-3.5" />
-          Claim Truth & Sealed Dossier
+          Claim Control & Unsealed Snapshot
         </button>
       </div>
 
@@ -205,16 +205,16 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-400">Program Lifecycle:</span>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-emerald-400">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-teal-400">
                   {currentProgram.status}
                 </span>
               </div>
             </div>
 
-            {/* 12 Independent Assurance Scopes Grid */}
+            {/* 12 Assurance Scope Templates Grid */}
             <div className="mt-5">
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-                12 Independent Assurance Scopes
+                12 Assurance Scope Templates
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {currentProgram.scopes.map((scope) => (
@@ -227,7 +227,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                       <span
                         className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                           scope.status === 'CONFORMANT'
-                            ? 'text-emerald-400 bg-emerald-950/50 border border-emerald-800/50'
+                            ? 'text-teal-400 bg-teal-950/50 border border-teal-800/50'
                             : scope.status === 'IN_EVALUATION'
                             ? 'text-amber-400 bg-amber-950/50 border border-amber-800/50'
                             : 'text-slate-400 bg-slate-900 border border-slate-800'
@@ -259,7 +259,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                   >
                     <div className="flex items-center gap-2">
                       {m.status === 'COMPLETED' ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <CheckCircle2 className="w-4 h-4 text-teal-400" />
                       ) : (
                         <Activity className="w-4 h-4 text-amber-400" />
                       )}
@@ -282,7 +282,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
         <div className="space-y-4">
           <div className="bg-slate-900 border border-slate-800 rounded-lg p-5">
             <h3 className="text-sm font-semibold text-white mb-2">
-              Registered External Independent Assessors
+              Appointed External Assessors
             </h3>
             <p className="text-xs text-slate-400 mb-4">
               Strict conflict-of-interest rules prohibit assessors from reviewing components or subsystems they authored.
@@ -304,7 +304,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                         </p>
                       )}
                     </div>
-                    <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono text-teal-400 bg-teal-950/40 border border-teal-800/50 px-2 py-0.5 rounded">
                       {a.independenceStatus}
                     </span>
                   </div>
@@ -326,11 +326,11 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
 
                   <div className="p-2 bg-slate-900 rounded border border-slate-800 text-[11px]">
                     <div className="flex items-center gap-1.5 font-medium text-slate-300 mb-0.5">
-                      <Lock className="w-3 h-3 text-emerald-400" />
+                      <Lock className="w-3 h-3 text-teal-400" />
                       Conflict of Interest Verification:
                     </div>
                     <p className="text-slate-400 text-[10px]">
-                      {a.conflictOfInterest.details || 'Declared zero commercial or authoring conflict.'}
+                      {a.conflictOfInterest.details || 'No conflict declaration recorded.'}
                     </p>
                   </div>
                 </div>
@@ -348,11 +348,11 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
               <div>
                 <h3 className="text-sm font-semibold text-white">Bidirectional Traceability Matrix</h3>
                 <p className="text-xs text-slate-400">
-                  Maps requirements directly to design code, automated tests, and empirical logs.
+                  Planning matrix only. No verified trace links or evidence artifacts have been registered.
                 </p>
               </div>
               <div className="text-right">
-                <div className="text-lg font-bold text-emerald-400 font-mono">
+                <div className="text-lg font-bold text-teal-400 font-mono">
                   {matrix.completenessPercentage}%
                 </div>
                 <div className="text-[10px] text-slate-500">Requirements Coverage</div>
@@ -378,7 +378,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                     </div>
                   </div>
                   <div className="text-right shrink-0 text-[10px] text-slate-500">
-                    Verified: {link.verifiedBy}
+                    Verification: {link.verifiedBy ?? 'NOT VERIFIED'}
                   </div>
                 </div>
               ))}
@@ -387,7 +387,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
             {/* Evidence Artifacts SHA-256 */}
             <div className="mt-6 pt-5 border-t border-slate-800">
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-                Tamper-Evident Evidence Artifacts (SHA-256 Chained)
+                Evidence References (Integrity Not Verified)
               </h4>
               <div className="space-y-2">
                 {artifacts.map((art) => (
@@ -397,15 +397,15 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                   >
                     <div>
                       <div className="font-semibold text-slate-200">{art.title}</div>
-                      <div className="text-[11px] font-mono text-emerald-400/90 mt-0.5">
-                        SHA-256: {art.sha256Digest}
+                      <div className="text-[11px] font-mono text-teal-400/90 mt-0.5">
+                        Submitted digest: {art.sha256Digest} (not computed or independently verified)
                       </div>
                       <div className="text-[10px] text-slate-500 mt-0.5">
                         Scope: {art.scopeType} · Collector: {art.collectedBy} · URI: {art.uri}
                       </div>
                     </div>
                     <div className="text-[10px] text-slate-400 text-right shrink-0">
-                      <span className="text-emerald-400 font-mono">TAMPER-EVIDENT</span>
+                      <span className="text-amber-300 font-mono">{art.isTamperEvident ? "VERIFIED" : "NOT VERIFIED"}</span>
                     </div>
                   </div>
                 ))}
@@ -423,7 +423,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
               <div>
                 <h3 className="text-sm font-semibold text-white">Assessor Findings & Non-Conformities</h3>
                 <p className="text-xs text-slate-400">
-                  Clinical safety findings strictly require sign-off by the Clinical Safety Officer to close.
+                  No external assessment has begun. An empty findings list does not mean the system has no issues.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -468,7 +468,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                       >
                         {f.severity}
                       </span>
-                      <span className="text-[10px] font-mono text-emerald-400">
+                      <span className="text-[10px] font-mono text-teal-400">
                         {f.status}
                       </span>
                     </div>
@@ -484,7 +484,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                       <span className="text-slate-300">{f.remediationPlan || 'Pending'}</span>
                     </div>
                     {f.affectsClinicalSafety && f.clinicalSafetyOfficerSignoff && (
-                      <div className="pt-1 border-t border-slate-800 flex items-center gap-1.5 text-emerald-400">
+                      <div className="pt-1 border-t border-slate-800 flex items-center gap-1.5 text-teal-400">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           CSO Sign-off Verified: {f.clinicalSafetyOfficerSignoff.officerName} (
@@ -509,7 +509,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
               External Interoperability Protocol Conformance
             </h3>
             <p className="text-xs text-slate-400 mb-4">
-              Synthetic conformance test execution across HL7 FHIR R4, DICOM, and openEHR.
+              FHIR R4 mapping is a planning reference; no external conformance test has been executed.
             </p>
 
             <div className="space-y-3">
@@ -522,8 +522,8 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                     <span className="font-bold text-white">
                       Protocol: {rec.protocol} (v{rec.specVersion})
                     </span>
-                    <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-2 py-0.5 rounded">
-                      SYNTHETIC CONFORMANCE PASS
+                    <span className="text-[10px] font-mono text-teal-400 bg-teal-950/40 border border-teal-800/50 px-2 py-0.5 rounded">
+                      NOT RUN — NO EXTERNAL COUNTERPART
                     </span>
                   </div>
                   <div className="space-y-1">
@@ -536,7 +536,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                           <span className="font-mono text-amber-400 mr-2">{tc.testCode}</span>
                           <span className="text-slate-300">{tc.description}</span>
                         </div>
-                        <span className="text-emerald-400 font-mono">{tc.result} ({tc.latencyMs}ms)</span>
+                        <span className="text-teal-400 font-mono">{tc.result} ({tc.latencyMs ?? '—'}ms)</span>
                       </div>
                     ))}
                   </div>
@@ -552,7 +552,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
               AI Assurance & Algorithmic Transparency Governance
             </h3>
             <p className="text-xs text-slate-400 mb-4">
-              Hard enforcement: advisory-only operation, mandatory clinician review, and zero autonomous mutation.
+              No clinical AI model is configured in this application. These are design constraints, not clinical validation evidence.
             </p>
 
             {aiRecords.map((ai) => (
@@ -565,23 +565,23 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                     <h4 className="font-bold text-white">{ai.clinicalDomain}</h4>
                     <p className="text-slate-400 text-[11px] font-mono">{ai.modelIdentifier} ({ai.version})</p>
                   </div>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-2 py-0.5 rounded">
-                    ADVISORY ONLY
+                  <span className="text-[10px] font-mono text-teal-400 bg-teal-950/40 border border-teal-800/50 px-2 py-0.5 rounded">
+                    MODEL NOT CONFIGURED
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                   <div className="p-2 bg-slate-900 rounded border border-slate-800">
                     <span className="text-slate-500 block text-[10px]">Autonomous Mutation</span>
-                    <span className="text-rose-400 font-bold">STRICTLY PROHIBITED</span>
+                    <span className="text-teal-300 font-bold">{ai.autonomousMutationAllowed ? "NOT ACCEPTABLE" : "PROHIBITED"}</span>
                   </div>
                   <div className="p-2 bg-slate-900 rounded border border-slate-800">
                     <span className="text-slate-500 block text-[10px]">Clinician Review</span>
-                    <span className="text-emerald-400 font-bold">MANDATORY REQUIRED</span>
+                    <span className="text-teal-300 font-bold">{ai.clinicianReviewRequired ? "REQUIRED" : "NOT VERIFIED"}</span>
                   </div>
                   <div className="p-2 bg-slate-900 rounded border border-slate-800">
                     <span className="text-slate-500 block text-[10px]">Offline Fallback</span>
-                    <span className="text-emerald-400 font-bold">DETERMINISTIC HEURISTICS</span>
+                    <span className="text-amber-300 font-bold">{ai.offlineDeterministicFallback ? "VERIFIED" : "NOT CONFIGURED / NOT VERIFIED"}</span>
                   </div>
                   <div className="p-2 bg-slate-900 rounded border border-slate-800">
                     <span className="text-slate-500 block text-[10px]">Explainability</span>
@@ -590,6 +590,22 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                 </div>
 
                 <div className="text-[10px] text-amber-500/80 font-mono">{ai.disclaimer}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Privacy Impact Assessment */}
+          <div className="bg-slate-900 border border-slate-800 rounded-lg p-5">
+            <h3 className="text-sm font-semibold text-white mb-1">Privacy Impact Assessment — Not Assessed</h3>
+            <p className="text-xs text-slate-400 mb-4">No pilot facility or Data Protection Officer has been appointed. No statutory retention duration is assumed.</p>
+            {privacyRecords.map((pia) => (
+              <div key={pia.id} className="p-3 bg-slate-950/60 border border-slate-800 rounded text-xs space-y-1">
+                <div className="font-semibold text-slate-200">{pia.facilityScope}</div>
+                <div>Jurisdiction context: {pia.dataResidencyCountry}</div>
+                <div>Statutory retention: {pia.statutoryRetentionYears == null ? 'NOT ESTABLISHED' : pia.statutoryRetentionYears + ' years'}</div>
+                <div>Assessment: <span className="text-amber-300">{pia.assessmentResult}</span></div>
+                <div>Data Officer review: {pia.reviewedByDataOfficer ? 'Recorded' : 'NOT RECORDED'}</div>
+                <div className="text-slate-400">{pia.assessmentNotes}</div>
               </div>
             ))}
           </div>
@@ -610,9 +626,9 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300 font-medium">
-                    Threat Model: {cy.threatModelMethod} · Offline Mesh Security: Verified
+                    Threat Model Reference: {cy.threatModelMethod} · Offline Mesh Security: {cy.offlineMeshSecurityVerified ? 'VERIFIED' : 'NOT ASSESSED'}
                   </span>
-                  <span className="text-[10px] font-mono text-emerald-400">
+                  <span className="text-[10px] font-mono text-teal-400">
                     {cy.penetrationTestStatus}
                   </span>
                 </div>
@@ -626,7 +642,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                         <span className="font-mono text-amber-400 mr-2">{v.cweId}</span>
                         <span className="text-slate-300">{v.component}</span>
                       </div>
-                      <span className="text-emerald-400 font-mono">
+                      <span className="text-teal-400 font-mono">
                         {v.status} (SLA &lt;{v.slaMaxHoursToRemediate}h)
                       </span>
                     </div>
@@ -661,7 +677,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                     <span
                       className={`text-[10px] font-mono shrink-0 px-2 py-0.5 rounded ${
                         claim.state === 'SUBSTANTIATED'
-                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                          ? 'bg-teal-950 text-teal-300 border border-teal-800'
                           : claim.state === 'PROHIBITED'
                           ? 'bg-rose-950 text-rose-300 border border-rose-800'
                           : 'bg-amber-950 text-amber-300 border border-amber-800'
@@ -679,8 +695,8 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                     </div>
                   )}
                   {claim.auditorComments && (
-                    <div className="text-[10px] text-emerald-400/90 font-mono">
-                      Assessor Note: {claim.auditorComments}
+                    <div className="text-[10px] text-teal-400/90 font-mono">
+                      Review Note: {claim.auditorComments}
                     </div>
                   )}
                 </div>
@@ -692,24 +708,24 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
           <div className="bg-slate-900 border border-slate-800 rounded-lg p-5">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
               <div>
-                <h3 className="text-sm font-semibold text-white">Independent Audit Dossier Generation</h3>
+                <h3 className="text-sm font-semibold text-white">Internal Assurance Snapshot</h3>
                 <p className="text-xs text-slate-400">
-                  Compiles scopes, findings, traceability, and claims into a tamper-evident inspection packet.
+                  Summarizes the current planning register. It is not an independent audit, certification, or cryptographically sealed packet.
                 </p>
               </div>
               <button
                 onClick={handleGenerateDossier}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm"
+                className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm"
               >
                 <FileCheck2 className="w-4 h-4" />
-                Generate & Seal Audit Packet
+                Generate Unsealed Snapshot
               </button>
             </div>
 
             {auditPacket && (
-              <div className="p-4 bg-slate-950 border border-emerald-500/40 rounded text-xs space-y-3 font-mono">
+              <div className="p-4 bg-slate-950 border border-teal-500/40 rounded text-xs space-y-3 font-mono">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="font-bold text-emerald-400">INDEPENDENT AUDIT PACKET SEALED</span>
+                  <span className="font-bold text-teal-400">INTERNAL ASSURANCE SNAPSHOT — NOT SEALED</span>
                   <span className="text-slate-400 text-[11px]">{auditPacket.generatedAt}</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
@@ -718,8 +734,8 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                   <div>Scopes: {auditPacket.totalScopesEvaluated}</div>
                   <div>Traceability: {auditPacket.traceabilityCompleteness}%</div>
                 </div>
-                <div className="pt-2 border-t border-slate-800 text-[11px] text-emerald-300 break-all">
-                  SHA-256 SEAL: {auditPacket.sha256DossierSeal}
+                <div className="pt-2 border-t border-slate-800 text-[11px] text-teal-300 break-all">
+                  SEAL STATUS: {auditPacket.sealStatus}
                 </div>
                 <div className="text-[10px] text-amber-400/80">
                   {auditPacket.statutoryDisclaimer}
