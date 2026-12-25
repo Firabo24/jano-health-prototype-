@@ -26,63 +26,8 @@ export class ChangeControlReleaseDossierService {
   }
 
   private seedBaseline() {
-    // Baseline Engineering Change Order
-    const eco1: EngineeringChangeOrder = {
-      changeOrderId: 'eco-2026-009-mesh-rtc',
-      title: 'Decentralized RTC Sync Over Local Bluetooth Low Energy Mesh',
-      category: 'FIRMWARE_UPDATE',
-      impactAssessment: {
-        clinicalSafetyImpact: 'REQUIRES_CLINICAL_SAFETY_OFFICER_SIGN_OFF',
-        dataIntegrityRisk: 'LOW',
-        offlineResilienceImpact: 'PRESERVED',
-        regulatoryQualityImpact: 'DOCUMENTED',
-      },
-      clinicalSafetyOfficerApproved: true,
-      qualityManagerApproved: true,
-      engineeringLeadApproved: true,
-      rollbackPlanDocumented: true,
-      status: 'VERIFIED',
-      effectiveDate: '2026-09-01T00:00:00Z',
-    };
-    this.changeOrders.set(eco1.changeOrderId, eco1);
-
-    // Baseline Release Evidence Dossier
-    const dossier1: ReleaseEvidenceDossier = {
-      dossierId: 'dossier-v25-prod-01',
-      releaseVersion: '2.5.0-prod',
-      databaseSchemaVersion: 25,
-      timestamp: '2026-09-15T18:00:00Z',
-      verificationSummary: {
-        totalTestAssertions: 591, // V20: 132, V21: 88, V22: 72, V23: 81, V24: 86, V25: 132
-        passedTestAssertions: 591,
-        failedTestAssertions: 0,
-        testSuiteReports: [
-          'V20_SYSTEM_INTELLIGENCE: 132/132 PASS',
-          'V21_PRODUCTION_READINESS: 88/88 PASS',
-          'V22_CLINICAL_VALIDATION_SAFETY: 72/72 PASS',
-          'V23_CONTROLLED_PILOT: 81/81 PASS',
-          'V24_MULTISITE_EVIDENCE: 86/86 PASS',
-          'V25_SCALE_READINESS_COMMERCIAL_OPERATIONS: 132/132 PASS',
-          'ALL_FLOWS_IDB_PERSISTENCE: 362/362 STORES PASS',
-        ],
-      },
-      knownDefects: [
-        {
-          defectId: 'DEF-UI-DARKMODE-FLICKER',
-          severity: 'COSMETIC',
-          workaround: 'Single paint refresh on system theme switch',
-          clinicalSafetyRisk: 'NONE',
-        },
-      ],
-      residualRiskAcceptance: {
-        acceptedBy: 'Dr. Amina Said, MD — Clinical Safety Officer',
-        role: 'Clinical Safety Officer',
-        statement: 'Residual clinical safety risk evaluated as NEGLIGIBLE following verified fail-closed controls and offline preservation.',
-      },
-      tamperEvidentSha256Digest: 'SHA256_b3e71d9d968b556f8f5334c9c1a5d6e28f431b3e811f59218d6e326359b8c381',
-      statutoryDisclaimer: 'Jano Health Internal Release Evidence Dossier. This document summarizes internal software engineering, verification, and clinical safety controls. It does NOT constitute statutory marketing authorization, regulatory clearance, or third-party CE/ISO certification.',
-    };
-    this.dossiers.set(dossier1.dossierId, dossier1);
+    // No approved engineering changes or release dossiers are seeded.
+    // Records must be created from actual, reviewable change and CI evidence.
   }
 
   // --- Change Orders ---
@@ -96,7 +41,7 @@ export class ChangeControlReleaseDossierService {
   }
 
   public createChangeOrder(order: EngineeringChangeOrder): { success: boolean; order?: EngineeringChangeOrder; error?: string } {
-    // HARD INVARIANT: Safety-affecting change cannot be marked APPROVED/DEPLOYED without CSO sign-off
+    // Approval states require explicit evidence references; boolean flags alone are not proof.
     if (
       order.impactAssessment.clinicalSafetyImpact === 'REQUIRES_CLINICAL_SAFETY_OFFICER_SIGN_OFF' &&
       !order.clinicalSafetyOfficerApproved &&
@@ -106,6 +51,22 @@ export class ChangeControlReleaseDossierService {
         success: false,
         error: 'REJECTED: Change with clinical safety impact requires explicit Clinical Safety Officer approval.',
       };
+    }
+
+    if (order.status === 'APPROVED' || order.status === 'DEPLOYED' || order.status === 'VERIFIED') {
+      const requiresCso = order.impactAssessment.clinicalSafetyImpact === 'REQUIRES_CLINICAL_SAFETY_OFFICER_SIGN_OFF';
+      if (
+        (requiresCso && (!order.clinicalSafetyOfficerApproved || !order.clinicalSafetyOfficerApprovalEvidenceRef)) ||
+        !order.qualityManagerApproved || !order.qualityManagerApprovalEvidenceRef ||
+        !order.engineeringLeadApproved || !order.engineeringLeadApprovalEvidenceRef ||
+        !order.rollbackPlanDocumented ||
+        (order.status === 'VERIFIED' && !order.verificationEvidenceRef)
+      ) {
+        return {
+          success: false,
+          error: 'REJECTED: Approval requires evidence references for all required reviewers, a documented rollback plan, and verification evidence before VERIFIED status.',
+        };
+      }
     }
 
     this.changeOrders.set(order.changeOrderId, order);
@@ -123,32 +84,25 @@ export class ChangeControlReleaseDossierService {
   }
 
   public generateDossier(
-    input: Omit<ReleaseEvidenceDossier, 'statutoryDisclaimer' | 'tamperEvidentSha256Digest'>
+    input: Omit<ReleaseEvidenceDossier, 'statutoryDisclaimer' | 'tamperEvidentSha256Digest' | 'dossierSealStatus'>
   ): ReleaseEvidenceDossier {
-    const rawPayload = JSON.stringify({
-      version: input.releaseVersion,
-      assertions: input.verificationSummary,
-      defects: input.knownDefects,
-      residualRisk: input.residualRiskAcceptance,
-      timestamp: input.timestamp,
-    });
-
-    // Simple deterministic hex digest for tamper evidence
-    let hash = 0x811c9dc5;
-    for (let i = 0; i < rawPayload.length; i++) {
-      hash ^= rawPayload.charCodeAt(i);
-      hash = Math.imul(hash, 0x01000193);
-    }
-    const digestHex = (hash >>> 0).toString(16).padStart(8, '0');
-    const fullShaDigest = `SHA256_dossier_${digestHex}_sealed_evidence`;
-
     const dossier: ReleaseEvidenceDossier = {
       ...input,
-      tamperEvidentSha256Digest: fullShaDigest,
+      verificationSummary: {
+        totalTestAssertions: 0,
+        passedTestAssertions: 0,
+        failedTestAssertions: 0,
+        testSuiteReports: ['No CI execution evidence is linked or independently verified by this service.'],
+      },
+      residualRiskAcceptance: {
+        acceptedBy: 'Not accepted',
+        role: 'Not assigned',
+        statement: 'No residual clinical or operational risk has been formally accepted.',
+      },
+      dossierSealStatus: 'NOT_SEALED',
       statutoryDisclaimer:
-        'Jano Health Internal Release Evidence Dossier. This document summarizes internal software engineering, verification, and clinical safety controls. It does NOT constitute statutory marketing authorization, regulatory clearance, or third-party CE/ISO certification.',
+        'Jano Health internal release-planning draft. Test results and risk acceptance are not verified by this service. This document is not a cryptographic seal, statutory marketing authorization, regulatory clearance, or third-party certification.',
     };
-
     this.dossiers.set(dossier.dossierId, dossier);
     return dossier;
   }
