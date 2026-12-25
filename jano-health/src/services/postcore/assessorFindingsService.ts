@@ -136,7 +136,10 @@ class AssessorFindingsService {
 
     // HARD INVARIANT: Clinical safety findings require Clinical Safety Officer sign-off
     if (finding.affectsClinicalSafety) {
-      if (!data.csoSignoff || !data.csoSignoff.approved || !data.csoSignoff.authorizationEvidenceRef?.trim()) {
+      const csoArtifact = data.csoSignoff?.authorizationEvidenceRef
+        ? traceabilityEvidenceService.getArtifactById(data.csoSignoff.authorizationEvidenceRef)
+        : undefined;
+      if (!data.csoSignoff || !data.csoSignoff.approved || !csoArtifact || !csoArtifact.isTamperEvident || !csoArtifact.verifiedByAssessorId || !csoArtifact.verifiedAt) {
         return {
           success: false,
           error: 'INVARIANT VIOLATION: Clinical safety finding CANNOT be closed without formal sign-off from a Clinical Safety Officer.',

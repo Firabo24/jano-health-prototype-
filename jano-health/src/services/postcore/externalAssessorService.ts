@@ -11,6 +11,8 @@
  * - Independence status must be explicitly classified and verified.
  */
 
+import { traceabilityEvidenceService } from './traceabilityEvidenceService';
+
 import {
   ExternalAssessor,
   AssessorIndependenceStatus,
@@ -103,8 +105,11 @@ class ExternalAssessorService {
     }
 
     // Independence evidence must be explicitly referenced; self-declared status alone is insufficient.
-    if (assessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !assessor.independenceEvidenceRef) {
-      return { eligible: false, rejectionReason: 'Independence has not been supported by a recorded external evidence reference.' };
+    const independenceArtifact = assessor.independenceEvidenceRef
+      ? traceabilityEvidenceService.getArtifactById(assessor.independenceEvidenceRef)
+      : undefined;
+    if (assessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !independenceArtifact || !independenceArtifact.isTamperEvident || !independenceArtifact.verifiedByAssessorId || !independenceArtifact.verifiedAt) {
+      return { eligible: false, rejectionReason: 'Independence evidence is not present as an independently verified artifact.' };
     }
 
     // Independence verification
@@ -134,7 +139,10 @@ class ExternalAssessorService {
   public updateEngagementState(assessorId: string, newState: EngagementState): boolean {
     const assessor = this.assessors.get(assessorId);
     if (!assessor) return false;
-    if ((newState === 'ACTIVE' || newState === 'CONTRACTED') && (assessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !assessor.independenceEvidenceRef)) return false;
+    if (newState === 'ACTIVE' || newState === 'CONTRACTED') {
+      const artifact = assessor.independenceEvidenceRef ? traceabilityEvidenceService.getArtifactById(assessor.independenceEvidenceRef) : undefined;
+      if (assessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !artifact || !artifact.isTamperEvident || !artifact.verifiedByAssessorId || !artifact.verifiedAt) return false;
+    }
     assessor.engagementState = newState;
     return true;
   }
