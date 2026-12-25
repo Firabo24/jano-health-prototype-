@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#090b0f" />
+  <meta name="description" content="Jano Health — investor demonstration of identity, patient information continuity and governed healthcare infrastructure." />
+  <title>Jano Health | Investor Demo</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/jano-mark.svg" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M11 8h18v5H17v15c0 5-3 8-8 8v-5c2 0 3-1 3-3V8Z"/><path d="M22 21h7v7h-7z" opacity=".45"/></svg></div>
+        <div class="brand-copy"><div class="brand-name">JANO<span>HEALTH</span></div><div class="brand-tagline">CARE. CONNECTED. INTELLIGENT.</div></div>
+      </div>
+      <div class="workspace-label">DEMO WORKSPACE</div>
+      <div class="nav-group-label">WORKSPACE</div>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon" data-icon="grid"></span><span>Overview</span></button>
+        <button class="nav-item" data-page="patients"><span class="nav-icon" data-icon="users"></span><span>Patient registry</span><span class="nav-count" id="nav-patient-count">06</span></button>
+        <button class="nav-item" data-page="identity"><span class="nav-icon" data-icon="fingerprint"></span><span>Identity & provenance</span></button>
+        <button class="nav-item" data-page="sync"><span class="nav-icon" data-icon="refresh"></span><span>Offline & sync</span><span class="nav-dot"></span></button>
+      </nav>
+      <div class="nav-group-label second-label">PLATFORM</div>
+      <nav class="primary-nav" aria-label="Platform navigation">
+        <button class="nav-item" data-page="architecture"><span class="nav-icon" data-icon="layers"></span><span>Architecture</span></button>
+        <button class="nav-item" data-page="ai"><span class="nav-icon" data-icon="sparkles"></span><span>AI governance</span></button>
+        <button class="nav-item" data-page="evidence"><span class="nav-icon" data-icon="shield"></span><span>Engineering evidence</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-status"><span class="status-pulse"></span><div><strong>Local demo mode</strong><small>No hospital network connected</small></div></div>
+        <div class="sidebar-footer"><span>JANO HEALTH</span><span>DEMO · V1.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation"><span data-icon="menu"></span></button>
+        <div class="breadcrumb"><span>Jano Health</span><span class="crumb-sep">/</span><strong id="crumb-current">Overview</strong></div>
+        <div class="topbar-right">
+          <div class="environment-pill"><span class="env-dot"></span> SYNTHETIC DATA ENVIRONMENT</div>
+          <div class="topbar-divider"></div>
+          <div class="user-chip"><div class="user-avatar">FW</div><div class="user-meta"><strong>Founder demo</strong><small>Presentation workspace</small></div></div>
+        </div>
+      </header>
+
+      <div class="demo-ribbon"><span class="ribbon-icon" data-icon="info"></span><span><strong>INVESTOR DEMONSTRATION ONLY</strong> &nbsp; All people and records are synthetic. No live Fayda, facility, hospital or production connection is active.</span></div>
+
+      <section class="page active" id="page-overview">
+        <div class="page-heading heading-with-action">
+          <div><div class="eyebrow">SOVEREIGN MEDICAL INTELLIGENCE</div><h1>Healthcare continuity, <em>by design.</em></h1><p class="page-subtitle">A focused view of Jano's identity, information continuity and interoperability foundation.</p></div>
+          <div class="heading-actions"><span class="date-chip" id="today-label"></span><button class="btn btn-gold" data-action="open-register"><span data-icon="plus"></span> Add synthetic patient</button></div>
+        </div>
+
+        <div class="hero-panel">
+          <div class="hero-content"><div class="hero-kicker"><span class="gold-line"></span> THE JANO APPROACH</div><h2>One patient.<br/><span>A more connected story.</span></h2><p>Build the trusted identity and information foundations that help authorized healthcare teams maintain continuity across systems and care settings.</p><div class="hero-actions"><button class="btn btn-gold" data-goto="patients">Explore patient registry <span data-icon="arrow-right"></span></button><button class="btn btn-quiet" data-goto="architecture">View platform architecture</button></div></div>
+          <div class="hero-graphic" aria-label="Illustration of connected identity, information and care"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><div class="orbit-core"><svg viewBox="0 0 48 48"><path d="M12 8h24v6H18v16c0 6-4 10-11 10v-6c3 0 5-1 5-4V8Z"/><path d="M27 25h9v9h-9z" opacity=".55"/></svg></div><div class="orbit-node node-identity"><span data-icon="fingerprint"></span><b>Identity</b></div><div class="orbit-node node-record"><span data-icon="file"></span><b>Records</b></div><div class="orbit-node node-care"><span data-icon="heart"></span><b>Care</b></div><div class="orbit-caption">CONNECTED BY TRUST</div></div>
+          <div class="hero-footnote"><span class="status-pulse"></span> ARCHITECTURE DIRECTION · FOUNDER-APPROVED BASELINE</div>
+        </div>
+
+        <div class="metric-grid">
+          <article class="metric-card"><div class="metric-head"><span>DEMO PATIENT RECORDS</span><span class="metric-icon" data-icon="users"></span></div><div class="metric-value" id="metric-patients">06</div><div class="metric-note">Synthetic local records</div></article>
+          <article class="metric-card"><div class="metric-head"><span>IDENTITY REVIEW</span><span class="metric-icon" data-icon="fingerprint"></span></div><div class="metric-value" id="metric-review">01</div><div class="metric-note">Potential duplicate to review</div></article>
+          <article class="metric-card"><div class="metric-head"><span>LOCAL QUEUE</span><span class="metric-icon" data-icon="refresh"></span></div><div class="metric-value" id="metric-queue">02</div><div class="metric-note">Demo events awaiting simulation</div></article>
+          <article class="metric-card"><div class="metric-head"><span>NATIONAL ID</span><span class="metric-icon" data-icon="shield"></span></div><div class="metric-value metric-word">NOT<br/>CONNECTED</div><div class="metric-note">Fayda adapter is not configured</div></article>
+        </div>
+
+        <div class="content-grid overview-grid">
+          <section class="panel"><div class="panel-heading"><div><div class="eyebrow">PATIENT INFORMATION CONTINUITY</div><h3>Recent synthetic activity</h3></div><button class="text-button" data-goto="patients">View registry <span data-icon="arrow-right"></span></button></div><div class="activity-list" id="recent-activity"></div></section>
+          <section class="panel opportunity-panel"><div class="panel-heading"><div><div class="eyebrow">INITIAL PRODUCT HYPOTHESIS</div><h3>Start focused. Prove value.</h3></div><span class="pill pill-gold">STAGE 1</span></div><div class="opportunity-copy">One Ethiopian general hospital. One carefully selected workflow. One measurable improvement.</div><div class="milestone-list"><div class="milestone"><span class="milestone-number">01</span><div><strong>Authorized discovery</strong><small>Understand the real facility workflow and problem.</small></div></div><div class="milestone"><span class="milestone-number">02</span><div><strong>Focused MVP validation</strong><small>Test identity, access, continuity and offline behavior.</small></div></div><div class="milestone"><span class="milestone-number">03</span><div><strong>Controlled pilot readiness</strong><small>Proceed only with the required institutional and clinical approvals.</small></div></div></div><div class="callout-note"><span data-icon="info"></span><span>This is a proposed roadmap, not an approved or active hospital pilot.</span></div></section>
+        </div>
+      </section>
+
+      <section class="page" id="page-patients">
+        <div class="page-heading heading-with-action"><div><div class="eyebrow">JANO CORE · PATIENT INFORMATION</div><h1>Patient <em>registry</em></h1><p class="page-subtitle">A synthetic demonstration of local patient records and human-reviewed matching.</p></div><button class="btn btn-gold" data-action="open-register"><span data-icon="plus"></span> Register synthetic patient</button></div>
+        <div class="notice-bar"><span data-icon="shield"></span><div><strong>Demonstration records only.</strong> These records are fictional and stored only in this browser. The registry is not connected to a hospital or national identity service.</div></div>
+        <div class="toolbar"><div class="search-box"><span data-icon="search"></span><input id="patient-search" type="search" placeholder="Search name, Jano record reference or locality…" autocomplete="off" /></div><div class="filter-wrap"><span>SHOW</span><select id="patient-filter"><option value="all">All records</option><option value="review">Review required</option><option value="provisional">Provisional identity</option></select></div><button class="btn btn-outline" id="reset-demo"><span data-icon="rotate-ccw"></span> Reset sample data</button></div>
+        <div class="table-panel"><div class="table-topline"><div><strong>Master Patient Index</strong><span id="patient-table-subtitle">6 synthetic records</span></div><span class="pill pill-outline">LOCAL DEMO DATA</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>PATIENT</th><th>JANO RECORD REF.</th><th>LOCALITY</th><th>IDENTITY STATE</th><th>LAST ACTIVITY</th><th></th></tr></thead><tbody id="patient-table-body"></tbody></table></div><div class="table-bottom"><span>Patient references are local Jano demo identifiers, not Fayda identifiers.</span><span id="table-count">Showing 6 records</span></div></div>
+      </section>
+
+      <section class="page" id="page-identity">
+        <div class="page-heading"><div><div class="eyebrow">JANO CORE · IDENTITY & TRUST</div><h1>Identity & <em>provenance</em></h1><p class="page-subtitle">Separate the national identity anchor, Jano-local record, verification evidence and access authority.</p></div></div>
+        <div class="identity-banner"><div class="identity-banner-icon" data-icon="fingerprint"></div><div class="identity-banner-copy"><div class="eyebrow">NATIONAL IDENTITY INTEGRATION</div><h2>Fayda is the intended national identity anchor.</h2><p>The prototype does not connect to Fayda or verify national identity. The adapter remains explicitly unconfigured.</p></div><span class="pill pill-warn">NOT CONFIGURED</span></div>
+        <div class="identity-principles"><article class="principle-card"><div class="principle-number">01</div><div class="principle-icon" data-icon="badge-check"></div><h3>National identity</h3><p>Fayda remains the external national identity authority. Jano does not issue or replace a national identity.</p><span class="status-label status-pending">Integration pending</span></article><article class="principle-card"><div class="principle-number">02</div><div class="principle-icon" data-icon="id-card"></div><h3>Jano-local identity</h3><p>Jano maintains its own patient record reference and governed links to external identity evidence.</p><span class="status-label status-demo">Prototype concept</span></article><article class="principle-card"><div class="principle-number">03</div><div class="principle-icon" data-icon="file-check"></div><h3>Verification evidence</h3><p>A typed or scanned identifier is not proof of successful verification. Evidence and freshness must be recorded.</p><span class="status-label status-pending">External verification pending</span></article><article class="principle-card"><div class="principle-number">04</div><div class="principle-icon" data-icon="lock"></div><h3>Access authority</h3><p>Identity does not automatically grant an account, facility access, permission or clinical authority.</p><span class="status-label status-demo">Governed design</span></article></div>
+        <section class="panel"><div class="panel-heading"><div><div class="eyebrow">IDENTITY REVIEW QUEUE</div><h3>Potential matches require human review</h3></div><span class="pill pill-warn" id="identity-review-count">1 REVIEW</span></div><div id="identity-review-list" class="review-list"></div><div class="callout-note"><span data-icon="info"></span><span>Similarity is a review signal, not proof that two records belong to the same person. No automatic merge is performed.</span></div></section>
+      </section>
+
+      <section class="page" id="page-sync">
+        <div class="page-heading"><div><div class="eyebrow">EDGE & CONTINUITY</div><h1>Offline & <em>synchronization</em></h1><p class="page-subtitle">Explore the local queue and a clearly labelled synchronization simulation.</p></div><span class="pill pill-warn">SIMULATION ONLY</span></div>
+        <div class="sync-state-card"><div class="sync-state-main"><div class="sync-icon" data-icon="wifi-off"></div><div><div class="eyebrow">CURRENT NETWORK STATE</div><h2 id="sync-state-title">Connected · Demo environment</h2><p id="sync-state-description">Local data is stored in this browser. No remote health server is configured.</p></div></div><label class="toggle-row"><span><strong>Simulate offline mode</strong><small>Demonstrates local-only queue behavior</small></span><input type="checkbox" id="offline-toggle" /><span class="toggle-ui"></span></label></div>
+        <div class="sync-stats-grid"><article class="sync-stat"><span>QUEUED EVENTS</span><strong id="sync-queued">02</strong><small>Local demo events</small></article><article class="sync-stat"><span>SIMULATED ACKNOWLEDGEMENTS</span><strong id="sync-acked">00</strong><small>Browser-only status</small></article><article class="sync-stat"><span>CONFLICTS</span><strong id="sync-conflicts">00</strong><small>No server-side arbitration</small></article></div>
+        <div class="panel"><div class="panel-heading"><div><div class="eyebrow">LOCAL EVENT QUEUE</div><h3>Synchronization workbench</h3></div><button class="btn btn-gold" id="run-sync"><span data-icon="refresh"></span> Run sync simulation</button></div><div class="table-scroll"><table class="data-table"><thead><tr><th>EVENT</th><th>RECORD</th><th>CREATED</th><th>STATE</th></tr></thead><tbody id="sync-table-body"></tbody></table></div><div class="simulation-warning"><span data-icon="alert-triangle"></span><div><strong>No network transmission occurs.</strong><p>The button updates local demonstration state only. It does not contact a server, send patient data or establish a production synchronization guarantee.</p></div></div></div>
+      </section>
+
+      <section class="page" id="page-architecture">
+        <div class="page-heading"><div><div class="eyebrow">PLATFORM BLUEPRINT</div><h1>Built as <em>infrastructure.</em></h1><p class="page-subtitle">A modular healthcare platform designed to complement existing systems, not replace every EMR.</p></div><span class="pill pill-gold">ARCHITECTURE BASELINE V0.3.2</span></div>
+        <div class="architecture-stack">
+          <div class="arch-top-label">PATIENTS · HEALTHCARE WORKERS · FACILITIES</div>
+          <div class="arch-layer arch-os"><div class="arch-layer-icon" data-icon="layout"></div><div class="arch-layer-copy"><strong>Healthcare OS</strong><span>Clinical workflows · Patient workspace · Facility operations</span></div><span class="arch-layer-tag">WORKFLOW LAYER</span></div>
+          <div class="arch-connector"><span></span><span></span><span></span></div>
+          <div class="arch-layer arch-core"><div class="arch-layer-icon" data-icon="fingerprint"></div><div class="arch-layer-copy"><strong>Jano Core</strong><span>Identity & EMPI · Consent · Authorization · Security · Audit</span></div><span class="arch-layer-tag">TRUST FOUNDATION</span></div>
+          <div class="arch-connector"><span></span><span></span><span></span></div>
+          <div class="arch-bottom-grid"><div class="arch-layer arch-data"><div class="arch-layer-icon" data-icon="database"></div><div class="arch-layer-copy"><strong>Data Platform</strong><span>Health information · Provenance · Events</span></div></div><div class="arch-layer arch-inter"><div class="arch-layer-icon" data-icon="network"></div><div class="arch-layer-copy"><strong>Interoperability</strong><span>Governed API · Standards mapping · Exchange</span></div></div><div class="arch-layer arch-ai"><div class="arch-layer-icon" data-icon="sparkles"></div><div class="arch-layer-copy"><strong>AI Platform</strong><span>Hakim · Evaluation · Governed assistance</span></div></div></div>
+          <div class="arch-external-grid"><div class="external-system"><span data-icon="fingerprint"></span><div><strong>Fayda</strong><small>External national identity authority</small></div><span class="pill pill-warn">PENDING</span></div><div class="external-system"><span data-icon="hospital"></span><div><strong>Facility HIS / EMR</strong><small>Institutional systems</small></div><span class="pill pill-warn">PENDING</span></div><div class="external-system"><span data-icon="landmark"></span><div><strong>National health infrastructure</strong><small>Authorized interoperability</small></div><span class="pill pill-warn">PENDING</span></div></div>
+        </div>
+        <div class="callout-note"><span data-icon="info"></span><span>Diagram represents the founder-approved architectural direction. It is not a map of currently deployed integrations or independently validated runtime components.</span></div>
+      </section>
+
+      <section class="page" id="page-ai">
+        <div class="page-heading"><div><div class="eyebrow">GOVERNED CLINICAL INTELLIGENCE</div><h1>Intelligence with <em>accountability.</em></h1><p class="page-subtitle">Hakim is a separate model-evaluation and research track. It is not activated in this prototype.</p></div><span class="pill pill-warn">NOT CLINICALLY VALIDATED</span></div>
+        <div class="ai-hero"><div class="ai-symbol"><span data-icon="sparkles"></span></div><div><div class="eyebrow">HAKIM · RESEARCH TRACK</div><h2>Assistive intelligence.<br/><em>Human clinical authority.</em></h2><p>The Jano AI direction is governed, task-specific and clinician-controlled. This investor demo does not generate medical advice or connect to Hakim.</p></div></div>
+        <div class="ai-guardrails"><article><span class="guardrail-icon" data-icon="user-check"></span><h3>Clinician remains accountable</h3><p>AI output must not become the owner of clinical truth or authority.</p></article><article><span class="guardrail-icon" data-icon="database"></span><h3>Controlled data use</h3><p>Training and evaluation require individually cleared datasets, provenance, licensing and privacy review.</p></article><article><span class="guardrail-icon" data-icon="shield-check"></span><h3>Evidence before activation</h3><p>Task-specific safety evaluation and qualified clinical review precede any clinical-use decision.</p></article></div>
+        <div class="panel ai-status-panel"><div><div class="eyebrow">CURRENT DEMONSTRATION BOUNDARY</div><h3>Hakim is not connected to this UI.</h3><p>Local model experiments and synthetic evaluation evidence are maintained separately. No patient record is submitted to an AI model from this demo.</p></div><span class="pill pill-outline">SEPARATE WORKSTREAM</span></div>
+      </section>
+
+      <section class="page" id="page-evidence">
+        <div class="page-heading"><div><div class="eyebrow">ENGINEERING PROGRESS · EVIDENCE BOUNDARIES</div><h1>Progress, <em>with proof.</em></h1><p class="page-subtitle">Show engineering evidence without confusing it with clinical validation or production readiness.</p></div></div>
+        <div class="evidence-grid"><article class="evidence-card evidence-featured"><div class="evidence-card-top"><span class="evidence-icon" data-icon="check-circle"></span><span class="pill pill-gold">DECEMBER 13, 2026</span></div><div class="evidence-number">47<span>/47</span></div><h3>Focused identity & security tests passed</h3><p>Recorded in JH-BUILD-AUDIT-006 for a specific pre-PDP session failure-audit increment.</p><div class="evidence-footer">FOCUSED TEST SUITE · NOT FULL SYSTEM VALIDATION</div></article><article class="evidence-card"><div class="evidence-card-top"><span class="evidence-icon" data-icon="file-check"></span><span class="pill pill-outline">NOVEMBER 5, 2026</span></div><div class="evidence-number small-number">v0.3.2</div><h3>Founder-approved architecture baseline</h3><p>Master architecture and associated design decisions approved for architecture scope.</p><div class="evidence-footer">JH-APR-001 · ARCHITECTURE ONLY</div></article><article class="evidence-card"><div class="evidence-card-top"><span class="evidence-icon" data-icon="cpu"></span><span class="pill pill-outline">RESEARCH TRACK</span></div><div class="evidence-number small-number">Hakim</div><h3>Local model evaluation</h3><p>Separate synthetic-data evaluation work. No clinical validation or activation claim is made.</p><div class="evidence-footer">SEPARATE FROM THIS PROTOTYPE</div></article></div>
+        <section class="panel"><div class="panel-heading"><div><div class="eyebrow">OPEN VALIDATION GATES</div><h3>What remains to be proven</h3></div><span class="pill pill-warn">IN PROGRESS / NOT AUTHORIZED</span></div><div class="gate-list"><div><span class="gate-status"></span><div><strong>Clinical workflow discovery</strong><small>Qualified clinical and institutional authorization required.</small></div><span class="gate-label">NOT AUTHORIZED</span></div><div><span class="gate-status"></span><div><strong>Fayda integration</strong><small>Partner onboarding, authorization and technical conformance.</small></div><span class="gate-label">NOT CONNECTED</span></div><div><span class="gate-status"></span><div><strong>End-to-end technical verification</strong><small>Full builds, database execution, security and operational testing.</small></div><span class="gate-label">OPEN</span></div><div><span class="gate-status"></span><div><strong>Clinical validation</strong><small>Task-specific protocol, qualified reviewers and validation evidence.</small></div><span class="gate-label">NOT STARTED</span></div><div><span class="gate-status"></span><div><strong>Controlled hospital pilot</strong><small>Institutional agreement, permissions, safety and release gates.</small></div><span class="gate-label">NOT AUTHORIZED</span></div></div></section>
+      </section>
+
+      <footer class="main-footer"><div class="footer-brand"><span class="footer-mark">J</span><strong>JANO HEALTH</strong><span>Care. Connected. Intelligent. Anywhere.</span></div><div class="footer-disclaimer">SYNTHETIC INVESTOR DEMO · NO LIVE CLINICAL USE · NO EXTERNAL SYSTEM CONNECTIONS</div></footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="patient-modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-header"><div><div class="eyebrow">LOCAL SYNTHETIC RECORD</div><h2 id="modal-title">Register a patient</h2><p>All fields create fictional demo data only.</p></div><button class="icon-button" data-action="close-modal" aria-label="Close"><span data-icon="x"></span></button></div><form id="patient-form"><div class="form-grid"><label>Given name<input name="givenName" required maxlength="50" placeholder="e.g. Hana" /></label><label>Family name<input name="familyName" required maxlength="50" placeholder="e.g. Worku" /></label><label>Date of birth<input name="dob" type="date" required max="2026-12-25" /></label><label>Sex<select name="sex"><option value="Female">Female</option><option value="Male">Male</option><option value="Not recorded">Not recorded</option></select></label><label>Phone number<input name="phone" type="tel" placeholder="+251 9X XXX XXXX" pattern="\+?251[0-9\s-]{8,14}" title="Use an Ethiopian +251 demo number" /></label><label>Region / city<input name="locality" required value="Addis Ababa" maxlength="80" /></label><label>Preferred language<select name="language"><option>Amharic</option><option>Afaan Oromoo</option><option>English</option><option>Tigrinya</option><option>Somali</option><option>Other</option></select></label><label>Identity state<select name="identity"><option value="PROVISIONAL">Provisional — not verified</option><option value="REVIEW">Potential match — review required</option></select></label></div><div class="form-note"><span data-icon="shield"></span><span>Do not enter real patient information, Fayda numbers, or real clinical details. No national identity verification is performed.</span></div><div class="duplicate-alert" id="duplicate-alert" hidden></div><div class="modal-actions"><button type="button" class="btn btn-outline" data-action="close-modal">Cancel</button><button type="submit" class="btn btn-gold" id="save-patient">Create synthetic record</button></div></form></section>
+  </div>
+
+  <div class="modal-backdrop" id="record-modal-backdrop" hidden><section class="modal record-modal" role="dialog" aria-modal="true" aria-labelledby="record-title"><div id="record-modal-content"></div></section></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
