@@ -15,6 +15,7 @@ import { longitudinalIdentityService } from '../../services/identity/longitudina
 import { consentPolicyEngine } from '../../services/consent/consentPolicyEngine';
 import { useAuth } from '../../services/security/authContext';
 import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
+import { DEMO_FACILITY_REGISTRY } from '../../config/demoUsers';
 
 interface IdentityConsentTabProps {
   patientId: string;
@@ -190,7 +191,7 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
             <div className="flex flex-wrap gap-1.5">
               {(identity?.linkedFacilities || []).map((fac) => (
                 <span key={fac} className="bg-slate-100 text-slate-300 px-2 py-0.5 rounded text-2xs font-mono">
-                  {fac}
+                  {DEMO_FACILITY_REGISTRY[fac]?.name || fac}
                 </span>
               ))}
             </div>
@@ -299,7 +300,7 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
                 {c.scope.facilities && (
                   <div className="mt-1.5 text-2xs text-slate-500">
                     <span className="text-slate-400">Scoped Facilities: </span>
-                    {c.scope.facilities.join(', ')}
+                    {c.scope.facilities.map((facilityId) => DEMO_FACILITY_REGISTRY[facilityId]?.name || facilityId).join(', ')}
                   </div>
                 )}
               </div>
@@ -339,7 +340,7 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
                     }`}>
                       {entry.category}
                     </span>
-                    <span className="text-2xs text-slate-500">Facility: {entry.facilityId}</span>
+                    <span className="text-2xs text-slate-500">Facility: {DEMO_FACILITY_REGISTRY[entry.facilityId]?.name || entry.facilityId}</span>
                   </div>
                   <p className="text-2xs text-slate-400 mt-1">{entry.details}</p>
                   <span className="text-3xs text-slate-400 font-mono mt-0.5 block">Audit Hash: {entry.auditHash.substring(0, 16)}...</span>
