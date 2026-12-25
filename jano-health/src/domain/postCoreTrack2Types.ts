@@ -339,6 +339,7 @@ export interface PrivacyImpactAssessmentRecord {
 // ============================================================================
 
 export type ClaimVerificationState =
+  | 'UNASSESSED'
   | 'SUBSTANTIATED'
   | 'PARTIALLY_SUBSTANTIATED'
   | 'ASPIRATIONAL_UNVERIFIED'
@@ -371,6 +372,7 @@ export interface IndependentAuditPacket {
   openMajorFindingsCount: number;
   allFindingsResolved: boolean;
   traceabilityCompleteness: number;
-  sha256DossierSeal: string;
+  sha256DossierSeal?: string;
+  sealStatus: 'NOT_SEALED' | 'SEALED';
   statutoryDisclaimer: string;
 }

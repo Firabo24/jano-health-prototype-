@@ -325,15 +325,15 @@ export interface VulnerabilityRecord {
 
 export interface CybersecurityEvidenceRecord {
   recordId: string;
-  buildDigestSha256: string;
-  rawDigestDistinguishedFromDigitalSignature: true; // Invariant
+  buildDigestSha256?: string;
+  rawDigestDistinguishedFromDigitalSignature: boolean; // Must be true before any digest is described as verified
   pkiSignaturePresent: boolean;
   pkiSignerIdentity?: string;
   sbomComponents: SbomComponent[];
   vulnerabilities: VulnerabilityRecord[];
   penetrationTestingCompleted: boolean;
   penetrationTestDate?: string;
-  securityOfficerSignOff: string;
+  securityOfficerSignOff?: string;
   timestamp: string;
 }
 
@@ -432,6 +432,10 @@ export interface EngineeringChangeOrder {
   clinicalSafetyOfficerApproved: boolean;
   qualityManagerApproved: boolean;
   engineeringLeadApproved: boolean;
+  clinicalSafetyOfficerApprovalEvidenceRef?: string;
+  qualityManagerApprovalEvidenceRef?: string;
+  engineeringLeadApprovalEvidenceRef?: string;
+  verificationEvidenceRef?: string;
   rollbackPlanDocumented: boolean;
   status: 'PROPOSED' | 'APPROVED' | 'DEPLOYED' | 'VERIFIED' | 'ROLLED_BACK';
   effectiveDate: string;
@@ -463,6 +467,7 @@ export interface ReleaseEvidenceDossier {
     role: string;
     statement: string;
   };
-  tamperEvidentSha256Digest: string;
+  tamperEvidentSha256Digest?: string;
+  dossierSealStatus: 'NOT_SEALED' | 'SEALED';
   statutoryDisclaimer: string; // Internal evidence disclaimer
 }
