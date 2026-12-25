@@ -87,8 +87,9 @@ export function calculateMRNChecksum(input: string): string {
 }
 
 /**
- * Generates a deterministic, collision-resistant Medical Record Number (MRN).
- * Suitable for offline clinical generation across disconnected facilities and tablets.
+ * Generates a collision-resistant Medical Record Number (MRN).
+ * Suitable for offline generation across disconnected facilities; global uniqueness
+ * still depends on server-side uniqueness enforcement during synchronization.
  */
 function randomBase36(length: number): string {
   const bytes = new Uint8Array(length);
@@ -124,7 +125,7 @@ function getDefaultDeviceId(): string {
 
 /**
  * Generates an offline-friendly MRN. A stable per-installation device ID and
- * random base-36 suffix reduce collisions even after reloads or concurrent tabs.
+ * random base-36 suffix (Web Crypto when available) reduce collisions after reloads or concurrent tabs.
  * Backend uniqueness constraints remain mandatory when records synchronize.
  */
 export function generateMRN(

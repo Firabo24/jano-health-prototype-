@@ -45,21 +45,21 @@ async function runClinicalCorePatientTestSuite() {
 
   const physicianPrincipal: AuthenticatedPrincipal = {
     id: 'usr-doc-002',
-    fullName: 'Dr. Amina Alemu',
+    fullName: 'Dr. Hana Alemu',
     role: 'physician',
     facilityId: 'fac-rural-dispensary-01',
   };
 
   const pharmacyTechPrincipal: AuthenticatedPrincipal = {
     id: 'usr-pharm-003',
-    fullName: 'Baraka Abebe',
+    fullName: 'Elias Bekele',
     role: 'pharmacist',
     facilityId: 'fac-rural-dispensary-01',
   };
 
   const facilityAdminPrincipal: AuthenticatedPrincipal = {
     id: 'usr-admin-004',
-    fullName: 'Grace Mekonnen',
+    fullName: 'Meron Mekonnen',
     role: 'facility_administrator',
     facilityId: 'fac-rural-dispensary-01',
   };
@@ -131,7 +131,7 @@ async function runClinicalCorePatientTestSuite() {
     assert.strictEqual(exactMatch[0].overallScore, 100, 'Identical National ID must produce 100% score');
     assert.strictEqual(exactMatch[0].confidence, 'HIGH', 'Score of 100 must be HIGH confidence');
 
-    // Fuzzy name similarity: "Zainab" vs "Zaynab"
+    // Fuzzy name similarity: "Amina" vs "Zaynab"
     const fuzzyCandidates = evaluateDuplicates(
       {
         givenName: 'Zaynab',
@@ -144,7 +144,7 @@ async function runClinicalCorePatientTestSuite() {
         {
           id: 'pat-existing-02',
           mrn: 'KIG-1001-A1B-8',
-          firstName: 'Zainab',
+          firstName: 'Amina',
           lastName: 'Tadesse',
           dateOfBirth: '1995-11-20',
           phone: '+251755112233',
