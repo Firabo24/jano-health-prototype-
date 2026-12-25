@@ -90,17 +90,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     });
   }, [categoryFilter, searchQuery]);
 
-  const handleSelectDemoUser = (user: DemoUser) => {
+  const handleSelectDemoUser = async (user: DemoUser) => {
     if (authMode !== 'development' || !user.isDevelopmentOnly) {
       setAuthError('Synthetic demo identities are available only in development mode.');
       return;
     }
-    setCurrentUser(user);
-    if (user.facilityId && DEMO_FACILITY_REGISTRY[user.facilityId]) {
-      setCurrentFacility(DEMO_FACILITY_REGISTRY[user.facilityId]);
-    }
-    if (onSuccess) {
-      onSuccess();
+    setIsSubmitting(true);
+    setAuthError(null);
+    try {
+      const session = await getAuthAdapter().signIn({
+        email: user.email,
+        password: user.developmentCredentialHint,
+      });
+      setCurrentUser(session.user);
+      if (user.facilityId && DEMO_FACILITY_REGISTRY[user.facilityId]) {
+        setCurrentFacility(DEMO_FACILITY_REGISTRY[user.facilityId]);
+      }
+      if (onSuccess) onSuccess();
+    } catch {
+      setAuthError('Unable to open this synthetic demo session. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -132,7 +142,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     setIsSubmitting(false);
 
     if (matched && matched.isDevelopmentOnly && password === matched.developmentCredentialHint) {
-      handleSelectDemoUser(matched);
+      await handleSelectDemoUser(matched);
     } else {
       setAuthError('Email or demo password is incorrect. You can also open a clearly labelled demo account below.');
     }
@@ -437,8 +447,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => handleSelectDemoUser(user)}
-                        className="bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white border border-teal-500/40 hover:border-teal-500 text-xs font-semibold px-3 py-1 rounded transition-all flex items-center gap-1 cursor-pointer"
+                        onClick={() => void handleSelectDemoUser(user)}
+                        disabled={isSubmitting}
+                        className="bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white border border-teal-500/40 hover:border-teal-500 text-xs font-semibold px-3 py-1 rounded transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <span>Open {user.fullName.split(' ')[0]} demo</span>
                         <ArrowRight className="w-3 h-3" />

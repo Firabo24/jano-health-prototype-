@@ -46,7 +46,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (authMode !== 'development') return false;
     const loggedOut = localStorage.getItem('jano_ui_session_logged_out');
     const savedUser = localStorage.getItem('jano_ui_session_user');
-    return loggedOut !== 'true' && Boolean(savedUser);
+    if (loggedOut === 'true' || !savedUser) return false;
+    try {
+      const parsed = JSON.parse(savedUser);
+      return Boolean(findDemoUser(parsed.id)?.isDevelopmentOnly);
+    } catch {
+      return false;
+    }
   });
 
   const [currentUser, setCurrentUserState] = useState<User | DemoUser>(() => {
@@ -81,10 +87,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return DEMO_FACILITIES[0]; // Demonstration facility placeholder
   });
 
-  // Keep cloud repository security boundary in sync
+  // Bind the cloud transport only after the adapter has an active token-backed session.
   useEffect(() => {
-    cloudRepository.setSecurityContext(currentUser.id, currentFacility.id);
-  }, [currentUser, currentFacility]);
+    let cancelled = false;
+    if (!isAuthenticated) {
+      cloudRepository.clearSecurityContext();
+      return () => { cancelled = true; };
+    }
+
+    getAuthAdapter().getAuthToken().then((token) => {
+      if (cancelled) return;
+      if (!token) {
+        cloudRepository.clearSecurityContext();
+        setIsAuthenticated(false);
+        return;
+      }
+      cloudRepository.setSecurityContext(currentUser.id, currentFacility.id, token);
+    }).catch(() => {
+      if (cancelled) return;
+      cloudRepository.clearSecurityContext();
+      setIsAuthenticated(false);
+    });
+
+    return () => { cancelled = true; };
+  }, [currentUser, currentFacility, isAuthenticated, authMode]);
 
   useEffect(() => {
     if (authMode === 'development' && isAuthenticated) {
@@ -105,6 +131,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setCurrentUser = (user: User | DemoUser) => {
     if (authMode === 'production' && (user as DemoUser).isDevelopmentOnly) {
       const error = new AuthorizationError('production.identity', user.role, 'Synthetic demo identities cannot authenticate in production mode');
+      setLastAuthError(error);
+      return;
+    }
+    const session = getAuthAdapter().getCurrentSession();
+    if (!session || session.user.id !== user.id || !session.token) {
+      const error = new AuthorizationError('authentication.session', user.role, 'A valid authentication-adapter session is required before opening the workstation');
       setLastAuthError(error);
       return;
     }
@@ -149,21 +181,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
+  const activateDemoIdentity = (user: DemoUser) => {
+    if (authMode !== 'development' || !user.isDevelopmentOnly) return;
+    getAuthAdapter().signIn({ email: user.email, password: user.developmentCredentialHint }).then(() => {
+      setCurrentUser(user);
+    }).catch(() => {
+      setLastAuthError(new AuthorizationError('development.demo_login', user.role, 'Unable to open this synthetic demo session'));
+    });
+  };
+
   const switchUserByRole = (role: RoleType) => {
     if (authMode !== 'development') return;
     const match = CANONICAL_DEMO_USERS.find((u) => u.role === role && u.isDevelopmentOnly);
-    if (match) {
-      setCurrentUser(match);
-    }
+    if (match) activateDemoIdentity(match);
   };
 
   const switchUserById = (userId: string) => {
     if (authMode !== 'development') return;
     const match = findDemoUser(userId) || CANONICAL_DEMO_USERS.find((u) => u.id === userId);
-    if (match && !match.isDevelopmentOnly) return;
-    if (match) {
-      setCurrentUser(match);
-    }
+    if (match?.isDevelopmentOnly) activateDemoIdentity(match);
   };
 
   const can = (capabilityOrPermission: Capability | Permission | string): boolean => {
@@ -200,11 +236,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const openLoginPortal = () => {
-    setIsAuthenticated(false);
+    logout();
   };
 
   const logout = () => {
+    void getAuthAdapter().signOut();
+    cloudRepository.clearSecurityContext();
     setIsAuthenticated(false);
+    localStorage.removeItem('jano_ui_session_user');
+    localStorage.removeItem('jano_ui_session_facility');
     localStorage.setItem('jano_ui_session_logged_out', 'true');
     auditService.record(
       {

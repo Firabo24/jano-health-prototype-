@@ -25,6 +25,7 @@ import {
 } from '../src/domain/permissions';
 import { authenticateRequest } from '../server/authMiddleware';
 import { LocalDevelopmentAuthAdapter, FirebaseAuthAdapter } from '../src/services/security/authAdapter';
+import { HttpCloudRepository } from '../src/services/cloud/cloudRepository';
 
 async function runMultiRoleSecurityTestSuite() {
   console.log('\n=============================================================');
@@ -73,6 +74,26 @@ async function runMultiRoleSecurityTestSuite() {
   assert.strictEqual(validDemoSession.user.id, physicianDemo.id);
   passed++;
   console.log('  ✓ Passed Test 1b: Local demo authentication rejects missing, wrong, and unknown credentials.');
+
+  // -------------------------------------------------------------------------
+  // Test 1c: Browser cloud transport refuses to send any request without a session token.
+  // -------------------------------------------------------------------------
+  console.log('Test 1c: Verifying unauthenticated browser cloud sync fails closed...');
+  const priorWindow = (globalThis as any).window;
+  (globalThis as any).window = {};
+  const protectedCloud = new HttpCloudRepository();
+  await assert.rejects(
+    () => protectedCloud.pushEvents({ deviceId: 'demo-device', events: [] } as any),
+    /AUTH_REQUIRED/
+  );
+  await assert.rejects(
+    () => protectedCloud.pullEvents('0'),
+    /AUTH_REQUIRED/
+  );
+  if (priorWindow === undefined) delete (globalThis as any).window;
+  else (globalThis as any).window = priorWindow;
+  passed++;
+  console.log('  ✓ Passed Test 1c: Browser cloud sync requires a configured identity and token.');
 
   // -------------------------------------------------------------------------
   // Test 2: Doctor (Clinical Officer / Physician) Authorization Boundary

@@ -11,7 +11,6 @@
  */
 
 import { User, RoleType } from '../../domain/types';
-import { DEMO_USERS } from '../../data/syntheticDemoData';
 import { CANONICAL_DEMO_USERS, findDemoUser } from '../../config/demoUsers';
 
 export interface AuthCredentials {
@@ -69,21 +68,11 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
           provider: 'local_development',
         };
       } else {
-        // Default to lead physician (Dr. Sarah Alemu or DEMO_USERS[0])
-        const defaultUser = CANONICAL_DEMO_USERS[2] || DEMO_USERS[0];
-        this.currentSession = {
-          user: defaultUser,
-          token: `dev-offline-token-${defaultUser.id}`,
-          provider: 'local_development',
-        };
+        // No implicit/default identity: an explicit demo selection is required.
+        this.currentSession = null;
       }
     } catch {
-      const defaultUser = CANONICAL_DEMO_USERS[2] || DEMO_USERS[0];
-      this.currentSession = {
-        user: defaultUser,
-        token: `dev-offline-token-${defaultUser.id}`,
-        provider: 'local_development',
-      };
+      this.currentSession = null;
     }
   }
 
