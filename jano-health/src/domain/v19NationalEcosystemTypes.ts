@@ -814,6 +814,8 @@ export interface INationalTerminologyAdapter {
 export interface INationalIdentityAdapter {
   readonly adapterName: string;
   readonly status: NationalIntegrationStatus;
+  readonly identitySystem: 'FAYDA_ETHIOPIA' | 'NATIONAL_ID_REGISTRY' | 'SYNTHETIC_SANDBOX';
+  readonly verificationMethod: 'ONLINE_API' | 'OFFLINE_CACHE' | 'MANUAL_REVIEW' | 'SANDBOX';
   verifyIdentity(query: { nationalId: string; demographicClaims?: Record<string, any> }): Promise<{
     state: NationalIdentityVerificationState;
     matchScore: number;

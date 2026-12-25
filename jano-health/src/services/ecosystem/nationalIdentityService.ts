@@ -25,6 +25,8 @@ import { idbEngine } from '../storage/indexedDbEngine';
 export class DefaultNationalIdentityAdapter implements INationalIdentityAdapter {
   public readonly adapterName = 'default_unconfigured_identity_adapter';
   public readonly status: NationalIntegrationStatus = 'NOT_CONFIGURED';
+  public readonly identitySystem = 'FAYDA_ETHIOPIA' as const;
+  public readonly verificationMethod = 'ONLINE_API' as const;
 
   public async verifyIdentity(_query: { nationalId: string; demographicClaims?: Record<string, any> }): Promise<{
     state: NationalIdentityVerificationState;
@@ -44,6 +46,8 @@ export class DefaultNationalIdentityAdapter implements INationalIdentityAdapter 
 export class SandboxNationalIdentityAdapter implements INationalIdentityAdapter {
   public readonly adapterName = 'sandbox_identity_adapter';
   public readonly status: NationalIntegrationStatus = 'ACTIVE';
+  public readonly identitySystem = 'SYNTHETIC_SANDBOX' as const;
+  public readonly verificationMethod = 'SANDBOX' as const;
 
   public async verifyIdentity(query: { nationalId: string; demographicClaims?: Record<string, any> }): Promise<{
     state: NationalIdentityVerificationState;
@@ -190,12 +194,11 @@ export class NationalIdentityService {
     // must never become a current Fayda identity reference.
     let reference: NationalIdentityReference | null = null;
     if (adapterResult.state === 'VERIFIED') {
-      const isSandbox = this.adapter.adapterName === 'sandbox_identity_adapter';
       const referenceId = `idref_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       reference = {
         referenceId,
         patientId: params.patientId,
-        identitySystem: isSandbox ? 'SYNTHETIC_SANDBOX' : 'FAYDA_ETHIOPIA',
+        identitySystem: this.adapter.identitySystem,
         maskedIdentityNumber: adapterResult.maskedIdentity,
         verificationState: 'VERIFIED',
         verifiedAt: respondedAt,
@@ -203,7 +206,7 @@ export class NationalIdentityService {
         freshness: 'CURRENT',
         provenance: {
           verifiedBy: params.actorId,
-          verificationMethod: isSandbox ? 'SANDBOX' : 'ONLINE_API',
+          verificationMethod: this.adapter.verificationMethod,
           timestamp: respondedAt,
         },
       };
