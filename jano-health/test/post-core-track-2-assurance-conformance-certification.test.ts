@@ -376,7 +376,7 @@ const privacyRecords = interopAiSecurityConformanceService.getPrivacyRecords();
 assert(privacyRecords.length > 0, 'Privacy impact assessment records tracked');
 
 const pia = privacyRecords[0];
-assert(pia.dataResidencyCountry === 'Tanzania', 'Local sovereign data residency verified');
+assert(pia.dataResidencyCountry === 'Ethiopia', 'Local sovereign data residency verified');
 assert(pia.crossBorderTransferAllowed === false, 'Cross-border data transfer prohibited');
 assert(pia.statutoryRetentionYears === 20, 'HARD INVARIANT: 20-year medical-legal retention enforced');
 assert(

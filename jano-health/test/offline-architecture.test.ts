@@ -53,7 +53,7 @@ async function runOfflineArchitectureTestSuite() {
 
   const clinicianContext: ClinicalActorContext = {
     userId: 'usr-clinician-dr-amin',
-    userName: 'Dr. Amina Touré',
+    userName: 'Dr. Amina Alemu',
     userRole: 'physician',
     facilityId: 'fac-rural-dispensary-01',
     deviceId: 'dev-station-alpha',

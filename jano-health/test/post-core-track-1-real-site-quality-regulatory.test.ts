@@ -93,7 +93,7 @@ async function runPostCoreTrack1Tests() {
     organizationId: 'org-tanzania-health',
     facilityId: 'fac-rural-02',
     siteName: 'Kilombero Outpost Clinic',
-    jurisdiction: 'Tanzania',
+    jurisdiction: 'Ethiopia',
     deploymentVersion: '2.5.0-prod',
     databaseVersion: 25,
     configurationVersion: 'cfg-outpost-v25',
@@ -321,7 +321,7 @@ async function runPostCoreTrack1Tests() {
   assert(reqs.length >= 3, 'External requirements registered');
 
   const tzReq = regulatoryRegisterService.getRequirement('req-moh-tz-dhis2-v2');
-  assert(!!tzReq, 'Tanzania MOH offline reporting requirement registered');
+  assert(!!tzReq, 'Ethiopia MOH offline reporting requirement registered');
   assert(tzReq?.applicability === 'APPLICABLE', 'Requirement applicability is APPLICABLE');
   assert(tzReq?.evidenceStatus === 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE', 'Evidence status is SUBSTANTIATED_BY_INTERNAL_EVIDENCE');
   assert(tzReq?.internalEvidenceLinks.length === 2, 'Substantiating internal test reports linked');
