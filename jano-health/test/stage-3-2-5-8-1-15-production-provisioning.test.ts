@@ -392,7 +392,7 @@ async function runProvisioningTests(): Promise<void> {
   // 2.1 Provision a second tenant
   const tenant2Result = await provisioningService.provisionTenant(rootAdminOp, {
     tenantId: 'tenant-prod-tz-health',
-    reason: 'Onboarding Tanzania Health Authority',
+    reason: 'Onboarding Ethiopia Health Authority',
   });
   assert(tenant2Result.success === true, '2.1 Global admin provisions tenant');
   assert(tenant2Result.data?.tenantId === 'tenant-prod-tz-health', 'Second tenant active');
@@ -401,7 +401,7 @@ async function runProvisioningTests(): Promise<void> {
   const facResult = await provisioningService.provisionFacility(rootAdminOp, {
     facilityId: 'fac-mwanza-regional-01',
     tenantId: 'tenant-prod-tz-health',
-    reason: 'Commissioning Mwanza Hospital',
+    reason: 'Commissioning Nekemte Hospital',
   });
   assert(facResult.success === true, '2.2 Global admin provisions facility under tenant');
   assert(facResult.data?.facilityId === 'fac-mwanza-regional-01', 'Facility active');
@@ -445,7 +445,7 @@ async function runProvisioningTests(): Promise<void> {
     tenantId: 'tenant-prod-tz-health',
     facilityId: 'fac-mwanza-regional-01',
     capabilities: ['sync:facility'],
-    reason: 'Staff physician deployment to Mwanza Regional',
+    reason: 'Staff physician deployment to Nekemte Regional',
   });
   assert(facMemResult.success === true, '2.6 Facility membership created');
 

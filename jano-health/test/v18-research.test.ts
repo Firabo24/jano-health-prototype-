@@ -253,7 +253,7 @@ async function runResearchTests() {
     signerReference: {
       actorId: 'guardian-mother-01',
       actorType: 'GUARDIAN',
-      signerName: 'Amina Juma',
+      signerName: 'Amina Abebe',
     },
     actorId: 'usr-coordinator-amgh',
     facilityId: 'fac-amgh-main',

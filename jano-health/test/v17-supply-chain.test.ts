@@ -196,17 +196,17 @@ async function runSupplyChainTests() {
   console.log('\n--- 4. Suppliers & Commercial Governance ---');
 
   const supplier = await procurementOrderService.registerSupplier({
-    legalName: 'Kigoma Pharma Wholesalers Ltd',
-    displayName: 'Kigoma Pharma',
+    legalName: 'Shambu Pharma Wholesalers Ltd',
+    displayName: 'Shambu Pharma',
     supplierType: 'LOCAL_DISTRIBUTOR',
     contactReference: {
       email: 'orders@kigomapharma.co.tz',
-      phone: '+255 28 280 2200',
-      address: 'Lumumba Rd, Kigoma, Tanzania',
+      phone: '+251 28 280 2200',
+      address: 'Lumumba Rd, Shambu, Ethiopia',
       contactPerson: 'Logistics Manager',
     },
     registrationReference: 'BRELA-KGM-2021-9981',
-    regionsServed: ['Kigoma', 'Kasulu'],
+    regionsServed: ['Shambu', 'Kasulu'],
     capabilities: ['PHARMACEUTICALS', 'CONSUMABLES'],
     productCategories: ['medicines', 'ppe', 'general_clinical_consumables'],
     actorId: 'usr-admin-amgh',
@@ -327,10 +327,10 @@ async function runSupplyChainTests() {
   const shipment = await logisticsReceivingService.createShipment({
     purchaseOrderReference: purchaseOrder.purchaseOrderId,
     supplierId: supplier.supplierId,
-    origin: 'Kigoma Commercial Depot',
+    origin: 'Shambu Commercial Depot',
     destination: 'AMGH Central Pharmacy Warehouse',
     destinationFacilityId: 'fac-amgh',
-    carrierReference: 'Kigoma Courier Express #44',
+    carrierReference: 'Shambu Courier Express #44',
     dispatchAt: '2026-01-05T08:00:00Z',
     estimatedArrival: '2026-01-06T12:00:00Z',
     temperatureMonitoringRequired: false,
@@ -350,9 +350,9 @@ async function runSupplyChainTests() {
       {
         legId: 'leg-kgm-hub',
         shipmentId: 'shp-pending',
-        origin: 'Kigoma Commercial Depot',
+        origin: 'Shambu Commercial Depot',
         destination: 'AMGH Central Pharmacy Warehouse',
-        carrier: 'Kigoma Courier Express #44',
+        carrier: 'Shambu Courier Express #44',
         dispatchAt: '2026-01-05T08:00:00Z',
         status: 'IN_TRANSIT',
         checkpoints: [],
