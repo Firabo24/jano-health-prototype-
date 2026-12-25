@@ -29,77 +29,48 @@ export class RealSiteDeploymentService {
   }
 
   private seedBaseline() {
-    // Initial real site deployment record
-    const depId = 'dep-site-tz-mkwawa-01';
+    // Planning placeholder only. No facility has been selected, authorized, or deployed.
+    const depId = 'dep-et-prototype-planning-01';
     const siteDeployment: RealSiteDeployment = {
       deploymentId: depId,
-      organizationId: 'org-tanzania-health',
-      facilityId: 'fac-amgh',
-      siteName: 'Amani Memorial General Hospital — Rural District Wing',
-      jurisdiction: 'East Africa Community / Tanzania',
-      deploymentVersion: '2.5.0-prod',
+      organizationId: 'org-jano-health-prototype',
+      facilityId: 'facility-not-selected',
+      siteName: 'Ethiopia pilot facility — not selected (synthetic planning record)',
+      jurisdiction: 'Ethiopia — region and facility pending partner selection; no deployment authorization',
+      deploymentVersion: 'prototype-not-released',
       databaseVersion: 25,
-      configurationVersion: 'cfg-amgh-v25-rural',
+      configurationVersion: 'planning-template-v1',
       topology: 'FACILITY_LOCAL_HUB',
       hardwareSpec: {
-        deviceCount: 12,
-        primaryHardware: 'Samsung Active Tab Rugged Enterprise (Exynos/6GB)',
-        batteryBackupPresent: true,
-        localNetworkType: 'OFFLINE_MESH',
+        deviceCount: 0,
+        primaryHardware: 'Not selected — hardware procurement and site survey pending',
+        batteryBackupPresent: false,
+        localNetworkType: 'LOCAL_WIFI',
       },
-      enabledModules: [
-        'TRIAGE',
-        'SOAP_ENCOUNTER',
-        'OFFLINE_PHARMACY',
-        'LABORATORY',
-        'RADIOLOGY',
-        'EMERGENCY_CARE',
-        'SYNC_MESH',
-      ],
-      enabledAiCapabilities: [
-        'TRIAGE_ADVISORY_ASSISTANT', // Advisory only
-        'INTERACTION_CHECKER_ALERT',
-      ],
-      externalIntegrations: [
-        'MOH_DHIS2_MONTHLY_REPORTING',
-        'DISTRICT_LAB_INTERFACE',
-      ],
+      enabledModules: [],
+      enabledAiCapabilities: [],
+      externalIntegrations: [],
       responsiblePersonnel: {
-        siteLead: 'Dr. Joseph Ndunguru, MD',
-        deploymentEngineer: 'Eng. Sarah Kweka',
-        clinicalSafetyOfficer: 'Dr. Amina Said, CSO',
-        qualityManager: 'David Mrosso, QMS Lead',
+        siteLead: 'Unassigned — no facility owner appointed',
+        deploymentEngineer: 'Unassigned — no deployment team appointed',
+        clinicalSafetyOfficer: 'Unassigned — no Clinical Safety Officer appointed',
+        qualityManager: 'Unassigned — no QMS owner appointed',
       },
-      state: 'ACTIVATED',
-      hasEmpiricalActivityEvidence: true,
-      activityEvidenceArtifacts: [
-        'SAT_EXECUTION_LOG_HASH_e3b0c442',
-        'HARDWARE_MAC_BLE_MESH_VERIFICATION_PASS',
-        'BATTERY_BACKUP_FAILOVER_TEST_PASS',
-      ],
-      plannedDate: '2026-09-01T08:00:00Z',
-      activatedDate: '2026-09-15T14:30:00Z',
-      handoverNotes: 'Formal site handover completed with District Health Medical Officer.',
+      state: 'PLANNED',
+      hasEmpiricalActivityEvidence: false,
+      activityEvidenceArtifacts: [],
     };
 
     this.deployments.set(depId, siteDeployment);
 
-    // Initial 17-Category SAT Plan
+    // A SAT plan is a checklist template, not an executed or approved site test.
     const satPlan: SiteAcceptancePlan = {
       planId: `sat-${depId}`,
       deploymentId: depId,
-      facilityId: 'fac-amgh',
-      softwareVersion: '2.5.0-prod',
-      configurationVersion: 'cfg-amgh-v25-rural',
-      overallStatus: 'PASSED',
-      evaluatedAt: '2026-09-14T17:00:00Z',
-      evaluatedBy: 'David Mrosso, QMS Lead',
-      approvalRecord: {
-        approvedBy: 'Dr. Amina Said, CSO',
-        approvalRole: 'Clinical Safety Officer',
-        timestamp: '2026-09-14T18:00:00Z',
-        remarks: 'All 17 SAT categories verified on site under offline mesh conditions.',
-      },
+      facilityId: 'facility-not-selected',
+      softwareVersion: 'prototype-not-released',
+      configurationVersion: 'planning-template-v1',
+      overallStatus: 'IN_PROGRESS',
       criteria: this.generateStandardSatCriteria(),
     };
 
@@ -134,11 +105,7 @@ export class RealSiteDeploymentService {
       description: `Formal verification of ${cat} subsystem operating according to clinical and offline specifications.`,
       isMandatory: true,
       expectedResult: `Subsystem operates reliably without data loss and complies with fail-closed requirements.`,
-      observedResult: `Verified pass on rugged hardware at facility site.`,
-      status: 'PASSED',
-      testerId: 'tester-eng-kweka',
-      testedAt: '2026-09-14T15:00:00Z',
-      evidenceArtifact: `EVIDENCE_${cat}_PASS_LOG`,
+      status: 'PENDING',
     }));
   }
 
@@ -177,8 +144,10 @@ export class RealSiteDeploymentService {
     }
 
     if (evidenceArtifact) {
-      dep.activityEvidenceArtifacts.push(evidenceArtifact);
-      dep.hasEmpiricalActivityEvidence = true;
+      return {
+        success: false,
+        reason: 'REJECTED: A free-text artifact ID is not verified empirical evidence. This prototype has no evidence-verification registry; activation remains blocked.',
+      };
     }
 
     // HARD INVARIANT: Cannot ACTIVATE without empirical activity evidence
@@ -243,6 +212,13 @@ export class RealSiteDeploymentService {
 
     const crit = plan.criteria.find((c) => c.criterionId === criterionId);
     if (!crit) return { success: false, error: 'Criterion not found' };
+
+    // Site SAT is not executable until an authorized facility and verified evidence workflow exist.
+    // Local automated tests are tracked separately and cannot be promoted to on-site acceptance.
+    return {
+      success: false,
+      error: 'SAT execution is blocked: no facility is selected or authorized, and no verified on-site evidence workflow is configured.',
+    };
 
     if (result.status === 'CONDITIONALLY_ACCEPTED') {
       if (!result.conditionalApprovalJustification || !result.conditionalApproverId) {
