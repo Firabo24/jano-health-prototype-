@@ -6,7 +6,7 @@
  * 
  * INVARIANTS:
  * - Default adapter is strictly NOT_CONFIGURED.
- * - National Identity ≠ Jano Patient Identity. National ID is strictly OPTIONAL; Jano operates fully without it.
+ * - For Ethiopian deployments, Fayda is the designated national identity anchor. Local provisional Jano records may exist pending verification, but must never be represented as Fayda-verified.
  * - Invariant: UNAVAILABLE ≠ FAILED. An unreachable identity service is NOT proof of identity failure.
  * - Privacy: Raw identity numbers are NEVER stored in plaintext in local databases; only masked references and verification state.
  * - AI cannot approve national identity, override external identity, or merge patients based on AI suggestions.
