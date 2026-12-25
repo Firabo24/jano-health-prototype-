@@ -150,7 +150,7 @@ async function runV20TestSuite() {
 
   const rec = await optimizationRecommendationService.createRecommendation({
     domain: 'supply',
-    title: 'Redistribute Antibiotics from Kigoma DH to Uvinza HC',
+    title: 'Redistribute Antibiotics from Shambu DH to Shambu HC',
     description: 'Rebalance 50 units of Amoxicillin from regional surplus to prevent clinic stockout',
     suggestedIntervention: 'Transfer 50 packs via scheduled transport courier',
     projectedImpact: 'Restores clinic stock buffer to 58 days supply',
@@ -168,7 +168,7 @@ async function runV20TestSuite() {
     approverId: 'usr-governor-tadesse',
     approverRole: 'system_intelligence_governor',
     approverName: 'Tadesse Worku',
-    justification: 'Stock audit confirmed surplus at Kigoma; transfer approved.',
+    justification: 'Stock audit confirmed surplus at Shambu; transfer approved.',
     decision: 'APPROVED',
   });
   assert(approveResult.success === true, 'Authorized human supervisor approves recommendation');
@@ -548,7 +548,7 @@ async function runV20TestSuite() {
   const balancingRec = await capacityIntelligenceService.generateBalancingRecommendation(
     'referral',
     'fac-kigoma-dh',
-    'Suggest alternative elective ultrasound slots at Uvinza Health Center for non-urgent referrals',
+    'Suggest alternative elective ultrasound slots at Shambu Health Center for non-urgent referrals',
     'Ultrasound at primary hospital at 90% capacity; health center has 45% available bandwidth',
     'fac-uvinza-hc'
   );

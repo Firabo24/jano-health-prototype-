@@ -304,7 +304,7 @@ async function runV21ProductionReadinessTests(): Promise<void> {
   console.log('\n--- 10. Facility Onboarding & Go-Live Gates ---');
   const profile = await facilityDeploymentService.createProfile({
     facilityId: 'fac-uvinza-pilot',
-    facilityName: 'Uvinza Health Centre',
+    facilityName: 'Shambu Health Centre',
     departments: ['OPD', 'IPD', 'LAB', 'PHARMACY'],
     connectivityTier: 'INTERMITTENT',
     hardwareClass: 'LOW_RESOURCE',
