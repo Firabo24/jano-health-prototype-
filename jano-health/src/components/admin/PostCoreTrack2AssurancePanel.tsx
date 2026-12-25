@@ -8,7 +8,7 @@
  * 3. Bidirectional Traceability Matrix & SHA-256 Tamper-Evident Artifacts
  * 4. Assessor Findings, Non-Conformity Management & Clinical Safety Sign-offs
  * 5. Interoperability, AI Assurance & Cybersecurity Conformance
- * 6. Claim Control (Truth-in-Advertising) & Sealed Audit Dossiers
+ * 6. Claim Control (Truth-in-Advertising) & Unsealed Planning Snapshots
  */
 
 import React, { useState } from 'react';
@@ -289,6 +289,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {assessors.length === 0 && <p className="text-xs text-slate-400 p-3 bg-slate-950/60 rounded">No external assessor has been appointed. This registry is intentionally empty; no independent assessment is claimed.</p>}
               {assessors.map((a) => (
                 <div
                   key={a.id}
@@ -361,6 +362,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
 
             {/* Trace Links */}
             <div className="space-y-2">
+              {matrix.traceLinks.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No trace links are registered. Requirements coverage remains 0% until independently verified artifacts are linked.</p>}
               {matrix.traceLinks.map((link) => (
                 <div
                   key={link.id}
@@ -390,6 +392,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
                 Evidence References (Integrity Not Verified)
               </h4>
               <div className="space-y-2">
+                {artifacts.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No evidence artifacts have been registered.</p>}
                 {artifacts.map((art) => (
                   <div
                     key={art.id}
@@ -443,6 +446,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
             </div>
 
             <div className="space-y-3">
+              {filteredFindings.length === 0 && <p className="text-xs text-slate-400 p-3 bg-slate-950/60 rounded">No assessor findings are recorded. This is not evidence that an assessment found no issues; no independent assessment has started.</p>}
               {filteredFindings.map((f) => (
                 <div
                   key={f.id}
@@ -598,6 +602,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
           <div className="bg-slate-900 border border-slate-800 rounded-lg p-5">
             <h3 className="text-sm font-semibold text-white mb-1">Privacy Impact Assessment — Not Assessed</h3>
             <p className="text-xs text-slate-400 mb-4">No pilot facility or Data Protection Officer has been appointed. No statutory retention duration is assumed.</p>
+            {privacyRecords.length === 0 && <p className="text-xs text-slate-400 p-3 bg-slate-950/60 rounded">No privacy impact assessment record exists.</p>}
             {privacyRecords.map((pia) => (
               <div key={pia.id} className="p-3 bg-slate-950/60 border border-slate-800 rounded text-xs space-y-1">
                 <div className="font-semibold text-slate-200">{pia.facilityScope}</div>
@@ -616,9 +621,10 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
               Cybersecurity Assurance & Vulnerability SLA Management
             </h3>
             <p className="text-xs text-slate-400 mb-4">
-              STRIDE threat modeling, independent penetration testing records, and vulnerability disclosure tracking.
+              STRIDE is a threat-modeling reference. No penetration test or vulnerability assessment record has been supplied.
             </p>
 
+            {cyberRecords.length === 0 && <p className="text-xs text-slate-400 p-3 bg-slate-950/60 rounded">No SBOM, build digest, penetration test, vulnerability review, or security sign-off is recorded.</p>}
             {cyberRecords.map((cy) => (
               <div
                 key={cy.id}
@@ -704,7 +710,7 @@ export const PostCoreTrack2AssurancePanel: React.FC = () => {
             </div>
           </div>
 
-          {/* Cryptographically Sealed Audit Packet */}
+          {/* Unsealed Internal Assurance Snapshot */}
           <div className="bg-slate-900 border border-slate-800 rounded-lg p-5">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
               <div>
