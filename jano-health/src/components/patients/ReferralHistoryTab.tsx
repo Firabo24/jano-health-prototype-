@@ -489,7 +489,7 @@ export const ReferralHistoryTab: React.FC<ReferralHistoryTabProps> = ({
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-slate-400 block text-[10px]">MRN / NIDA</span>
+                  <span className="text-slate-400 block text-[10px]">Jano MRN</span>
                   <span className="font-mono text-teal-300 font-bold">{patient.mrn}</span>
                 </div>
               </div>
