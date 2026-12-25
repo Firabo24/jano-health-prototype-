@@ -197,7 +197,7 @@ export class RealSiteDeploymentService {
   public recordCriterionResult(
     planId: string,
     criterionId: string,
-    result: {
+    _result: {
       status: 'PASSED' | 'FAILED' | 'CONDITIONALLY_ACCEPTED';
       observedResult: string;
       testerId: string;
@@ -209,54 +209,16 @@ export class RealSiteDeploymentService {
   ): { success: boolean; error?: string } {
     const plan = this.satPlans.get(planId);
     if (!plan) return { success: false, error: 'SAT Plan not found' };
+    if (!plan.criteria.some((criterion) => criterion.criterionId === criterionId)) {
+      return { success: false, error: 'Criterion not found' };
+    }
 
-    const crit = plan.criteria.find((c) => c.criterionId === criterionId);
-    if (!crit) return { success: false, error: 'Criterion not found' };
-
-    // Site SAT is not executable until an authorized facility and verified evidence workflow exist.
-    // Local automated tests are tracked separately and cannot be promoted to on-site acceptance.
     return {
       success: false,
-      error: 'SAT execution is blocked: no facility is selected or authorized, and no verified on-site evidence workflow is configured.',
+      error: 'SAT execution is blocked: no facility is selected or authorized, and no verified on-site evidence workflow is configured. Local automated tests cannot be promoted to site acceptance.',
     };
-
-    if (result.status === 'CONDITIONALLY_ACCEPTED') {
-      if (!result.conditionalApprovalJustification || !result.conditionalApproverId) {
-        return {
-          success: false,
-          error: 'Conditional acceptance requires documented justification and authorized approver ID.',
-        };
-      }
-      crit.conditionalApprovalJustification = result.conditionalApprovalJustification;
-      crit.conditionalApproverId = result.conditionalApproverId;
-    }
-
-    crit.status = result.status;
-    crit.observedResult = result.observedResult;
-    crit.testerId = result.testerId;
-    crit.testedAt = new Date().toISOString();
-    crit.evidenceArtifact = result.evidenceArtifact;
-    crit.deviationNotes = result.deviationNotes;
-
-    this.recalculatePlanStatus(plan);
-    return { success: true };
   }
 
-  private recalculatePlanStatus(plan: SiteAcceptancePlan) {
-    const hasFailedMandatory = plan.criteria.some((c) => c.isMandatory && c.status === 'FAILED');
-    const hasPending = plan.criteria.some((c) => c.status === 'PENDING');
-    const hasConditional = plan.criteria.some((c) => c.status === 'CONDITIONALLY_ACCEPTED');
-
-    if (hasFailedMandatory) {
-      plan.overallStatus = 'FAILED';
-    } else if (hasPending) {
-      plan.overallStatus = 'IN_PROGRESS';
-    } else if (hasConditional) {
-      plan.overallStatus = 'CONDITIONALLY_ACCEPTED';
-    } else {
-      plan.overallStatus = 'PASSED';
-    }
-  }
 }
 
 export const realSiteDeploymentService = new RealSiteDeploymentService();
