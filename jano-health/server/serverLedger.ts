@@ -15,8 +15,8 @@ import fs from 'fs';
 import path from 'path';
 import { getTrustedPrincipalData } from './trustedPrincipal';
 
-export const DEFAULT_TENANT_ID = 'tenant-prod-ea-moh';
-export const SECONDARY_TENANT_ID = 'tenant-prod-tz-health';
+export const DEFAULT_TENANT_ID = 'tenant-prod-et-fmoh';
+export const SECONDARY_TENANT_ID = 'tenant-prod-et-oromia';
 
 export type LedgerOperationalState = 'NORMAL' | 'RECOVERY_REQUIRED' | 'RECOVERY_BLOCKED';
 
@@ -232,8 +232,8 @@ export const DEFAULT_FACILITY_TENANTS: Record<string, string> = {
   'fac-amani-primary-clinic': DEFAULT_TENANT_ID,
   'fac-kilima-subcounty-hospital': DEFAULT_TENANT_ID,
   // Secondary isolated tenant facilities
-  'fac-mwanza-regional-01': SECONDARY_TENANT_ID,
-  'fac-lake-zone-01': SECONDARY_TENANT_ID,
+  'fac-nekemte-regional-01': SECONDARY_TENANT_ID,
+  'fac-east-wollega-zone-01': SECONDARY_TENANT_ID,
 };
 
 export const DEFAULT_USER_CAPABILITIES: Record<string, string[]> = {

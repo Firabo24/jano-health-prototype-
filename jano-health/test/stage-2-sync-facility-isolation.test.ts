@@ -346,8 +346,8 @@ async function runStage2SecurityTests() {
   console.log('\n--- Group 5: Cross-Tenant Boundary Isolation ---');
 
   await test('User from Tenant A pulling facility from Tenant B is DENIED (403 TENANT_ISOLATION_VIOLATION)', () => {
-    const sysadmin = DEVELOPMENT_PRINCIPALS['usr-sysadmin-amanuel']; // in DEFAULT_TENANT_ID (East Africa MoH)
-    // fac-mwanza-regional-01 belongs to SECONDARY_TENANT_ID (Ethiopia Lake Zone)
+    const sysadmin = DEVELOPMENT_PRINCIPALS['usr-sysadmin-amanuel']; // in DEFAULT_TENANT_ID (Ethiopian Federal Ministry of Health)
+    // fac-nekemte-regional-01 belongs to SECONDARY_TENANT_ID (East Wollega Zone)
     const req: any = {
       method: 'GET',
       authenticatedPrincipal: sysadmin,
@@ -567,12 +567,12 @@ async function runStage2SecurityTests() {
 
   await test('Diagnostics statistics are scoped to caller tenant without cross-tenant leak', () => {
     const eaStats = serverLedger.getStats(DEFAULT_TENANT_ID);
-    const tzStats = serverLedger.getStats(SECONDARY_TENANT_ID);
+    const secondaryStats = serverLedger.getStats(SECONDARY_TENANT_ID);
 
     assert.ok(typeof eaStats.processedEventsCount === 'number');
-    assert.ok(typeof tzStats.processedEventsCount === 'number');
+    assert.ok(typeof secondaryStats.processedEventsCount === 'number');
     // Tenant B stats should only count events in Tenant B
-    assert.ok(tzStats.processedEventsCount >= 1, 'Tenant B should record its own events');
+    assert.ok(secondaryStats.processedEventsCount >= 1, 'Tenant B should record its own events');
   });
 
   // ----------------------------------------------------

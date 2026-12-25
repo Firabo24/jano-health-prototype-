@@ -79,18 +79,18 @@ async function runGatewayTestSuite() {
     assert.strictEqual(permCheck.allowed, false, 'Untrusted system must be denied exchange permission');
 
     // Suspend and restore lifecycle
-    externalSystemRegistryService.updateTrust('sys-kigoma-referral-node', 'SUSPENDED', 'UNTRUSTED', 'test-admin');
+    externalSystemRegistryService.updateTrust('sys-addis-referral-node', 'SUSPENDED', 'UNTRUSTED', 'test-admin');
     const suspendedCheck = externalSystemRegistryService.evaluateSystemPermission(
-      'sys-kigoma-referral-node',
+      'sys-addis-referral-node',
       'Patient',
       'read',
       'INBOUND'
     );
     assert.strictEqual(suspendedCheck.allowed, false, 'Suspended system must be denied');
 
-    externalSystemRegistryService.updateTrust('sys-kigoma-referral-node', 'TRUSTED', 'LIMITED', 'test-admin');
+    externalSystemRegistryService.updateTrust('sys-addis-referral-node', 'TRUSTED', 'LIMITED', 'test-admin');
     const restoredCheck = externalSystemRegistryService.evaluateSystemPermission(
-      'sys-kigoma-referral-node',
+      'sys-addis-referral-node',
       'Patient',
       'read',
       'INBOUND',
