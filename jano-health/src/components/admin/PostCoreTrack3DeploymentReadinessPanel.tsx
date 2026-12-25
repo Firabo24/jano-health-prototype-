@@ -548,7 +548,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               <div>
                 <h3 className="text-sm font-semibold text-white">Site Acceptance Testing (SAT) — 17 Categories</h3>
                 <p className="text-xs text-slate-400">
-                  Clearly distinguishes locally executed synthetic tests from tests actually performed on physical tablets at the facility.
+                  The current 17 SAT records are NOT_RUN. No facility has been selected and no physical on-site SAT has occurred.
                 </p>
               </div>
               <div className="flex items-center gap-2 text-xs">
@@ -669,7 +669,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               Clinical Safety & Fail-Closed Emergency Gates
             </h3>
             <p className="text-xs text-slate-400 mb-4">
-              Hard architectural invariants protecting emergency patient care, offline documentation, and human clinician review.
+              Design constraints and verification status. All facility, clinical, and production checks remain unverified.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
@@ -682,7 +682,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-slate-500 block text-[10px]">Autonomous Mutation Allowed</span>
                 <span className="text-teal-300 font-bold">{clinicalGates.isAutonomousMutationAllowed ? "TRUE — NOT ACCEPTABLE" : "FALSE — PROHIBITED"}</span>
-                <p className="text-[10px] text-slate-400">Zero automated database mutations permitted.</p>
+                <p className="text-[10px] text-slate-400">Clinical AI must not autonomously mutate patient or clinical records; authorized human workflows remain in control.</p>
               </div>
 
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
