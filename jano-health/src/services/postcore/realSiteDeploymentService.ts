@@ -70,7 +70,7 @@ export class RealSiteDeploymentService {
       facilityId: 'facility-not-selected',
       softwareVersion: 'prototype-not-released',
       configurationVersion: 'planning-template-v1',
-      overallStatus: 'IN_PROGRESS',
+      overallStatus: 'PENDING',
       criteria: this.generateStandardSatCriteria(),
     };
 

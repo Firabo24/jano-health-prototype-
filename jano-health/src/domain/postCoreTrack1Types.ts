@@ -114,7 +114,7 @@ export interface SiteAcceptancePlan {
   softwareVersion: string;
   configurationVersion: string;
   criteria: SiteAcceptanceCriterion[];
-  overallStatus: 'IN_PROGRESS' | 'PASSED' | 'FAILED' | 'CONDITIONALLY_ACCEPTED';
+  overallStatus: 'PENDING' | 'IN_PROGRESS' | 'PASSED' | 'FAILED' | 'CONDITIONALLY_ACCEPTED';
   evaluatedAt?: string;
   evaluatedBy?: string;
   approvalRecord?: {
