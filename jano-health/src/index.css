@@ -1,22 +1,21 @@
 @import "tailwindcss";
 
 /*
- * Jano Health visual identity
- * The existing teal utility classes are remapped to Jano's warm-gold palette,
- * keeping component-level styles consistent while moving the UI to matte black.
+ * Jano Health brand system: matte black and muted, warm gold.
+ * Existing teal utility tokens map to the official Jano palette.
  */
 @theme {
-  --color-teal-50: #fffaf0;
-  --color-teal-100: #fff2d6;
-  --color-teal-200: #ffe2ad;
-  --color-teal-300: #f2c56b;
-  --color-teal-400: #dfad4d;
-  --color-teal-500: #c99435;
-  --color-teal-600: #ad7928;
-  --color-teal-700: #865c1d;
-  --color-teal-800: #634418;
-  --color-teal-900: #453013;
-  --color-teal-950: #2d1f0e;
+  --color-teal-50: #fbf7ef;
+  --color-teal-100: #f5ead3;
+  --color-teal-200: #ead5ae;
+  --color-teal-300: #e0c38f;
+  --color-teal-400: #d2b27a;
+  --color-teal-500: #c7a66b;
+  --color-teal-600: #ad8c55;
+  --color-teal-700: #8e7042;
+  --color-teal-800: #6d5533;
+  --color-teal-900: #4d3d27;
+  --color-teal-950: #302719;
 }
 
 :root {
@@ -25,20 +24,6 @@
   background: #090909;
   color: #f5f5f4;
 }
-
-html,
-body,
-#root {
-  min-height: 100%;
-}
-
-body {
-  margin: 0;
-  background: #090909;
-  color: #f5f5f4;
-}
-
-::selection {
-  background: #ad7928;
-  color: #090909;
-}
+html, body, #root { min-height: 100%; }
+body { margin: 0; background: #090909; color: #f5f5f4; }
+::selection { background: #c7a66b; color: #090909; }

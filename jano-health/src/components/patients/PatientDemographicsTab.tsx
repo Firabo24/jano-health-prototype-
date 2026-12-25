@@ -30,6 +30,7 @@ import { Patient } from '../../domain/types';
 import { calculateAge } from '../../domain/clinicalUtils';
 import { patientService } from '../../services/clinical/patientService';
 import { useAuth } from '../../services/security/authContext';
+import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
 
 interface PatientDemographicsTabProps {
   patient: Patient;
@@ -58,8 +59,8 @@ export const PatientDemographicsTab: React.FC<PatientDemographicsTabProps> = ({
     villageTown: patient.villageTown || '',
     district: patient.district || '',
     region: patient.region || '',
-    country: patient.country || 'Tanzania',
-    preferredLanguage: patient.preferredLanguage || 'Swahili',
+    country: patient.country || 'Ethiopia',
+    preferredLanguage: patient.preferredLanguage || '',
     occupation: patient.occupation || '',
     maritalStatus: (patient.maritalStatus || 'single') as any,
     emergencyContactName: patient.emergencyContact?.fullName || '',
@@ -231,8 +232,8 @@ export const PatientDemographicsTab: React.FC<PatientDemographicsTabProps> = ({
               </div>
 
               <div>
-                <span className="text-slate-400 block text-[11px]">National Identifier (NIDA)</span>
-                <span className="font-mono text-slate-200">{patient.nationalId || patient.nationalIdentifier || 'None recorded'}</span>
+                <span className="text-slate-400 block text-[11px]">Fayda Adapter Status</span>
+                <span className="font-mono text-amber-300">{nationalIdentityService.getAdapterStatus()}</span>
               </div>
 
               <div>
@@ -242,7 +243,7 @@ export const PatientDemographicsTab: React.FC<PatientDemographicsTabProps> = ({
 
               <div>
                 <span className="text-slate-400 block text-[11px]">System Internal UUID</span>
-                <span className="font-mono text-slate-400 text-[10px]">{patient.id}</span>
+                <span className="font-mono text-slate-400 text-[10px]">{patient.id.split('-').slice(0, 2).join('-').toUpperCase()}</span>
               </div>
             </div>
           </div>
@@ -316,28 +317,28 @@ export const PatientDemographicsTab: React.FC<PatientDemographicsTabProps> = ({
               </div>
 
               <div>
-                <span className="text-slate-400 block text-[11px]">Village / Ward / Locality</span>
+                <span className="text-slate-400 block text-[11px]">Kebele / Locality</span>
                 <span className="font-semibold text-white">{patient.villageTown}</span>
               </div>
 
               <div>
-                <span className="text-slate-400 block text-[11px]">District / Sub-County</span>
+                <span className="text-slate-400 block text-[11px]">Woreda / Zone</span>
                 <span className="font-semibold text-slate-200">{patient.district}</span>
               </div>
 
               <div>
-                <span className="text-slate-400 block text-[11px]">Region / Province</span>
-                <span className="text-slate-200">{patient.region || 'Western Province'}</span>
+                <span className="text-slate-400 block text-[11px]">Region</span>
+                <span className="text-slate-200">{patient.region || 'Not recorded'}</span>
               </div>
 
               <div>
                 <span className="text-slate-400 block text-[11px]">Country</span>
-                <span className="text-slate-200">{patient.country || 'Tanzania'}</span>
+                <span className="text-slate-200">{patient.country || 'Ethiopia'}</span>
               </div>
 
               <div>
                 <span className="text-slate-400 block text-[11px]">Preferred Language</span>
-                <span className="text-slate-200">{patient.preferredLanguage || 'Swahili'}</span>
+                <span className="text-slate-200">{patient.preferredLanguage || 'Not recorded'}</span>
               </div>
 
               <div>

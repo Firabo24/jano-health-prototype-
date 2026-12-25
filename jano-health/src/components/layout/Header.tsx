@@ -6,7 +6,6 @@
 
 import React from 'react';
 import {
-  Activity,
   AlertTriangle,
   Building2,
   CheckCircle2,
@@ -66,14 +65,12 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
       {/* Brand & Facility Info */}
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center font-bold text-white shadow-sm">
-            <Activity className="w-5 h-5 text-white" />
-          </div>
+          <img src="/jano-mark.svg" alt="Jano Health" className="w-8 h-8 rounded-lg shadow-sm" />
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-base tracking-tight text-white">Jano Health</span>
               <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-teal-900/60 text-teal-300 border border-teal-700/50">
-                Care Infrastructure
+                Sovereign Medical Intelligence
               </span>
               {authMode === 'development' && (
                 <span

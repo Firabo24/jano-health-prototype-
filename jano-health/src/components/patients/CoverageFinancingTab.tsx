@@ -131,11 +131,11 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
       )}
 
       {/* 1. Health Coverage Card */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xs">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <CreditCard className="w-5 h-5 text-indigo-600" />
-            <h3 className="font-semibold text-slate-900 text-sm">Health Coverage & Financing Plans</h3>
+            <CreditCard className="w-5 h-5 text-amber-300" />
+            <h3 className="font-semibold text-slate-100 text-sm">Health Coverage & Financing Plans</h3>
           </div>
           <button
             onClick={handleCreateDemoCoverage}
@@ -154,11 +154,11 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
             coverages.map((cov) => (
               <div
                 key={cov.coverageId}
-                className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/50 text-xs"
+                className="p-3.5 rounded-lg border border-slate-800 bg-slate-950/50 text-xs"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="font-semibold text-slate-900">{cov.benefitReference.planName}</span>
+                    <span className="font-semibold text-slate-100">{cov.benefitReference.planName}</span>
                     <span className="text-slate-500 ml-2 font-mono text-2xs">({cov.memberReference})</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -172,17 +172,17 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
                     <button
                       disabled={verifyingId === cov.coverageId}
                       onClick={() => handleVerifyCoverage(cov.coverageId)}
-                      className="px-2.5 py-1 text-2xs rounded bg-white border border-slate-300 hover:bg-slate-50 font-medium text-slate-700"
+                      className="px-2.5 py-1 text-2xs rounded bg-slate-900 border border-slate-700 hover:bg-slate-950 font-medium text-slate-300"
                     >
                       {verifyingId === cov.coverageId ? 'Checking...' : 'Verify Eligibility'}
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-2.5 grid grid-cols-2 md:grid-cols-4 gap-2 text-2xs text-slate-600">
+                <div className="mt-2.5 grid grid-cols-2 md:grid-cols-4 gap-2 text-2xs text-slate-400">
                   <div>
                     <span className="text-slate-400 block">Co-Pay Share</span>
-                    <span className="font-medium text-slate-800">{cov.benefitReference.copayPercent || 0}% Patient Responsibility</span>
+                    <span className="font-medium text-slate-200">{cov.benefitReference.copayPercent || 0}% Patient Responsibility</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Effective Window</span>
@@ -204,10 +204,10 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
       </div>
 
       {/* 2. Prior Authorizations */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100 font-semibold text-xs text-slate-800">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xs">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-800 font-semibold text-xs text-slate-200">
           <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-indigo-600" />
+            <CheckCircle className="w-4 h-4 text-amber-300" />
             Service Prior Authorizations ({authorizations.length})
           </div>
           <span className="text-2xs text-slate-500 font-mono">Administrative Verification</span>
@@ -219,13 +219,13 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
             </div>
           ) : (
             authorizations.map((auth) => (
-              <div key={auth.authorizationId} className="p-3 border border-slate-200 rounded-lg bg-slate-50/50 text-xs flex justify-between items-center">
+              <div key={auth.authorizationId} className="p-3 border border-slate-800 rounded-lg bg-slate-950/50 text-xs flex justify-between items-center">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-900">{auth.requestedService}</span>
+                    <span className="font-semibold text-slate-100">{auth.requestedService}</span>
                     <span className="font-mono text-2xs text-slate-500">({auth.serviceCode})</span>
                   </div>
-                  <p className="text-2xs text-slate-600 mt-0.5">Clinical ref: {auth.clinicalReference.description}</p>
+                  <p className="text-2xs text-slate-400 mt-0.5">Clinical ref: {auth.clinicalReference.description}</p>
                 </div>
                 <div className="text-right">
                   <span className={`px-2 py-0.5 rounded text-2xs font-semibold ${
@@ -244,9 +244,9 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
       {/* 3. Billing & Claims Summary */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Claims Panel */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 pb-2 border-b border-slate-100 font-semibold text-xs text-slate-800">
-            <FileText className="w-4 h-4 text-slate-600" />
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-800 font-semibold text-xs text-slate-200">
+            <FileText className="w-4 h-4 text-slate-400" />
             Adjudicated Claims ({claims.length})
           </div>
           <div className="mt-3 space-y-2 max-h-48 overflow-y-auto text-xs">
@@ -254,13 +254,13 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
               <span className="text-slate-400 text-2xs italic">No claims generated yet</span>
             ) : (
               claims.map((clm) => (
-                <div key={clm.claimId} className="p-2 border border-slate-100 rounded bg-slate-50/70 text-2xs flex justify-between items-center">
+                <div key={clm.claimId} className="p-2 border border-slate-800 rounded bg-slate-950/70 text-2xs flex justify-between items-center">
                   <div>
                     <span className="font-mono font-medium">{clm.claimNumber}</span>
                     <p className="text-slate-500">Submitted: TZS {clm.submittedAmount.toLocaleString()}</p>
                   </div>
                   <span className={`px-2 py-0.5 rounded text-2xs font-semibold ${
-                    clm.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
+                    clm.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-300'
                   }`}>
                     {clm.status}
                   </span>
@@ -271,9 +271,9 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
         </div>
 
         {/* Invoices & Payments Panel */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 pb-2 border-b border-slate-100 font-semibold text-xs text-slate-800">
-            <Receipt className="w-4 h-4 text-slate-600" />
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-800 font-semibold text-xs text-slate-200">
+            <Receipt className="w-4 h-4 text-slate-400" />
             Invoices & Settlement ({invoices.length})
           </div>
           <div className="mt-3 space-y-2 max-h-48 overflow-y-auto text-xs">
@@ -281,7 +281,7 @@ export const CoverageFinancingTab: React.FC<CoverageFinancingTabProps> = ({ pati
               <span className="text-slate-400 text-2xs italic">No invoices issued</span>
             ) : (
               invoices.map((inv) => (
-                <div key={inv.invoiceId} className="p-2 border border-slate-100 rounded bg-slate-50/70 text-2xs flex justify-between items-center">
+                <div key={inv.invoiceId} className="p-2 border border-slate-800 rounded bg-slate-950/70 text-2xs flex justify-between items-center">
                   <div>
                     <span className="font-mono font-medium">{inv.invoiceNumber}</span>
                     <p className="text-slate-500">Patient Due: TZS {inv.patientResponsibility.toLocaleString()}</p>

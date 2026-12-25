@@ -78,7 +78,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
     district: currentFacility?.district || 'Horo Guduru Wollega Zone',
     region: currentFacility?.region || 'Oromia Region',
     country: 'Ethiopia',
-    preferredLanguage: 'Afaan Oromoo',
+    preferredLanguage: '',
     occupation: '',
     emergencyContactName: '',
     emergencyContactRelationship: 'Spouse',
@@ -571,7 +571,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   <label className="block text-slate-300 font-medium mb-1">Preferred Spoken Language</label>
                   <input
                     type="text"
-                    placeholder="e.g. Afaan Oromoo, Amharic, English"
+                    placeholder="Afaan Oromoo, Amharic, English, or another preferred language"
                     value={formData.preferredLanguage}
                     onChange={(e) => setFormData({ ...formData, preferredLanguage: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"

@@ -15,6 +15,7 @@ import { longitudinalIdentityService } from '../../services/identity/longitudina
 import { consentPolicyEngine } from '../../services/consent/consentPolicyEngine';
 import { useAuth } from '../../services/security/authContext';
 import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
+import { DEMO_FACILITY_REGISTRY } from '../../config/demoUsers';
 
 interface IdentityConsentTabProps {
   patientId: string;
@@ -136,7 +137,7 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
           <strong className="text-amber-300">Fayda national identity anchor</strong>
           <span className="rounded-full border border-amber-500/40 px-2 py-1 font-mono text-[10px] text-amber-300">{nationalIdentityService.getAdapterStatus()}</span>
         </div>
-        <p className="mt-2 leading-relaxed text-slate-400">This Jano-local identity remains provisional until an authorized Fayda integration verifies it. This demo does not collect, store, or claim to verify a national ID number.</p>
+        <p className="mt-2 leading-relaxed text-slate-400">The status above belongs to the Fayda adapter, not to this patient's Jano-local identity record. The demo does not collect, store, or claim to verify a national ID number.</p>
       </div>
       {actionMessage && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-4 py-2.5 rounded-lg flex items-center justify-between">
@@ -146,11 +147,11 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
       )}
 
       {/* 1. Longitudinal Identity Card */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xs">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <Shield className="w-5 h-5 text-indigo-600" />
-            <h3 className="font-semibold text-slate-900 text-sm">Longitudinal Identity Profile</h3>
+            <Shield className="w-5 h-5 text-amber-300" />
+            <h3 className="font-semibold text-slate-100 text-sm">Longitudinal Identity Profile</h3>
           </div>
           <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
             identity?.identityStatus === 'VERIFIED'
@@ -166,37 +167,37 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-xs">
           <div>
             <span className="text-slate-500 block">Identity ID</span>
-            <span className="font-mono text-slate-800 font-medium">{identity?.identityId}</span>
+            <span className="font-mono text-slate-200 font-medium">{identity?.identityId}</span>
           </div>
           <div>
             <span className="text-slate-500 block">Verification Level</span>
-            <span className="text-slate-800 font-medium">{identity?.verificationLevel}</span>
+            <span className="text-slate-200 font-medium">{identity?.verificationLevel}</span>
           </div>
           <div>
             <span className="text-slate-500 block">Confidence Score</span>
-            <span className="text-slate-800 font-medium">{Math.round((identity?.confidence || 0) * 100)}%</span>
+            <span className="text-slate-200 font-medium">{Math.round((identity?.confidence || 0) * 100)}%</span>
           </div>
           <div>
             <span className="text-slate-500 block">Version / Hash</span>
-            <span className="font-mono text-slate-600 truncate block">v{identity?.version} ({identity?.integrityHash.substring(0, 8)}...)</span>
+            <span className="font-mono text-slate-400 truncate block">v{identity?.version} ({identity?.integrityHash.substring(0, 8)}...)</span>
           </div>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div className="mt-4 pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div>
-            <span className="font-semibold text-slate-700 flex items-center gap-1.5 mb-1.5">
+            <span className="font-semibold text-slate-300 flex items-center gap-1.5 mb-1.5">
               <Building className="w-3.5 h-3.5 text-slate-500" /> Linked Facilities
             </span>
             <div className="flex flex-wrap gap-1.5">
               {(identity?.linkedFacilities || []).map((fac) => (
-                <span key={fac} className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-2xs font-mono">
-                  {fac}
+                <span key={fac} className="bg-slate-100 text-slate-300 px-2 py-0.5 rounded text-2xs font-mono">
+                  {DEMO_FACILITY_REGISTRY[fac]?.name || fac}
                 </span>
               ))}
             </div>
           </div>
           <div>
-            <span className="font-semibold text-slate-700 flex items-center gap-1.5 mb-1.5">
+            <span className="font-semibold text-slate-300 flex items-center gap-1.5 mb-1.5">
               <FileCheck className="w-3.5 h-3.5 text-slate-500" /> External System Links
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -215,11 +216,11 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
       </div>
 
       {/* 2. Consent Directives Card */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xs">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <Lock className="w-5 h-5 text-emerald-600" />
-            <h3 className="font-semibold text-slate-900 text-sm">Patient Consent Directives & Purpose Scopes</h3>
+            <Lock className="w-5 h-5 text-amber-300" />
+            <h3 className="font-semibold text-slate-100 text-sm">Patient Consent Directives & Purpose Scopes</h3>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -263,14 +264,14 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
                 className={`p-3.5 rounded-lg border text-xs ${
                   c.status === 'ACTIVE'
                     ? 'border-emerald-200 bg-emerald-50/40'
-                    : 'border-slate-200 bg-slate-50'
+                    : 'border-slate-800 bg-slate-950'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-medium text-slate-800">{c.consentId}</span>
+                    <span className="font-mono font-medium text-slate-200">{c.consentId}</span>
                     <span className={`px-2 py-0.5 rounded text-2xs font-semibold ${
-                      c.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
+                      c.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-300'
                     }`}>
                       {c.status}
                     </span>
@@ -285,10 +286,10 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
                   )}
                 </div>
 
-                <div className="mt-2 grid grid-cols-2 gap-2 text-2xs text-slate-600">
+                <div className="mt-2 grid grid-cols-2 gap-2 text-2xs text-slate-400">
                   <div>
                     <span className="text-slate-400 block">Authorized Purposes</span>
-                    <span className="font-medium text-slate-800">{c.purposes.join(', ')}</span>
+                    <span className="font-medium text-slate-200">{c.purposes.join(', ')}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Effective Window</span>
@@ -299,7 +300,7 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
                 {c.scope.facilities && (
                   <div className="mt-1.5 text-2xs text-slate-500">
                     <span className="text-slate-400">Scoped Facilities: </span>
-                    {c.scope.facilities.join(', ')}
+                    {c.scope.facilities.map((facilityId) => DEMO_FACILITY_REGISTRY[facilityId]?.name || facilityId).join(', ')}
                   </div>
                 )}
               </div>
@@ -309,11 +310,11 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
       </div>
 
       {/* 3. Data Sharing & Consent Audit History */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xs">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <Clock className="w-5 h-5 text-indigo-600" />
-            <h3 className="font-semibold text-slate-900 text-sm">Data Sharing Transparency & Audit History</h3>
+            <Clock className="w-5 h-5 text-amber-300" />
+            <h3 className="font-semibold text-slate-100 text-sm">Data Sharing Transparency & Audit History</h3>
           </div>
           <span className="text-2xs text-slate-500 font-mono">{auditHistory.length} Recorded Events</span>
         </div>
@@ -327,11 +328,11 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
             auditHistory.map((entry) => (
               <div
                 key={entry.id}
-                className="p-3 border border-slate-100 rounded-lg bg-slate-50/70 text-xs flex justify-between items-start"
+                className="p-3 border border-slate-800 rounded-lg bg-slate-950/70 text-xs flex justify-between items-start"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-800">{entry.action}</span>
+                    <span className="font-semibold text-slate-200">{entry.action}</span>
                     <span className={`px-2 py-0.5 rounded text-3xs font-semibold ${
                       entry.category === 'CONSENT_STATE_CHANGED'
                         ? 'bg-indigo-100 text-indigo-800'
@@ -339,9 +340,9 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
                     }`}>
                       {entry.category}
                     </span>
-                    <span className="text-2xs text-slate-500">Facility: {entry.facilityId}</span>
+                    <span className="text-2xs text-slate-500">Facility: {DEMO_FACILITY_REGISTRY[entry.facilityId]?.name || entry.facilityId}</span>
                   </div>
-                  <p className="text-2xs text-slate-600 mt-1">{entry.details}</p>
+                  <p className="text-2xs text-slate-400 mt-1">{entry.details}</p>
                   <span className="text-3xs text-slate-400 font-mono mt-0.5 block">Audit Hash: {entry.auditHash.substring(0, 16)}...</span>
                 </div>
                 <span className="text-3xs text-slate-400 font-mono">{new Date(entry.timestamp).toLocaleDateString()} {new Date(entry.timestamp).toLocaleTimeString()}</span>
@@ -354,29 +355,29 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
       {/* Break Glass Modal */}
       {showBreakGlassModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl border border-rose-200">
+          <div className="bg-slate-900 rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl border border-rose-200">
             <div className="flex items-center gap-2 text-rose-600 font-semibold text-sm">
               <AlertTriangle className="w-5 h-5" />
               Emergency Access Override (Break-Glass)
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-slate-400 leading-relaxed">
               Emergency break-glass access temporarily bypasses standard consent constraints for life-threatening or urgent trauma clinical care. This action is permanently audited and reported to clinical supervision.
             </p>
             <div>
-              <label className="text-2xs font-semibold text-slate-700 block mb-1">
+              <label className="text-2xs font-semibold text-slate-300 block mb-1">
                 Document Clinical Emergency Justification *
               </label>
               <textarea
                 value={breakGlassReason}
                 onChange={(e) => setBreakGlassReason(e.target.value)}
                 placeholder="e.g., Unconscious trauma arrival requiring immediate surgical intervention..."
-                className="w-full text-xs border border-slate-300 rounded-lg p-2.5 h-20 focus:ring-1 focus:ring-rose-500 focus:border-rose-500"
+                className="w-full text-xs border border-slate-700 rounded-lg p-2.5 h-20 focus:ring-1 focus:ring-rose-500 focus:border-rose-500"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowBreakGlassModal(false)}
-                className="text-xs px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50"
+                className="text-xs px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-950"
               >
                 Cancel
               </button>

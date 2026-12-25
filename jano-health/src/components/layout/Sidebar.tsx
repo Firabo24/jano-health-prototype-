@@ -74,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   emergencyCount = 2,
   pendingSyncCount = 0,
 }) => {
-  const { currentUser, can } = useAuth();
+  const { currentUser, can, authMode } = useAuth();
 
   const groups: NavGroup[] = [
     {
@@ -218,11 +218,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex items-center justify-between">
           <span>Environment</span>
           <span className="text-amber-300 font-semibold flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            ACTIVE
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            {authMode === 'development' ? 'DEMO MODE' : 'PRODUCTION'}
           </span>
         </div>
-        <p className="text-[10px] text-slate-400">Fayda integration: NOT CONFIGURED</p>
+        <p className="text-[10px] text-slate-400">Fayda adapter: NOT CONFIGURED</p>
       </div>
     </aside>
   );
