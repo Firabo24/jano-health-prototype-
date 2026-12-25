@@ -46,4 +46,4 @@ No live Fayda, Ministry of Health, hospital, or national exchange connection is 
 
 ## Brand
 
-Matte black and warm gold. **Care. Connected. Intelligent. Anywhere.**
+Matte black and warm gold, using the Jano J-mark supplied with the app. **Care. Connected. Intelligent. Anywhere.**
