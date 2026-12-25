@@ -55,9 +55,9 @@ class AssessorFindingsService {
     affectsClinicalSafety: boolean;
   }): AssessorFinding {
     const id = `fnd-${Date.now()}`;
-    const raisingAssessor = externalAssessorService.getAssessorById(data.raisedByAssessorId);
+    const raisingAssessor = externalAssessorService.getAssessorById(data.assessorId);
     if (!raisingAssessor || !['ACTIVE', 'CONTRACTED'].includes(raisingAssessor.engagementState) || raisingAssessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !raisingAssessor.independenceEvidenceRef) {
-      return { success: false, error: 'A finding can only be raised by an appointed external assessor with recorded independence evidence.' };
+      throw new Error('A finding can only be raised by an appointed external assessor with recorded independence evidence.');
     }
 
     const finding: AssessorFinding = {
