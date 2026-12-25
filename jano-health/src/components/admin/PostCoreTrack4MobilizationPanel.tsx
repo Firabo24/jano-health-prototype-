@@ -803,7 +803,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
           </div>
 
           <div className="pt-2">
-            <button
+            <button disabled
               onClick={handleCloseBlocker3}
               className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
             >
@@ -829,11 +829,11 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
 
           <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs text-slate-400">
                 No staff training, competency, or supervised-access records are present. No clinical workforce has been certified by this prototype.
-              </div>            ))}
+              </div>
           </div>
 
           <div className="pt-2">
-            <button
+            <button disabled
               onClick={handleCloseBlocker5}
               className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
             >
