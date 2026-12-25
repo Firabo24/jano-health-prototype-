@@ -62,7 +62,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
   };
 
   return (
-    <header className="bg-slate-900 border-b border-slate-800 text-slate-100 px-4 py-2.5 flex items-center justify-between gap-4 sticky top-0 z-40">
+    <header className="bg-slate-950 border-b border-slate-800 text-slate-100 px-4 py-2.5 flex items-center justify-between gap-4 sticky top-0 z-40">
       {/* Brand & Facility Info */}
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
@@ -73,7 +73,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-base tracking-tight text-white">Jano Health</span>
               <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-teal-900/60 text-teal-300 border border-teal-700/50">
-                EHR Foundation
+                Care Infrastructure
               </span>
               {authMode === 'development' && (
                 <span
@@ -85,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 hidden sm:block">Offline-First Clinical Decision Support</p>
+            <p className="text-[11px] text-slate-400 hidden sm:block">Care. Connected. Intelligent. Anywhere.</p>
           </div>
         </div>
 
@@ -116,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search patient by MRN, Name, National ID, Phone..."
+            placeholder="Search by Jano ID, name, phone, or Fayda verification status..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-950/70 border border-slate-800 focus:border-teal-500 rounded-md pl-9 pr-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none transition-colors"
