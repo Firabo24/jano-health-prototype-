@@ -87,20 +87,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [currentUser, currentFacility]);
 
   useEffect(() => {
-    if (authMode === 'development') {
+    if (authMode === 'development' && isAuthenticated) {
       localStorage.setItem('jano_ui_session_user', JSON.stringify({ id: currentUser.id }));
     } else {
       localStorage.removeItem('jano_ui_session_user');
     }
-  }, [currentUser, authMode]);
+  }, [currentUser, authMode, isAuthenticated]);
 
   useEffect(() => {
-    if (authMode === 'development') {
+    if (authMode === 'development' && isAuthenticated) {
       localStorage.setItem('jano_ui_session_facility', JSON.stringify({ id: currentFacility.id }));
     } else {
       localStorage.removeItem('jano_ui_session_facility');
     }
-  }, [currentFacility, authMode]);
+  }, [currentFacility, authMode, isAuthenticated]);
 
   const setCurrentUser = (user: User | DemoUser) => {
     if (authMode === 'production' && (user as DemoUser).isDevelopmentOnly) {

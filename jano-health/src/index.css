@@ -76,6 +76,10 @@ body { margin: 0; background: #0a0a0a; color: #1f1f1f; }
 .jano-workspace .text-slate-400 { color: #625e55 !important; }
 .jano-workspace .text-slate-500,
 .jano-workspace .text-slate-600 { color: #746e62 !important; }
+.jano-workspace .text-teal-300,
+.jano-workspace .text-teal-400,
+.jano-workspace .text-teal-500 { color: #654b24 !important; }
+.jano-workspace [class*="hover:text-teal-"]:hover { color: #654b24 !important; }
 
 .jano-workspace [class*="border-slate-800"],
 .jano-workspace [class*="border-slate-700"] { border-color: #d8d0c1 !important; }

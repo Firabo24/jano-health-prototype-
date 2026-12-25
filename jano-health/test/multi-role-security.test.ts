@@ -49,6 +49,32 @@ async function runMultiRoleSecurityTestSuite() {
   console.log('  ✓ Passed Test 1: All demo users correctly inherit role capabilities.');
 
   // -------------------------------------------------------------------------
+  // Test 1b: Development adapter must reject missing, incorrect, and unknown credentials.
+  // -------------------------------------------------------------------------
+  console.log('Test 1b: Verifying local demo authentication requires a matching secret...');
+  const physicianDemo = CANONICAL_DEMO_USERS.find((u) => u.role === 'physician')!;
+  const localAdapter = new LocalDevelopmentAuthAdapter();
+  await assert.rejects(
+    () => localAdapter.signIn({ email: physicianDemo.email }),
+    /Invalid development demo credentials/
+  );
+  await assert.rejects(
+    () => localAdapter.signIn({ email: physicianDemo.email, password: 'incorrect-password' }),
+    /Invalid development demo credentials/
+  );
+  await assert.rejects(
+    () => localAdapter.signIn({ email: 'unknown@janohealth.org', password: 'demo123' }),
+    /Invalid development demo credentials/
+  );
+  const validDemoSession = await localAdapter.signIn({
+    email: physicianDemo.email,
+    password: physicianDemo.developmentCredentialHint,
+  });
+  assert.strictEqual(validDemoSession.user.id, physicianDemo.id);
+  passed++;
+  console.log('  ✓ Passed Test 1b: Local demo authentication rejects missing, wrong, and unknown credentials.');
+
+  // -------------------------------------------------------------------------
   // Test 2: Doctor (Clinical Officer / Physician) Authorization Boundary
   // -------------------------------------------------------------------------
   console.log('Test 2: Verifying Doctor clinical capabilities and boundaries...');
