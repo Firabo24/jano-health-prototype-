@@ -3,7 +3,7 @@
  * Real-Site Deployment, Quality System & Regulatory Evidence Panel
  *
  * Operational Command Center for:
- * 1. Real-Site Deployments & Rugged Hardware Topologies
+ * 1. Deployment Planning & Rugged Hardware Topologies
  * 2. Site Acceptance Testing (SAT) — 17-Category Verification
  * 3. Software Quality Management System (QMS) & CAPA Resolution
  * 4. Controlled Document Management & Immutable Versioning
@@ -96,20 +96,18 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800 tracking-wider uppercase">
+              <span className="px-2.5 py-0.5 rounded text-[11px] font-bold bg-teal-950 text-teal-400 border border-teal-800 tracking-wider uppercase">
                 Post-Core Track 1
               </span>
               <span className="text-xs text-slate-400 font-mono">
-                Real-Site Deployment, QMS & Regulatory Evidence
+                Deployment Planning, QMS & Regulatory Review
               </span>
             </div>
             <h2 className="text-lg font-bold text-white mt-1">
-              Operational Quality, Site Verification & Evidence Framework
+              Quality & Deployment Planning — No Site Deployed
             </h2>
             <p className="text-xs text-slate-400 mt-0.5 max-w-3xl">
-              Accountable deployment records, Site Acceptance Testing (17 categories), internal software quality
-              system, controlled document registers, post-deployment clinical safety surveillance, and tamper-evident
-              audit dossiers.
+              Planning records for deployment, SAT, internal software quality, controlled documents, clinical safety, and release evidence. No facility deployment, independent assessment, or sealed dossier is claimed.
             </p>
           </div>
 
@@ -143,7 +141,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
           className={`p-3 rounded-lg text-xs font-semibold border ${
             actionMessage.isError
               ? 'bg-rose-950/80 border-rose-800 text-rose-300'
-              : 'bg-emerald-950/80 border-emerald-800 text-emerald-300'
+              : 'bg-teal-950/80 border-teal-800 text-teal-300'
           }`}
         >
           {actionMessage.text}
@@ -153,15 +151,15 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
       {/* Navigation Sub-Tabs */}
       <div className="flex flex-wrap gap-1 bg-slate-900 border border-slate-800 p-1.5 rounded-xl text-xs font-semibold">
         {[
-          { id: 'deployments', label: 'Real-Site Deployments', icon: Building, badge: deployments.length },
-          { id: 'sat', label: 'Site Acceptance (SAT)', icon: CheckCircle2, badge: satPlans.length },
+          { id: 'deployments', label: 'Deployment Planning', icon: Building, badge: deployments.length },
+          { id: 'sat', label: 'SAT Planning', icon: CheckCircle2, badge: satPlans.length },
           { id: 'qms', label: 'Quality & CAPA', icon: Award, badge: capas.length },
           { id: 'documents', label: 'Controlled Documents', icon: FileText, badge: documents.length },
           { id: 'regulatory', label: 'Requirements Register', icon: Scale, badge: requirements.length },
           { id: 'safety', label: 'Clinical Safety Surveillance', icon: ShieldAlert, badge: hazards.length },
           { id: 'cybersecurity', label: 'Cybersecurity & SBOM', icon: Shield, badge: cyberEvidences.length },
           { id: 'training_interop', label: 'Training & Interop', icon: GraduationCap, badge: trainingRecords.length },
-          { id: 'dossier', label: 'Release Dossiers & ECN', icon: GitCommit, badge: dossiers.length },
+          { id: 'dossier', label: 'Release Planning & ECN', icon: GitCommit, badge: dossiers.length },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -171,7 +169,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition text-xs font-medium ${
                 isActive
-                  ? 'bg-indigo-600 text-white shadow-sm'
+                  ? 'bg-teal-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
               }`}
             >
@@ -179,7 +177,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
               <span>{tab.label}</span>
               <span
                 className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                  isActive ? 'bg-indigo-800 text-indigo-100' : 'bg-slate-800 text-slate-400'
+                  isActive ? 'bg-teal-800 text-teal-100' : 'bg-slate-800 text-slate-400'
                 }`}
               >
                 {tab.badge}
@@ -199,7 +197,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                 onClick={() => setSelectedDepId(dep.deploymentId)}
                 className={`p-4 rounded-xl border cursor-pointer transition ${
                   selectedDepId === dep.deploymentId
-                    ? 'bg-slate-800/90 border-indigo-500 ring-1 ring-indigo-500'
+                    ? 'bg-slate-800/90 border-teal-500 ring-1 ring-teal-500'
                     : 'bg-slate-900 border-slate-800 hover:border-slate-700'
                 }`}
               >
@@ -208,7 +206,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       dep.state === 'ACTIVATED'
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                        ? 'bg-teal-950 text-teal-400 border border-teal-800'
                         : 'bg-amber-950 text-amber-400 border border-amber-800'
                     }`}
                   >
@@ -222,7 +220,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
 
                 <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
                   <span>Version {dep.deploymentVersion}</span>
-                  <span className={dep.hasEmpiricalActivityEvidence ? 'text-emerald-400 font-medium' : 'text-rose-400'}>
+                  <span className={dep.hasEmpiricalActivityEvidence ? 'text-teal-400 font-medium' : 'text-rose-400'}>
                     {dep.hasEmpiricalActivityEvidence ? '✓ Empirical Evidence' : '⚠ Missing Evidence'}
                   </span>
                 </div>
@@ -246,22 +244,23 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
+                      disabled
                       onClick={() => {
                         const res = realSiteDeploymentService.advanceDeploymentLifecycle(
                           current.deploymentId,
                           'HANDED_OVER',
-                          'dr-joseph-ndunguru'
+                          'UNASSIGNED'
                         );
                         if (res.success) {
-                          notify('Deployment successfully transitioned to HANDED_OVER.');
+                          notify('Lifecycle advancement is blocked until a facility and verified site evidence exist.', true);
                           reload();
                         } else {
                           notify(res.reason || 'Failed to advance', true);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition"
+                      className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-xs font-semibold text-white transition"
                     >
-                      Complete Handover
+                      Lifecycle Locked — No Site Selected
                     </button>
                   </div>
                 </div>
@@ -271,7 +270,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                     <div className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Hardware Spec</div>
                     <div className="font-medium text-slate-200 mt-1">{current.hardwareSpec.primaryHardware}</div>
                     <div className="text-slate-400 mt-0.5">
-                      Battery Backup: {current.hardwareSpec.batteryBackupPresent ? 'Yes' : 'No'} • Mesh:{' '}
+                      Battery Backup: {current.hardwareSpec.batteryBackupPresent ? 'Present (not site verified)' : 'Not assessed'} • Proposed Network:{' '}
                       {current.hardwareSpec.localNetworkType}
                     </div>
                   </div>
@@ -298,10 +297,10 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                   <div className="p-3 bg-slate-950/60 rounded-lg border border-slate-800">
                     <div className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Activity Evidence</div>
                     <div className="text-slate-300 mt-1 font-mono text-[11px]">
-                      {current.activityEvidenceArtifacts.length} verified artifacts
+                      {current.activityEvidenceArtifacts.length} evidence references (not verified)
                     </div>
-                    <div className="text-emerald-400 text-[11px] mt-0.5">
-                      {current.hasEmpiricalActivityEvidence ? '✓ Verified Real Site' : '⚠ Synthetic Only'}
+                    <div className="text-teal-400 text-[11px] mt-0.5">
+                      {current.hasEmpiricalActivityEvidence ? 'No site evidence recorded' : 'Planning placeholder — no site selected'}
                     </div>
                   </div>
                 </div>
@@ -309,7 +308,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                 {/* Evidence Artifacts List */}
                 <div className="space-y-2">
                   <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
-                    Empirical Activity Artifacts
+                    Evidence References (Not Verified)
                   </h4>
                   <div className="space-y-1.5">
                     {current.activityEvidenceArtifacts.map((art, idx) => (
@@ -318,10 +317,10 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                         className="p-2.5 bg-slate-950/80 rounded border border-slate-800 font-mono text-[11px] flex items-center justify-between text-slate-300"
                       >
                         <span className="flex items-center gap-2">
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <Check className="w-3.5 h-3.5 text-teal-400" />
                           {art}
                         </span>
-                        <span className="text-[10px] text-slate-400">CRYPTOGRAPHIC LOG</span>
+                        <span className="text-[10px] text-slate-400">REFERENCE ONLY — NOT VERIFIED</span>
                       </div>
                     ))}
                   </div>
@@ -344,7 +343,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         plan.overallStatus === 'PASSED'
-                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                          ? 'bg-teal-950 text-teal-400 border border-teal-800'
                           : 'bg-amber-950 text-amber-400 border border-amber-800'
                       }`}
                     >
@@ -358,7 +357,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                 </div>
                 {plan.approvalRecord && (
                   <div className="text-right text-xs">
-                    <div className="text-emerald-400 font-semibold">✓ Approved by {plan.approvalRecord.approvedBy}</div>
+                    <div className="text-teal-400 font-semibold">✓ Approved by {plan.approvalRecord.approvedBy}</div>
                     <div className="text-slate-400 text-[10px]">{plan.approvalRecord.remarks}</div>
                   </div>
                 )}
@@ -372,13 +371,13 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                     className="p-3 bg-slate-950/70 border border-slate-800 rounded-lg text-xs space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 font-mono text-[10px] font-bold">
+                      <span className="px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 font-mono text-[10px] font-bold">
                         {c.category}
                       </span>
                       <span
                         className={`text-[10px] font-bold ${
                           c.status === 'PASSED'
-                            ? 'text-emerald-400'
+                            ? 'text-teal-400'
                             : c.status === 'FAILED'
                             ? 'text-rose-400'
                             : 'text-amber-400'
@@ -390,7 +389,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                     <div className="font-semibold text-slate-200 text-[12px]">{c.title}</div>
                     <div className="text-slate-400 text-[11px] leading-relaxed">{c.description}</div>
                     <div className="pt-1 border-t border-slate-900 font-mono text-[10px] text-slate-400">
-                      Observed: {c.observedResult}
+                      Observed: {c.observedResult || 'NOT RUN — no facility selected'}
                     </div>
                   </div>
                 ))}
@@ -407,11 +406,12 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider">Internal Quality Objectives</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {objectives.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No measured quality objectives have been recorded. Targets and baselines must be agreed with the pilot facility.</p>}
               {objectives.map((obj) => (
                 <div key={obj.objectiveId} className="p-3 bg-slate-950/70 border border-slate-800 rounded-lg text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-slate-200">{obj.title}</span>
-                    <span className="text-emerald-400 font-bold text-[10px]">{obj.status}</span>
+                    <span className="text-teal-400 font-bold text-[10px]">{obj.status}</span>
                   </div>
                   <div className="text-slate-400 text-[11px] mt-1 font-mono">Scope: {obj.workflowScope}</div>
                   <div className="text-slate-300 text-[11px] mt-1">Observed: {obj.currentObservedMetric}</div>
@@ -437,19 +437,20 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
             </div>
 
             <div className="space-y-3">
+              {capas.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No CAPA records are seeded. An empty register is not evidence that no quality issues exist.</p>}
               {capas.map((capa) => (
                 <div key={capa.capaId} className="p-4 bg-slate-950/80 border border-slate-800 rounded-lg space-y-3 text-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-bold text-slate-200">{capa.capaId}</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-950 text-teal-300 border border-teal-800">
                         {capa.sourceType}
                       </span>
                     </div>
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         capa.state === 'CLOSED'
-                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                          ? 'bg-teal-950 text-teal-400 border border-teal-800'
                           : 'bg-amber-950 text-amber-400 border border-amber-800'
                       }`}
                     >
@@ -461,7 +462,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
 
                   {capa.rootCauseAnalysis && (
                     <div className="p-2.5 bg-slate-900/60 rounded border border-slate-800/80 text-[11px] text-slate-300 font-mono">
-                      <span className="text-indigo-400 font-bold">Root Cause:</span> {capa.rootCauseAnalysis}
+                      <span className="text-teal-400 font-bold">Root Cause:</span> {capa.rootCauseAnalysis}
                     </div>
                   )}
 
@@ -484,11 +485,11 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-2.5 bg-emerald-950/30 border border-emerald-800/50 rounded flex items-center justify-between text-[11px] text-emerald-300">
+                  <div className="p-2.5 bg-teal-950/30 border border-teal-800/50 rounded flex items-center justify-between text-[11px] text-teal-300">
                     <span>
                       <strong>Effectiveness Verification:</strong> {capa.effectivenessEmpiricalEvidence}
                     </span>
-                    <span className="font-mono text-[10px] text-emerald-400 font-bold">
+                    <span className="font-mono text-[10px] text-teal-400 font-bold">
                       {capa.isEffectivenessVerified ? '✓ VERIFIED' : 'PENDING'}
                     </span>
                   </div>
@@ -508,29 +509,30 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                 Controlled Document Register
               </h3>
               <p className="text-xs text-slate-400">
-                Official SOPs, work instructions, and validation protocols. Historical revisions remain immutable.
+                Controlled documents begin as drafts. No approved SOP, validation protocol, or verified revision digest is seeded.
               </p>
             </div>
           </div>
 
           <div className="space-y-3">
+            {documents.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No controlled documents have been registered. No SOP or validation protocol is approved in this prototype.</p>}
             {documents.map((doc) => (
               <div key={doc.documentId} className="p-4 bg-slate-950/70 border border-slate-800 rounded-lg space-y-3 text-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 font-mono font-bold text-[10px]">
+                    <span className="px-2 py-0.5 rounded bg-teal-950 text-teal-300 font-mono font-bold text-[10px]">
                       {doc.documentNumber}
                     </span>
                     <span className="font-bold text-slate-200 text-sm">{doc.title}</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded bg-teal-950 text-teal-400 border border-teal-800 text-[10px] font-bold">
                     v{doc.currentVersion} • {doc.currentState}
                   </span>
                 </div>
 
                 <div className="space-y-1.5 pt-2 border-t border-slate-900">
                   <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
-                    Revision History & Cryptographic Digests
+                    Revision History & Submitted Digests (Not Verified)
                   </div>
                   {doc.revisions.map((rev) => (
                     <div
@@ -541,7 +543,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                         <span className="font-bold text-slate-300">Rev {rev.revisionNumber} (v{rev.versionString}):</span>{' '}
                         <span className="text-slate-400">{rev.changeSummary}</span>
                         <div className="font-mono text-[10px] text-slate-400 mt-0.5">
-                          Digest: {rev.contentDigest} • Approver: {rev.approverId}
+                          Submitted digest: {rev.contentDigest} (not verified) • Approver: {rev.approverId ?? 'Not recorded'}
                         </div>
                       </div>
                       <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono">
@@ -582,7 +584,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       req.evidenceStatus === 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE'
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                        ? 'bg-teal-950 text-teal-400 border border-teal-800'
                         : 'bg-amber-950 text-amber-400 border border-amber-800'
                     }`}
                   >
@@ -608,9 +610,10 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
           {/* Post-Core Hazard Log */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-              Post-Deployment Clinical Hazard Log
+              Clinical Safety Hazard Register — No Site Assessment
             </h3>
             <div className="space-y-2.5">
+              {hazards.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No site-specific hazard assessments are recorded. This is not evidence that the product is clinically safe.</p>}
               {hazards.map((haz) => (
                 <div key={haz.hazardId} className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-lg text-xs space-y-2">
                   <div className="flex items-center justify-between">
@@ -618,7 +621,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                       <span className="font-mono font-bold text-slate-200">{haz.hazardCode}</span>
                       <span className="text-slate-400">({haz.clinicalDomain})</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-950 text-teal-400 border border-teal-800">
                       Residual: {haz.residualSeverity}
                     </span>
                   </div>
@@ -641,27 +644,28 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                  Post-Deployment Clinical Incident Reports
+                  Clinical Incident Register — No Reports Seeded
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Strictly separated from IT helpdesk tickets. Requires Clinical Safety Officer sign-off.
+                  Clinical incident reports are kept separate from IT support. No Clinical Safety Officer appointment or incident closure is recorded.
                 </p>
               </div>
             </div>
 
             <div className="space-y-2.5">
+              {incidents.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No clinical incident reports have been entered. This is not evidence that no incidents occurred.</p>}
               {incidents.map((inc) => (
                 <div key={inc.incidentId} className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-lg text-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-mono font-bold text-slate-200">{inc.incidentId}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-950 text-teal-400 border border-teal-800">
                       {inc.disposition}
                     </span>
                   </div>
                   <div className="text-slate-300 leading-relaxed">{inc.clinicalSummary}</div>
                   <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-900">
                     <span>Reported by: {inc.reportedBy}</span>
-                    <span className="text-emerald-400">CSO Sign-Off: {inc.closedBySafetyOfficer}</span>
+                    <span className="text-teal-400">CSO Sign-Off: {inc.closedBySafetyOfficer}</span>
                   </div>
                 </div>
               ))}
@@ -673,6 +677,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
       {/* TAB 7: CYBERSECURITY & SBOM */}
       {activeTab === 'cybersecurity' && (
         <div className="space-y-4">
+          {cyberEvidences.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-900 border border-slate-800 rounded">No SBOM, build digest, vulnerability review, penetration test, or security sign-off is recorded.</p>}
           {cyberEvidences.map((rec) => (
             <div key={rec.recordId} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
@@ -682,7 +687,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                 </div>
                 <div className="px-2.5 py-1 bg-slate-950 border border-slate-800 rounded text-right text-[11px]">
                   <span className="text-slate-400">Penetration Tested: </span>
-                  <span className="text-emerald-400 font-bold">{rec.penetrationTestingCompleted ? 'YES' : 'NO'}</span>
+                  <span className="text-teal-400 font-bold">{rec.penetrationTestingCompleted ? 'YES' : 'NO'}</span>
                 </div>
               </div>
 
@@ -717,11 +722,11 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
               Clinical Workforce Competency & Access Gating
             </h3>
             <p className="text-xs text-slate-400">
-              Clinical users must have verified competency and required supervised hours before unsupervised production
-              access is approved.
+              This is a future access-control requirement. No workforce training or competency records are present.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {trainingRecords.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No workforce training, competency, or supervised-access records are present.</p>}
               {trainingRecords.map((tr) => (
                 <div key={tr.trainingRecordId} className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-lg text-xs space-y-2">
                   <div className="flex items-center justify-between">
@@ -732,7 +737,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         tr.unsupervisedClinicalAccessApproved
-                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                          ? 'bg-teal-950 text-teal-400 border border-teal-800'
                           : 'bg-rose-950 text-rose-400 border border-rose-800'
                       }`}
                     >
@@ -756,11 +761,12 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
               Interoperability Conformance Test Suites
             </h3>
             <div className="space-y-2">
+              {interopTests.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No interoperability test records are present.</p>}
               {interopTests.map((t) => (
                 <div key={t.testId} className="p-3 bg-slate-950/70 border border-slate-800 rounded-lg text-xs space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-mono font-bold text-slate-200">{t.protocol}</span>
-                    <span className="text-emerald-400 font-bold">{t.testResult}</span>
+                    <span className="text-teal-400 font-bold">{t.testResult}</span>
                   </div>
                   <div className="text-slate-400 font-mono text-[11px]">{t.profileUri}</div>
                   <div className="text-slate-300 text-[11px]">
@@ -784,6 +790,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
               Engineering Change Orders (ECO / ECN)
             </h3>
             <div className="space-y-2">
+              {changeOrders.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No engineering change orders have been approved or deployed.</p>}
               {changeOrders.map((eco) => (
                 <div key={eco.changeOrderId} className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-lg text-xs space-y-2">
                   <div className="flex items-center justify-between">
@@ -791,7 +798,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                       <span className="font-mono font-bold text-slate-200">{eco.changeOrderId}</span>
                       <span className="text-slate-300 font-semibold">{eco.title}</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-950 text-teal-400 border border-teal-800">
                       {eco.status}
                     </span>
                   </div>
@@ -806,29 +813,30 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
           </div>
 
           {/* Sealed Release Dossier */}
+          {dossiers.length === 0 && <p className="text-xs text-slate-500 p-3 bg-slate-950/60 rounded">No release dossiers have been generated. No release is approved or sealed.</p>}
           {dossiers.map((dos) => (
             <div key={dos.dossierId} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
                   <h3 className="text-base font-bold text-white">
-                    Release Evidence Dossier — v{dos.releaseVersion}
+                    Unsealed Release Planning Draft — v{dos.releaseVersion}
                   </h3>
                   <div className="font-mono text-xs text-slate-400 mt-0.5">
                     Schema v{dos.databaseSchemaVersion} • Assertions:{' '}
-                    {dos.verificationSummary.passedTestAssertions}/{dos.verificationSummary.totalTestAssertions} (100% PASS)
+                    {dos.verificationSummary.passedTestAssertions}/{dos.verificationSummary.totalTestAssertions} (CI results not verified)
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded bg-indigo-950 text-indigo-300 border border-indigo-800 font-mono text-xs font-bold">
-                  SEALED EVIDENCE
+                <span className="px-2.5 py-1 rounded bg-teal-950 text-teal-300 border border-teal-800 font-mono text-xs font-bold">
+                  NOT SEALED
                 </span>
               </div>
 
               {/* Cryptographic Seal */}
               <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-xs space-y-1">
                 <div className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">
-                  Cryptographic Tamper-Evident SHA-256 Digest
+                  Dossier Seal Status
                 </div>
-                <div className="text-emerald-400 break-all">{dos.tamperEvidentSha256Digest}</div>
+                <div className="text-teal-400 break-all">{dos.dossierSealStatus} — no digest computed</div>
               </div>
 
               {/* Test Suite Reports */}
@@ -837,7 +845,7 @@ export const PostCoreQualityRegulatoryPanel: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 font-mono text-[11px]">
                   {dos.verificationSummary.testSuiteReports.map((r, i) => (
                     <div key={i} className="p-2 bg-slate-950 rounded border border-slate-800 text-slate-300">
-                      ✓ {r}
+                      • {r}
                     </div>
                   ))}
                 </div>
