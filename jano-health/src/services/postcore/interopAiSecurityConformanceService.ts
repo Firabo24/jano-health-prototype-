@@ -8,8 +8,8 @@
  * HARD INVARIANTS:
  * - Synthetic test passage NEVER implies bilateral government clearance or production sign-off.
  * - AI remains strictly advisory; autonomous mutation of patient or clinical records is forbidden.
- * - Raw SHA-256 digests are strictly distinguished from statutory digital signatures.
- * - Medical-legal retention (20 years) takes statutory precedence over arbitrary data deletion.
+ * - A caller-supplied digest is not treated as verified artifact integrity or a statutory digital signature.
+ * - No medical-record retention period is asserted without an authoritative jurisdictional source.
  */
 
 import {
@@ -31,9 +31,8 @@ class InteropAiSecurityConformanceService {
   }
 
   private seedDefaults(): void {
-    // 1. Interoperability Record
     const fhirRecord: ExternalInteroperabilityConformanceRecord = {
-      id: 'interop-fhir-r4',
+      id: 'interop-fhir-r4-prototype-plan',
       protocol: 'FHIR_R4',
       specVersion: '4.0.1',
       testCases: [
@@ -41,99 +40,66 @@ class InteropAiSecurityConformanceService {
           id: 'tc-fhir-01',
           protocol: 'FHIR_R4',
           testCode: 'TC-FHIR-PATIENT-BUNDLE',
-          description: 'Validate Patient resource serialization against US Core / International Patient Summary',
+          description: 'FHIR R4 Patient resource mapping — planned, not executed against an external counterpart',
           standardProfile: 'http://hl7.org/fhir/StructureDefinition/Patient',
-          result: 'PASS',
-          executedAt: '2026-10-01T09:00:00Z',
-          wireTraceHash: 'd3b07384d113edec49eaa6238ad5ff00',
-          latencyMs: 14,
-          payloadErrors: [],
+          result: 'NOT_RUN',
+          payloadErrors: ['No external counterpart endpoint or independent conformance environment is configured.'],
         },
         {
           id: 'tc-fhir-02',
           protocol: 'FHIR_R4',
           testCode: 'TC-FHIR-ENCOUNTER-OFFLINE-SYNC',
-          description: 'Validate offline Encounter bundle ingestion and idempotency keys',
+          description: 'FHIR R4 Encounter bundle and offline idempotency mapping — planned, not executed',
           standardProfile: 'http://hl7.org/fhir/StructureDefinition/Encounter',
-          result: 'PASS',
-          executedAt: '2026-10-01T09:05:00Z',
-          wireTraceHash: 'b45c1b3e7f5a9108c32d4e8b',
-          latencyMs: 22,
-          payloadErrors: [],
+          result: 'NOT_RUN',
+          payloadErrors: ['No external counterpart endpoint or independent conformance environment is configured.'],
         },
       ],
-      syntheticConformancePassed: true,
-      bilateralGovernmentSignoffRecorded: false, // Explicitly false!
-      disclaimer: 'DISCLAIMER: Synthetic conformance test suite confirms schema and protocol alignment only; this does not constitute official bilateral government accreditation or production authorization.',
+      syntheticConformancePassed: false,
+      bilateralGovernmentSignoffRecorded: false,
+      disclaimer: 'Planning record only. No external conformance test has been run and no bilateral government integration, agreement, accreditation, or production authorization is claimed.',
     };
-
     this.interopRecords.set(fhirRecord.id, fhirRecord);
 
-    // 2. AI Assurance Record
     const aiRecord: AIAssuranceRecord = {
-      id: 'ai-triage-syndromic-v25',
-      modelIdentifier: 'jano-clinical-rules-hybrid-v25',
-      version: '25.0-advisory',
-      clinicalDomain: 'Syndromic Triage & Drug Interaction Warning',
+      id: 'ai-assurance-not-configured',
+      modelIdentifier: 'NOT_CONFIGURED',
+      version: 'prototype-not-released',
+      clinicalDomain: 'No clinical AI model is configured in this application',
       advisoryOnly: true,
       autonomousMutationAllowed: false,
       clinicianReviewRequired: true,
-      offlineDeterministicFallback: true,
-      demographicEvaluations: [
-        {
-          dataset: 'Rural East Africa Multicenter Triage Cohort (Anonymized)',
-          population: 'Pediatric and Adult Outpatient',
-          parityScore: 0.96,
-          edgeCaseVulnerabilityChecked: true,
-        },
-      ],
-      explainabilityMethod: 'PROTOCOL_CITATION',
-      clinicalSafetySignoff: true,
-      disclaimer: 'CLINICAL NOTICE: System outputs are advisory support recommendations only. The treating clinician retains sole diagnostic and therapeutic authority.',
+      offlineDeterministicFallback: false,
+      demographicEvaluations: [],
+      explainabilityMethod: 'NOT_ASSESSED',
+      clinicalSafetySignoff: false,
+      disclaimer: 'No clinical model is deployed or clinically validated in this application. Any separate research prototype or local model evaluation is not integrated here and does not constitute clinical validation or safety sign-off.',
     };
-
     this.aiRecords.set(aiRecord.id, aiRecord);
 
-    // 3. Cybersecurity Record
     const cyberRecord: CybersecurityAssuranceRecord = {
-      id: 'cyber-assurance-v25',
+      id: 'cyber-assurance-not-assessed',
       threatModelMethod: 'STRIDE',
-      offlineMeshSecurityVerified: true,
-      localHubMtlsVerified: true,
-      penetrationTestStatus: 'CONDUCTED_BY_INDEPENDENT_TESTER',
-      rawDigestDistinguishedFromDigitalSignature: true,
-      verifiedAt: '2026-10-01T15:00:00Z',
-      vulnerabilities: [
-        {
-          id: 'vuln-2026-001',
-          cweId: 'CWE-312: Cleartext Storage of Sensitive Information',
-          cveId: undefined,
-          severity: 'LOW',
-          component: 'Local SQLite/IDB Diagnostic Log Cache',
-          disclosedDate: '2026-09-05',
-          slaMaxHoursToRemediate: 720,
-          status: 'VERIFIED',
-          verifiedRemediationDate: '2026-09-12',
-          isWithinSla: true,
-        },
-      ],
+      offlineMeshSecurityVerified: false,
+      localHubMtlsVerified: false,
+      penetrationTestStatus: 'NOT_CONDUCTED',
+      rawDigestDistinguishedFromDigitalSignature: false,
+      vulnerabilities: [],
     };
-
     this.cyberRecords.set(cyberRecord.id, cyberRecord);
 
-    // 4. Privacy Record
     const privacyRecord: PrivacyImpactAssessmentRecord = {
-      id: 'pia-mkwawa-district-2026',
-      facilityScope: 'fac-amgh',
-      dataResidencyCountry: 'Tanzania',
+      id: 'pia-et-prototype-not-assessed',
+      facilityScope: 'NO_SITE_SELECTED — prototype only',
+      dataResidencyCountry: 'Ethiopia (intended initial jurisdiction; synthetic demo data only)',
       crossBorderTransferAllowed: false,
-      statutoryRetentionYears: 20,
-      rightToErasureBalancedWithMedicalLegalRetention: true,
-      pseudonymizationForSecondaryAnalyticsVerified: true,
-      assessmentResult: 'SATISFACTORY',
-      reviewedByDataOfficer: true,
+      statutoryRetentionYears: null,
+      rightToErasureBalancedWithMedicalLegalRetention: false,
+      pseudonymizationForSecondaryAnalyticsVerified: false,
+      assessmentResult: 'NOT_ASSESSED',
+      reviewedByDataOfficer: false,
+      assessmentNotes: 'No facility or Data Protection Officer has been appointed. No Ethiopian statutory retention period has been verified. No live patient data is processed by this demo.',
     };
-
     this.privacyRecords.set(privacyRecord.id, privacyRecord);
   }
 
@@ -161,11 +127,11 @@ class InteropAiSecurityConformanceService {
     const record = this.interopRecords.get(interopId);
     if (!record) return { success: false, error: 'Interop record not found' };
 
-    // HARD INVARIANT: Cannot record bilateral government sign-off without official certificate
-    if (hasOfficialGovernmentSignoff && !officialCertificateNumber) {
+    // This prototype cannot independently verify official government certificates.
+    if (hasOfficialGovernmentSignoff) {
       return {
         success: false,
-        error: 'INVARIANT VIOLATION: Bilateral government signoff cannot be recorded without an accredited officialCertificateNumber.',
+        error: 'Official government sign-off cannot be recorded by this prototype. A certificate number alone is not verification; keep this state false until an authoritative verification workflow exists.',
       };
     }
 
@@ -188,8 +154,8 @@ class InteropAiSecurityConformanceService {
     if (!record.clinicianReviewRequired) {
       violations.push('Mandatory clinician review is required for all clinical suggestions.');
     }
-    if (!record.offlineDeterministicFallback) {
-      violations.push('Offline deterministic fallback must be guaranteed.');
+    if (record.modelIdentifier !== 'NOT_CONFIGURED' && !record.offlineDeterministicFallback) {
+      violations.push('An offline deterministic fallback must be verified before a clinical model can be enabled.');
     }
 
     return {

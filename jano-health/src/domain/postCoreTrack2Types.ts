@@ -284,7 +284,7 @@ export interface AIAssuranceRecord {
     parityScore?: number;
     edgeCaseVulnerabilityChecked: boolean;
   }[];
-  explainabilityMethod: 'PROTOCOL_CITATION' | 'RULE_PATH' | 'CONFIDENCE_BOUND';
+  explainabilityMethod: 'PROTOCOL_CITATION' | 'RULE_PATH' | 'CONFIDENCE_BOUND' | 'NOT_ASSESSED';
   clinicalSafetySignoff: boolean;
   disclaimer: string;
 }
@@ -313,7 +313,7 @@ export interface CybersecurityAssuranceRecord {
   localHubMtlsVerified: boolean;
   penetrationTestStatus: 'CONDUCTED_BY_INDEPENDENT_TESTER' | 'INTERNAL_SCAN_ONLY' | 'NOT_CONDUCTED';
   vulnerabilities: DisclosedVulnerability[];
-  rawDigestDistinguishedFromDigitalSignature: boolean; // MUST be true
+  rawDigestDistinguishedFromDigitalSignature: boolean; // Must be true before any evidence is described as tamper-evident
   verifiedAt?: string;
 }
 
@@ -331,6 +331,7 @@ export interface PrivacyImpactAssessmentRecord {
   pseudonymizationForSecondaryAnalyticsVerified: boolean;
   assessmentResult: 'SATISFACTORY' | 'REMEDIATION_REQUIRED' | 'NOT_ASSESSED';
   reviewedByDataOfficer: boolean;
+  assessmentNotes?: string;
 }
 
 // ============================================================================
