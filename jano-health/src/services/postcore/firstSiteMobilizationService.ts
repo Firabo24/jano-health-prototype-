@@ -265,7 +265,7 @@ export class FirstSiteMobilizationService {
     this.facilityAuthorization = evidence;
 
     const blocker = this.blockers.get('BLOCKER_1_FACILITY_AUTHORIZATION')!;
-    blocker.status = 'IN_PROGRESS';
+    blocker.status = 'EVIDENCE_SUBMITTED';
     blocker.verificationNotes =
       `Facility authorization references submitted by ${closedBy}; document authenticity and authority have not been independently verified. Blocker remains open.`;
 
@@ -299,7 +299,7 @@ export class FirstSiteMobilizationService {
     this.csoAppointment = evidence;
 
     const blocker = this.blockers.get('BLOCKER_2_CSO_APPOINTMENT')!;
-    blocker.status = 'IN_PROGRESS';
+    blocker.status = 'EVIDENCE_SUBMITTED';
     blocker.verificationNotes =
       `CSO appointment references submitted by ${closedBy}; license, appointment, and clinical safety approval have not been independently verified. Blocker remains open.`;
 
@@ -344,7 +344,7 @@ export class FirstSiteMobilizationService {
     this.infrastructureCommissioning = evidence;
 
     const blocker = this.blockers.get('BLOCKER_3_PHYSICAL_INFRASTRUCTURE')!;
-    blocker.status = 'IN_PROGRESS';
+    blocker.status = 'EVIDENCE_SUBMITTED';
     blocker.verificationNotes =
       `Infrastructure commissioning details submitted by ${closedBy}; physical installation, measurements, and test results have not been independently verified. Blocker remains open.`;
 
@@ -397,7 +397,7 @@ export class FirstSiteMobilizationService {
     this.workforceReadiness = evidence;
 
     const blocker = this.blockers.get('BLOCKER_4_WORKFORCE_COMPETENCY')!;
-    blocker.status = 'IN_PROGRESS';
+    blocker.status = 'EVIDENCE_SUBMITTED';
     blocker.verificationNotes =
       `Workforce training and competency details submitted by ${closedBy}; staff records, scores, supervision, and RBAC provisioning have not been independently verified. Blocker remains open.`;
 
@@ -459,7 +459,7 @@ export class FirstSiteMobilizationService {
     this.onSiteSatSummary = evidence;
 
     const blocker = this.blockers.get('BLOCKER_5_PHYSICAL_ONSITE_SAT')!;
-    blocker.status = 'IN_PROGRESS';
+    blocker.status = 'EVIDENCE_SUBMITTED';
     blocker.verificationNotes =
       `SAT results submitted by ${closedBy}; no facility, physical tablet execution, or independent test evidence has been verified. Blocker remains open.`;
 
@@ -512,7 +512,7 @@ export class FirstSiteMobilizationService {
   }
 
   // --------------------------------------------------------------------------
-  // 5. SEALED MOBILIZATION DOSSIER PACKAGE GENERATION
+  // 5. UNSEALED MOBILIZATION PLANNING DOSSIER GENERATION
   // --------------------------------------------------------------------------
   public generateMobilizationDossierPackage(
     boardDecision: MobilizationBoardDecision

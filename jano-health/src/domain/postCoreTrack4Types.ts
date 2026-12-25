@@ -242,7 +242,7 @@ export interface MobilizationBoardDecision {
 }
 
 // ============================================================================
-// 5. SEALED FIRST-SITE MOBILIZATION DOSSIER PACKAGE
+// 5. FIRST-SITE MOBILIZATION PLANNING DOSSIER PACKAGE
 // ============================================================================
 
 export interface FirstSiteMobilizationDossierPackage {
