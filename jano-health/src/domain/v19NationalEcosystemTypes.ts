@@ -581,7 +581,7 @@ export interface NationalIdentityReference {
   freshness: 'CURRENT' | 'STALE';
   provenance: {
     verifiedBy?: string;
-    verificationMethod: 'ONLINE_API' | 'OFFLINE_CACHE' | 'MANUAL_REVIEW';
+    verificationMethod: 'ONLINE_API' | 'OFFLINE_CACHE' | 'MANUAL_REVIEW' | 'SANDBOX';
     timestamp: string;
   };
 }
@@ -591,7 +591,7 @@ export interface IdentityVerificationRequest {
   patientId: string;
   requestedFields: string[];
   requestedAt: string;
-  status: 'PENDING' | 'COMPLETED' | 'FAILED';
+  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'UNAVAILABLE' | 'NOT_CONFIGURED';
 }
 
 export interface IdentityVerificationResponse {

@@ -125,7 +125,7 @@ export class NationalIdentityService {
   }): Promise<{
     request: IdentityVerificationRequest;
     response: IdentityVerificationResponse;
-    reference: NationalIdentityReference;
+    reference: NationalIdentityReference | null;
   }> {
     const now = new Date().toISOString();
     const requestId = `idreq_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -139,47 +139,76 @@ export class NationalIdentityService {
     };
     await idbEngine.put('identityVerificationRequests', request);
 
-    // Call external adapter
-    const adapterResult = await this.adapter.verifyIdentity({
-      nationalId: params.rawNationalId,
-      demographicClaims: params.demographicClaims,
-    });
+    // Call the adapter. A thrown exception is a request failure; a returned
+    // UNAVAILABLE / NOT_CONFIGURED state is not proof of an identity mismatch.
+    let adapterResult: {
+      state: NationalIdentityVerificationState;
+      matchScore: number;
+      maskedIdentity: string;
+      error?: string;
+    };
+    try {
+      adapterResult = await this.adapter.verifyIdentity({
+        nationalId: params.rawNationalId,
+        demographicClaims: params.demographicClaims,
+      });
+    } catch (error) {
+      request.status = 'FAILED';
+      await idbEngine.put('identityVerificationRequests', request);
+      throw error;
+    }
 
-    request.status = adapterResult.state === 'VERIFIED' ? 'COMPLETED' : 'FAILED';
+    if (adapterResult.state === 'UNAVAILABLE') {
+      request.status = 'UNAVAILABLE';
+    } else if (adapterResult.state === 'NOT_CONFIGURED') {
+      request.status = 'NOT_CONFIGURED';
+    } else if (adapterResult.state === 'PENDING') {
+      request.status = 'PENDING';
+    } else {
+      // FAILED / EXPIRED / REQUIRES_REVIEW are completed verification outcomes,
+      // not failures to execute the request.
+      request.status = 'COMPLETED';
+    }
     await idbEngine.put('identityVerificationRequests', request);
 
+    const respondedAt = new Date().toISOString();
     const responseId = `idresp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const response: IdentityVerificationResponse = {
       responseId,
       requestId,
       status: adapterResult.state,
       externalMatchScore: adapterResult.matchScore,
-      timestamp: now,
+      timestamp: respondedAt,
       provenance: {
-        systemResponseCode: adapterResult.error || 'OK',
+        systemResponseCode: adapterResult.error || adapterResult.state,
       },
     };
     await idbEngine.put('identityVerificationResponses', response);
 
-    // Save identity reference with masked ID (privacy-preserving)
-    const referenceId = `idref_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const reference: NationalIdentityReference = {
-      referenceId,
-      patientId: params.patientId,
-      identitySystem: 'FAYDA_ETHIOPIA',
-      maskedIdentityNumber: adapterResult.maskedIdentity,
-      verificationState: adapterResult.state,
-      verifiedAt: adapterResult.state === 'VERIFIED' ? now : undefined,
-      expiresAt: adapterResult.state === 'VERIFIED' ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString() : undefined,
-      source: this.adapter.adapterName,
-      freshness: 'CURRENT',
-      provenance: {
-        verifiedBy: params.actorId,
-        verificationMethod: 'ONLINE_API',
-        timestamp: now,
-      },
-    };
-    await idbEngine.put('nationalIdentityReferences', reference);
+    // A national identity reference is created only after a positive verification.
+    // Unavailable, unconfigured, negative, expired, or review-required responses
+    // must never become a current Fayda identity reference.
+    let reference: NationalIdentityReference | null = null;
+    if (adapterResult.state === 'VERIFIED') {
+      const isSandbox = this.adapter.adapterName === 'sandbox_identity_adapter';
+      const referenceId = `idref_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      reference = {
+        referenceId,
+        patientId: params.patientId,
+        identitySystem: isSandbox ? 'SYNTHETIC_SANDBOX' : 'FAYDA_ETHIOPIA',
+        maskedIdentityNumber: adapterResult.maskedIdentity,
+        verificationState: 'VERIFIED',
+        verifiedAt: respondedAt,
+        source: this.adapter.adapterName,
+        freshness: 'CURRENT',
+        provenance: {
+          verifiedBy: params.actorId,
+          verificationMethod: isSandbox ? 'SANDBOX' : 'ONLINE_API',
+          timestamp: respondedAt,
+        },
+      };
+      await idbEngine.put('nationalIdentityReferences', reference);
+    }
 
     return { request, response, reference };
   }

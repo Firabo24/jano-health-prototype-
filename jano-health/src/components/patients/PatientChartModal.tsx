@@ -55,6 +55,7 @@ import { syncEngine } from '../../services/sync/syncEngine';
 import { auditService } from '../../services/audit/auditService';
 import { laboratoryWorkflowService } from '../../services/clinical/laboratoryWorkflowService';
 import { useAuth } from '../../services/security/authContext';
+import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
 import { AIClinicalResponse, janoAI } from '../../services/ai/janoAIService';
 import { PatientDemographicsTab } from './PatientDemographicsTab';
 import { PatientTimelineTab } from './PatientTimelineTab';

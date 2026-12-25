@@ -595,6 +595,16 @@ async function runTestSuite() {
 
   const defaultId = new DefaultNationalIdentityAdapter();
   assert(defaultId.status === 'NOT_CONFIGURED', 'CRITICAL: Default National Identity adapter is strictly NOT_CONFIGURED');
+  nationalIdentityService.setAdapter(defaultId);
+  const unconfiguredVerification = await nationalIdentityService.requestVerification({
+    patientId: 'pat-test-unconfigured',
+    rawNationalId: 'SYNTHETIC-UNCONFIGURED-0001',
+    demographicClaims: {},
+    actorId: 'usr-interop-abinet',
+  });
+  assert(unconfiguredVerification.request.status === 'NOT_CONFIGURED', 'Unconfigured adapter remains NOT_CONFIGURED at request level');
+  assert(unconfiguredVerification.response.status === 'NOT_CONFIGURED', 'Unconfigured adapter remains NOT_CONFIGURED at response level');
+  assert(unconfiguredVerification.reference === null, 'Unconfigured Fayda adapter does not create an identity reference');
 
   const sandboxId = new SandboxNationalIdentityAdapter();
   nationalIdentityService.setAdapter(sandboxId);
@@ -607,7 +617,11 @@ async function runTestSuite() {
     actorId: 'usr-interop-abinet',
   });
 
-  assert(validVerification.response.status === 'VERIFIED', 'Valid identity verification returns VERIFIED');
+  assert(validVerification.response.status === 'VERIFIED', 'Valid sandbox identity verification returns VERIFIED');
+  assert(validVerification.reference !== null, 'A reference is created only for a verified identity');
+  if (!validVerification.reference) throw new Error('Verified sandbox identity should have a reference.');
+  assert(validVerification.reference.identitySystem === 'SYNTHETIC_SANDBOX', 'Sandbox verification is never labelled as a Fayda registry response');
+  assert(validVerification.reference.provenance.verificationMethod === 'SANDBOX', 'Sandbox provenance is not represented as a live online API');
   assert(validVerification.reference.maskedIdentityNumber === '******1234', 'INVARIANT: Raw identity number is masked (******1234)');
   assert(!validVerification.reference.maskedIdentityNumber.includes('ETH-ID'), 'Raw identity string NEVER stored in plain text');
 
@@ -619,8 +633,10 @@ async function runTestSuite() {
     actorId: 'usr-interop-abinet',
   });
 
+  assert(timeoutVerification.request.status === 'UNAVAILABLE', 'Gateway outage remains UNAVAILABLE at request level');
   assert(timeoutVerification.response.status === 'UNAVAILABLE', 'INVARIANT VERIFIED: Gateway timeout returns UNAVAILABLE');
   assert(timeoutVerification.response.status !== 'FAILED', 'CRITICAL: UNAVAILABLE is strictly distinct from FAILED');
+  assert(timeoutVerification.reference === null, 'An unavailable registry never creates a current identity reference');
 
   // ----------------------------------------------------
   // 19. Public Health Disease Surveillance (Signal ≠ Outbreak)
