@@ -4,7 +4,7 @@
  * Provides:
  * 1. Standard credentials login form (email/password)
  * 2. Clearly labeled "Development / Demo Accounts" directory with one-click
- *    authentication for all 10 canonical healthcare roles.
+ *    authentication for all 18 canonical healthcare roles.
  * 3. Role category filtering (Clinical, Nursing, Diagnostic/Pharmacy, Administrative)
  * 4. Search by name, role title, specialization, or facility.
  * 5. Full transparency of capabilities, facility scope, and medical profile.
@@ -12,7 +12,6 @@
 
 import React, { useState, useMemo } from 'react';
 import {
-  Activity,
   Shield,
   Building2,
   Search,
@@ -42,7 +41,7 @@ interface LoginPageProps {
   onSuccess?: () => void;
 }
 
-type RoleCategoryFilter = 'all' | 'clinical' | 'nursing' | 'diagnostic' | 'administrative';
+type RoleCategoryFilter = 'all' | 'clinical' | 'nursing' | 'diagnostic' | 'administrative' | 'intelligence';
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const { setCurrentUser, setCurrentFacility, authMode } = useAuth();
@@ -70,6 +69,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
         if (!['pharmacist', 'laboratory_staff', 'radiology_staff'].includes(user.role)) return false;
       } else if (categoryFilter === 'administrative') {
         if (!['system_administrator', 'facility_administrator', 'receptionist'].includes(user.role)) return false;
+      }
+      else if (categoryFilter === 'intelligence') {
+        if (!['system_interoperability_admin', 'network_administrator', 'terminology_administrator', 'facility_interoperability_admin', 'facility_intelligence_user', 'network_intelligence_user', 'public_health_intelligence_user', 'system_intelligence_admin'].includes(user.role)) return false;
       }
 
       // Search query
@@ -190,16 +192,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
       {/* Brand Header */}
       <div className="w-full max-w-6xl flex flex-col items-center text-center mt-4 mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-12 h-12 rounded-xl bg-teal-600 flex items-center justify-center font-bold text-white shadow-lg shadow-teal-900/30">
-            <Activity className="w-7 h-7 text-white" />
-          </div>
+          <img src="/jano-mark.svg" alt="Jano Health" className="w-12 h-12 rounded-xl shadow-lg shadow-black/40" />
           <div className="text-left">
             <div className="flex items-center gap-2">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono">
                 Jano Health
               </h1>
               <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-teal-900/70 text-teal-300 border border-teal-700/60">
-                Care Infrastructure
+                Sovereign Medical Intelligence
               </span>
             </div>
             <p className="text-xs text-slate-400">Care. Connected. Intelligent. Anywhere.</p>
@@ -351,6 +351,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 }`}
               >
                 Admin & Ops (3)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('intelligence')}
+                className={`px-2.5 py-1 rounded font-medium transition-colors whitespace-nowrap cursor-pointer ${categoryFilter === 'intelligence' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+              >
+                Infrastructure & Intelligence (8)
               </button>
             </div>
           </div>
