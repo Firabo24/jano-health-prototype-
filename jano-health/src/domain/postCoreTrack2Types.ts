@@ -131,6 +131,7 @@ export interface ExternalAssessor {
   contractStartDate: string;
   contractEndDate?: string;
   authoredComponentIds: string[]; // Track components authored by this person; must not evaluate own components!
+  independenceEvidenceRef?: string; // External independence evidence reference; required for eligibility
 }
 
 // ============================================================================
@@ -223,6 +224,7 @@ export interface AssessorFinding {
   clinicalSafetyOfficerSignoff?: {
     officerId: string;
     officerName: string;
+    authorizationEvidenceRef?: string;
     signedAt: string;
     approved: boolean;
   };

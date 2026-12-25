@@ -11,6 +11,7 @@
  * - Open CRITICAL or MAJOR findings block program closure.
  */
 
+import { externalAssessorService } from './externalAssessorService';
 import {
   AssessorFinding,
   FindingSeverity,
@@ -104,11 +105,21 @@ class AssessorFindingsService {
         officerId: string;
         officerName: string;
         approved: boolean;
+        authorizationEvidenceRef?: string;
       };
     }
   ): { success: boolean; error?: string; finding?: AssessorFinding } {
     const finding = this.findings.get(findingId);
     if (!finding) return { success: false, error: 'Finding not found' };
+
+    const assessorEligibility = externalAssessorService.checkEvaluationEligibility(
+      data.assessorId,
+      finding.id,
+      finding.scopeType
+    );
+    if (!assessorEligibility.eligible) {
+      return { success: false, error: assessorEligibility.rejectionReason || 'Assessor is not eligible for this review.' };
+    }
 
     // HARD INVARIANT: Remediator cannot verify their own finding
     if (finding.remediatedBy && finding.remediatedBy === data.assessorId) {
@@ -120,7 +131,7 @@ class AssessorFindingsService {
 
     // HARD INVARIANT: Clinical safety findings require Clinical Safety Officer sign-off
     if (finding.affectsClinicalSafety) {
-      if (!data.csoSignoff || !data.csoSignoff.approved) {
+      if (!data.csoSignoff || !data.csoSignoff.approved || !data.csoSignoff.authorizationEvidenceRef?.trim()) {
         return {
           success: false,
           error: 'INVARIANT VIOLATION: Clinical safety finding CANNOT be closed without formal sign-off from a Clinical Safety Officer.',
@@ -129,6 +140,7 @@ class AssessorFindingsService {
       finding.clinicalSafetyOfficerSignoff = {
         officerId: data.csoSignoff.officerId,
         officerName: data.csoSignoff.officerName,
+        authorizationEvidenceRef: data.csoSignoff.authorizationEvidenceRef,
         signedAt: new Date().toISOString(),
         approved: true,
       };

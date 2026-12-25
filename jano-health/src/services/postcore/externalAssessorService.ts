@@ -48,6 +48,7 @@ class ExternalAssessorService {
     declaredConflict: boolean;
     conflictDetails?: string;
     authoredComponentIds?: string[];
+    independenceEvidenceRef?: string;
   }): ExternalAssessor {
     const id = `assessor-${Date.now()}`;
     const assessor: ExternalAssessor = {
@@ -57,7 +58,9 @@ class ExternalAssessorService {
       accreditationBody: data.accreditationBody,
       credentials: data.credentials,
       specialties: data.specialties,
-      independenceStatus: data.independenceStatus,
+      independenceStatus: data.independenceStatus === 'INDEPENDENT_THIRD_PARTY' && data.independenceEvidenceRef?.trim()
+        ? 'INDEPENDENT_THIRD_PARTY'
+        : 'AFFILIATED_DISCLOSED',
       conflictOfInterest: {
         declared: data.declaredConflict,
         details: data.conflictDetails,
@@ -66,6 +69,7 @@ class ExternalAssessorService {
       engagementState: 'PLANNED',
       contractStartDate: new Date().toISOString().split('T')[0],
       authoredComponentIds: data.authoredComponentIds || [],
+      independenceEvidenceRef: data.independenceEvidenceRef?.trim() || undefined,
     };
 
     this.assessors.set(id, assessor);
@@ -98,6 +102,11 @@ class ExternalAssessorService {
       };
     }
 
+    // Independence evidence must be explicitly referenced; self-declared status alone is insufficient.
+    if (assessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !assessor.independenceEvidenceRef) {
+      return { eligible: false, rejectionReason: 'Independence has not been supported by a recorded external evidence reference.' };
+    }
+
     // Independence verification
     if (assessor.independenceStatus === 'NON_INDEPENDENT_PROHIBITED') {
       return {
@@ -125,6 +134,7 @@ class ExternalAssessorService {
   public updateEngagementState(assessorId: string, newState: EngagementState): boolean {
     const assessor = this.assessors.get(assessorId);
     if (!assessor) return false;
+    if ((newState === 'ACTIVE' || newState === 'CONTRACTED') && (assessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !assessor.independenceEvidenceRef)) return false;
     assessor.engagementState = newState;
     return true;
   }
