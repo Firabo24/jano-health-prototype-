@@ -26,71 +26,57 @@ export class RegulatoryRegisterService {
   }
 
   private seedBaseline() {
-    const r1: ExternalRequirement = {
-      requirementId: 'req-moh-tz-dhis2-v2',
-      sourceAuthority: 'Ministry of Health — Community Health Information Office',
-      jurisdiction: 'United Republic of Tanzania',
-      publicationVersion: 'Guideline Rev 2025.1',
-      effectiveDate: '2025-01-01',
-      requirementSection: 'Section 4.2 — Offline Clinic Aggregate Transmission',
-      requirementText: 'Primary healthcare centers operating offline must cache monthly aggregate disease tallies and sync within 30 days of connectivity resumption.',
-      applicability: 'APPLICABLE',
-      applicabilityRationale: 'Jano Health operates directly in district and rural health centers in Tanzania.',
-      evidenceStatus: 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE',
-      internalEvidenceLinks: [
-        'TEST_REPORT_DHIS2_MONTHLY_CACHE_v25',
-        'EXPORT_AGGREGATE_SCHEMA_COMPLIANCE_VERIFIED',
-      ],
-      knownGaps: [],
-      reviewedBy: 'Regulatory Affairs Specialist',
-      lastReviewedAt: '2026-09-01T10:00:00Z',
-      disclaimer: 'Internal engineering evidence only. Official MOH programmatic acceptance requires bilateral district authority sign-off.',
-    };
-    this.requirements.set(r1.requirementId, r1);
-
-    const r2: ExternalRequirement = {
-      requirementId: 'req-who-digital-health-interop',
-      sourceAuthority: 'World Health Organization (WHO)',
-      jurisdiction: 'Global Technical Recommendations',
-      publicationVersion: 'SMART Guidelines Architecture 2024',
-      effectiveDate: '2024-06-01',
-      requirementSection: 'Recommendation 7.1 — Terminology Mapping and Interoperability',
-      requirementText: 'Clinical concepts must align with international standard code systems (ICD-11, LOINC, RxNorm) with localized alias extensions.',
-      applicability: 'APPLICABLE',
-      applicabilityRationale: 'Core EHR diagnostic and medication knowledge models utilize standard coding.',
-      evidenceStatus: 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE',
-      internalEvidenceLinks: [
-        'TERMINOLOGY_SERVICE_ICD11_VALIDATION_SUITE',
-        'LOINC_PANEL_LOCALIZATION_TEST_PASS',
-      ],
-      knownGaps: ['Rare tropical parasite sub-strains require ongoing terminology curator additions.'],
-      reviewedBy: 'Regulatory Affairs Specialist',
-      lastReviewedAt: '2026-08-20T11:00:00Z',
-      disclaimer: 'Technical architectural alignment with published guidelines does not constitute WHO endorsement.',
-    };
-    this.requirements.set(r2.requirementId, r2);
-
-    const r3: ExternalRequirement = {
-      requirementId: 'req-iso-14971-clinical-risk',
-      sourceAuthority: 'International Organization for Standardization (ISO)',
-      jurisdiction: 'International Medical Device Risk Management Standard',
-      publicationVersion: 'ISO 14971:2019 Informative Reference',
-      effectiveDate: '2019-12-01',
-      requirementSection: 'Clause 7.1 — Risk Mitigation Verification',
-      requirementText: 'Clinical safety hazards must demonstrate objective verification of risk control measures before routine clinical deployment.',
-      applicability: 'APPLICABLE',
-      applicabilityRationale: 'Jano Health Clinical Safety Framework models hazard logs and mitigations based on ISO 14971 principles.',
-      evidenceStatus: 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE',
-      internalEvidenceLinks: [
-        'CLINICAL_SAFETY_CASE_REPORT_V22',
-        'HAZARD_LOG_MITIGATION_VERIFICATION_PASS',
-      ],
-      knownGaps: [],
-      reviewedBy: 'Clinical Safety Officer & Quality Lead',
-      lastReviewedAt: '2026-09-12T14:00:00Z',
-      disclaimer: 'Adherence to informative engineering risk practices does NOT constitute third-party ISO 14971 certification or Notified Body audit.',
-    };
-    this.requirements.set(r3.requirementId, r3);
+    const requirements: ExternalRequirement[] = [
+      {
+        requirementId: 'req-et-health-data-governance-source-pending',
+        sourceAuthority: 'Authoritative Ethiopian source not yet identified',
+        jurisdiction: 'Federal Democratic Republic of Ethiopia',
+        publicationVersion: 'Not verified',
+        requirementSection: 'Not mapped to an authoritative Ethiopian provision',
+        requirementText: 'No statutory obligation is asserted in this placeholder. Identify and map applicable Ethiopian requirements for health-data privacy, medical-record retention, digital health, national identity, and interoperability with qualified local legal review before any pilot or production deployment.',
+        applicability: 'UNDER_EVALUATION',
+        applicabilityRationale: 'Ethiopia is the intended initial jurisdiction; no qualified legal review or authoritative citation has been recorded.',
+        evidenceStatus: 'UNASSESSED',
+        internalEvidenceLinks: [],
+        knownGaps: ['No authoritative Ethiopian legal citation linked.', 'No qualified Ethiopian legal review completed.', 'No retention period or data-protection interpretation approved.'],
+        reviewedBy: 'Not reviewed — no qualified reviewer assigned',
+        lastReviewedAt: 'Not reviewed',
+        disclaimer: 'Research placeholder only. Not legal advice and not a statement of Ethiopian legal compliance.',
+      },
+      {
+        requirementId: 'req-who-digital-health-interop',
+        sourceAuthority: 'World Health Organization (WHO)',
+        jurisdiction: 'Global technical reference',
+        publicationVersion: 'Reference version not independently checked',
+        requirementSection: 'Terminology and interoperability — clause mapping pending',
+        requirementText: 'Consider relevant WHO digital-health guidance and international terminology standards when designing interoperability. No conformity, endorsement, or implementation completeness is asserted.',
+        applicability: 'UNDER_EVALUATION',
+        applicabilityRationale: 'Potentially relevant to product architecture; no independent standards mapping or conformance assessment has been completed.',
+        evidenceStatus: 'UNASSESSED',
+        internalEvidenceLinks: [],
+        knownGaps: ['No independent standards mapping.', 'No external conformance testing.', 'No WHO endorsement or approval.'],
+        reviewedBy: 'Not reviewed — no qualified reviewer assigned',
+        lastReviewedAt: 'Not reviewed',
+        disclaimer: 'Technical reference only. Does not constitute WHO endorsement or certification.',
+      },
+      {
+        requirementId: 'req-iso-14971-clinical-risk',
+        sourceAuthority: 'International Organization for Standardization (ISO)',
+        jurisdiction: 'International standard reference',
+        publicationVersion: 'ISO 14971:2019 — reference only; current edition to be confirmed',
+        requirementSection: 'Risk-management clause mapping pending independent review',
+        requirementText: 'Use ISO 14971 as a reference when establishing a future medical-device risk-management process. No compliance, certification, or clinical safety validation is asserted.',
+        applicability: 'UNDER_EVALUATION',
+        applicabilityRationale: 'Potentially relevant to a clinical software risk-management framework; no independent review or formal clinical safety sign-off has occurred.',
+        evidenceStatus: 'UNASSESSED',
+        internalEvidenceLinks: [],
+        knownGaps: ['No independent clinical risk-management audit.', 'No appointed Clinical Safety Officer sign-off.', 'No clinical validation or site acceptance evidence.'],
+        reviewedBy: 'Not reviewed — no qualified reviewer assigned',
+        lastReviewedAt: 'Not reviewed',
+        disclaimer: 'Reference only. Does not constitute ISO certification or third-party conformity assessment.',
+      },
+    ];
+    requirements.forEach((requirement) => this.requirements.set(requirement.requirementId, requirement));
   }
 
   public getAllRequirements(): ExternalRequirement[] {
@@ -111,9 +97,9 @@ export class RegulatoryRegisterService {
     };
 
     // HARD INVARIANT: Cannot claim THIRD_PARTY_AUDITED without verified external links
-    if (requirement.evidenceStatus === 'THIRD_PARTY_AUDITED' && requirement.internalEvidenceLinks.length === 0) {
+    if (requirement.evidenceStatus === 'THIRD_PARTY_AUDITED') {
       requirement.evidenceStatus = 'GAP_IDENTIFIED';
-      requirement.knownGaps.push('Attempted third-party claim lacked verifiable external audit certificate reference.');
+      requirement.knownGaps.push('Third-party audit status cannot be verified by this prototype; attach an independently verifiable certificate before making this claim.');
     }
 
     this.requirements.set(requirement.requirementId, requirement);
@@ -141,9 +127,9 @@ export class RegulatoryRegisterService {
     req.lastReviewedAt = new Date().toISOString();
 
     // HARD INVARIANT: Cannot claim third-party audit without verifiable links
-    if (req.evidenceStatus === 'THIRD_PARTY_AUDITED' && req.internalEvidenceLinks.length === 0) {
+    if (req.evidenceStatus === 'THIRD_PARTY_AUDITED') {
       req.evidenceStatus = 'GAP_IDENTIFIED';
-      req.knownGaps.push('Lacks verifiable external auditor report attachment.');
+      req.knownGaps.push('Third-party audit status cannot be verified by this prototype; attach an independently verifiable certificate before making this claim.');
     }
 
     this.requirements.set(requirementId, req);
