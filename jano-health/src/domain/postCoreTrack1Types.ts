@@ -64,7 +64,7 @@ export interface RealSiteDeployment {
   state: RealSiteDeploymentState;
   hasEmpiricalActivityEvidence: boolean; // Cannot be REAL without verified activity
   activityEvidenceArtifacts: string[];
-  plannedDate: string;
+  plannedDate?: string;
   activatedDate?: string;
   handedOverDate?: string;
   closedDate?: string;
@@ -246,8 +246,8 @@ export type ComplianceEvidenceStatus =
 
 export interface ExternalRequirement {
   requirementId: string;
-  sourceAuthority: string; // e.g., "MOH-TZ", "WHO-DigitalHealth", "ISO-13485-Informed"
-  jurisdiction: string; // e.g., "East Africa Community / Tanzania", "Global Standard"
+  sourceAuthority: string; // e.g., "Ethiopian Ministry of Health (reference pending)", "WHO", "ISO"
+  jurisdiction: string; // e.g., "Ethiopia", "Global Standard"
   publicationVersion: string;
   effectiveDate?: string;
   requirementSection: string;
@@ -347,9 +347,9 @@ export interface InteroperabilityConformanceTest {
   profileUri: string;
   endpointUrl: string;
   executionMode: 'OFFLINE_SYNTACTIC_VALIDATION' | 'SANDBOX_EXCHANGE' | 'PRODUCTION_MUTUAL_TLS';
-  testResult: 'PASSED' | 'FAILED' | 'PARTIAL';
+  testResult: 'PASSED' | 'FAILED' | 'PARTIAL' | 'NOT_RUN';
   conformanceFindings: string[];
-  testedAt: string;
+  testedAt?: string;
   isOfficialBilateralAgreement: boolean; // Cannot claim official government integration without agreement
 }
 
@@ -366,6 +366,8 @@ export interface WorkforceTrainingRecord {
   isCompetencyVerified: boolean;
   supervisedHoursCompleted: number;
   supervisedBy: string;
+  competencyEvidenceRef?: string;
+  verifiedBy?: string;
   unsupervisedClinicalAccessApproved: boolean; // Gated on training
 }
 
@@ -405,6 +407,9 @@ export interface CapaRecord {
   state: CapaState;
   effectivenessVerificationCriteria: string;
   effectivenessEmpiricalEvidence?: string;
+  effectivenessEvidenceRef?: string;
+  effectivenessVerifiedBy?: string;
+  effectivenessVerifiedAt?: string;
   isEffectivenessVerified: boolean; // Cannot close without verified evidence
   qualityManagerSignOff?: string;
   closedAt?: string;

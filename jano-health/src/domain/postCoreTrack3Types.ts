@@ -18,11 +18,9 @@
  */
 
 export const TRACK3_STATUTORY_DISCLAIMER =
-  'Jano Health First-Site Deployment Readiness & Go-Live Evidence Dossier: ' +
-  'Prepared for authorized clinical leadership and operational governance. ' +
-  'No clinical live operation may commence without verified site infrastructure, ' +
-  'named clinical safety officer authorization, verified backup restoration, ' +
-  'and formal Site Acceptance Testing conducted on-site.';
+  'Jano Health internal first-site planning template. No pilot facility has been selected or authorized and no site-readiness assessment has been completed. ' +
+  'This dossier is not a go-live approval. Clinical operation requires documented facility authorization, appointed clinical safety leadership, ' +
+  'verified infrastructure and backup restoration, and formal on-site Site Acceptance Testing.';
 
 // ============================================================================
 // 1. REPOSITORY REALITY AUDIT & CAPABILITY MATRIX
@@ -182,7 +180,7 @@ export interface IntegrationReadiness {
 export interface FacilityReadinessAssessment {
   id: string;
   siteId: string;
-  assessedAt: string;
+  assessedAt?: string;
   overallStatus: DomainReadinessStatus;
   infrastructure: InfrastructureReadiness;
   clinical: ClinicalReadiness;
@@ -233,7 +231,7 @@ export type SatCategory =
   | 'REPORTING'
   | 'AI_GOVERNANCE';
 
-export type SatTestResult = 'PASS' | 'FAIL' | 'BLOCKED' | 'NOT_APPLICABLE';
+export type SatTestResult = 'PASS' | 'FAIL' | 'BLOCKED' | 'NOT_APPLICABLE' | 'NOT_RUN';
 
 export interface SatTestCaseExecution {
   testId: string;
@@ -244,15 +242,15 @@ export interface SatTestCaseExecution {
   environment: 'LOCAL_SYNTHETIC' | 'STAGING_LAB' | 'FACILITY_ON_SITE';
   softwareVersion: string;
   configurationVersion: string;
-  testOperator: string;
-  executedAt: string;
+  testOperator?: string;
+  executedAt?: string;
   result: SatTestResult;
-  evidenceRef: string;
-  sha256EvidenceHash: string;
+  evidenceRef?: string;
+  sha256EvidenceHash?: string;
   defectOrDeviation?: string;
   correctiveAction?: string;
   retestResult?: SatTestResult;
-  reviewerApproval: {
+  reviewerApproval?: {
     reviewerName: string;
     approved: boolean;
     timestamp: string;
@@ -362,9 +360,9 @@ export interface GoNoGoDecisionDossier {
     role: string;
     licenseOrCredential?: string;
   };
-  signoffTimestamp: string;
+  signoffTimestamp?: string;
   conditionsAndExpiration?: string;
-  humanAuthorizationVerified: boolean; // MUST be true
+  humanAuthorizationVerified: boolean; // Must be true before a GO decision or site activation
 }
 
 // ============================================================================

@@ -16,9 +16,8 @@
  */
 
 export const TRACK2_STATUTORY_DISCLAIMER =
-  'Jano Health Technical and Clinical Evidence Register: Prepared for independent conformity assessment. ' +
-  'No external clearance, CE mark, FDA clearance, ISO certification, or governmental authorization is claimed ' +
-  'or implied without an officially executed and accredited third-party certificate.';
+  'Jano Health internal prototype evidence-register template. No independent conformity assessment has been commissioned or completed. ' +
+  'No external clearance, CE mark, FDA clearance, ISO certification, WHO endorsement, or governmental authorization is claimed or implied.';
 
 // ============================================================================
 // 1. ASSURANCE PROGRAM & LIFECYCLE
@@ -247,10 +246,10 @@ export interface ConformanceTestCase {
   testCode: string;
   description: string;
   standardProfile: string;
-  result: 'PASS' | 'FAIL' | 'INCONCLUSIVE';
-  executedAt: string;
-  wireTraceHash: string;
-  latencyMs: number;
+  result: 'PASS' | 'FAIL' | 'INCONCLUSIVE' | 'NOT_RUN';
+  executedAt?: string;
+  wireTraceHash?: string;
+  latencyMs?: number;
   payloadErrors: string[];
 }
 
@@ -276,11 +275,11 @@ export interface AIAssuranceRecord {
   advisoryOnly: boolean; // MUST be true
   autonomousMutationAllowed: boolean; // MUST be false
   clinicianReviewRequired: boolean; // MUST be true
-  offlineDeterministicFallback: boolean; // MUST be true
+  offlineDeterministicFallback: boolean; // Required before any clinical model can be enabled
   demographicEvaluations: {
     dataset: string;
     population: string;
-    parityScore: number;
+    parityScore?: number;
     edgeCaseVulnerabilityChecked: boolean;
   }[];
   explainabilityMethod: 'PROTOCOL_CITATION' | 'RULE_PATH' | 'CONFIDENCE_BOUND';
@@ -313,7 +312,7 @@ export interface CybersecurityAssuranceRecord {
   penetrationTestStatus: 'CONDUCTED_BY_INDEPENDENT_TESTER' | 'INTERNAL_SCAN_ONLY' | 'NOT_CONDUCTED';
   vulnerabilities: DisclosedVulnerability[];
   rawDigestDistinguishedFromDigitalSignature: boolean; // MUST be true
-  verifiedAt: string;
+  verifiedAt?: string;
 }
 
 // ============================================================================
@@ -325,10 +324,10 @@ export interface PrivacyImpactAssessmentRecord {
   facilityScope: string;
   dataResidencyCountry: string;
   crossBorderTransferAllowed: boolean; // Generally false in sovereign health
-  statutoryRetentionYears: number; // 20 years for clinical records
+  statutoryRetentionYears: number | null; // null until an authoritative jurisdictional source is verified
   rightToErasureBalancedWithMedicalLegalRetention: boolean;
   pseudonymizationForSecondaryAnalyticsVerified: boolean;
-  assessmentResult: 'SATISFACTORY' | 'REMEDIATION_REQUIRED';
+  assessmentResult: 'SATISFACTORY' | 'REMEDIATION_REQUIRED' | 'NOT_ASSESSED';
   reviewedByDataOfficer: boolean;
 }
 

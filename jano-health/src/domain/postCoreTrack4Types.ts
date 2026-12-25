@@ -20,12 +20,9 @@
 import { SatCategory } from './postCoreTrack3Types';
 
 export const TRACK4_STATUTORY_DISCLAIMER =
-  'Jano Health First-Site Mobilization & Blocker Closure Dossier: ' +
-  'Prepared for Regional Health Bureau, Facility Governance, and Clinical Safety Leadership. ' +
-  'Deployment is restricted to authorized offline district health centers. ' +
-  'No clinical live cutover may occur without all 5 operational blockers verified closed, ' +
-  'physical on-site SAT completed across all 17 categories, and dual sign-off from ' +
-  'the designated Clinical Safety Officer and Facility Authorizing Official.';
+  'Jano Health internal first-site mobilization planning template. It has not been submitted to a Regional Health Bureau or facility authority. ' +
+  'No facility is authorized or activated. Clinical live cutover remains blocked until all operational blockers are independently evidenced and closed, ' +
+  'on-site SAT is completed, and the appointed Clinical Safety Officer and facility authorizing official provide documented sign-off.';
 
 // ============================================================================
 // 1. EVIDENCE & VERIFICATION CLASSIFICATIONS
