@@ -4,10 +4,10 @@
  * Provides an enterprise authentication boundary separating UI components
  * from underlying identity providers (Local Offline Development vs. Firebase Auth).
  * 
- * Guarantees:
- * 1. Zero UI refactoring when toggling between local clinical development and Firebase Auth.
- * 2. Uninterrupted offline authentication caching when rural network connection drops.
- * 3. Secure token derivation for Cloud / Server synchronization boundaries.
+ * Responsibilities:
+ * 1. Keep UI components independent from the identity-provider implementation.
+ * 2. Provide explicitly selected synthetic identities for local development only.
+ * 3. Fail closed in production until a real provider session and token are available.
  */
 
 import { User, RoleType } from '../../domain/types';
@@ -39,8 +39,8 @@ export interface IAuthAdapter {
 }
 
 /**
- * Local offline development and rural demo adapter.
- * Uses persistent local storage and pre-configured clinical identities.
+ * Synthetic demo-only adapter. Local storage retains a canonical demo identity ID,
+ * never a real patient identity or a production credential.
  */
 export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
   public readonly providerName = 'local_development' as const;
@@ -77,7 +77,7 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
   }
 
   public isConfigured(): boolean {
-    return true; // Always operational in offline/low-resource settings
+    return true; // Available only when explicit development mode selects this adapter.
   }
 
   public async signIn(credentials: AuthCredentials): Promise<AuthSession> {
@@ -189,8 +189,9 @@ let activeAdapter: IAuthAdapter | null = null;
 export function getAuthAdapter(): IAuthAdapter {
   if (!activeAdapter) {
     const viteDev = typeof import.meta !== 'undefined' && import.meta.env?.DEV === true;
+    const viteProd = typeof import.meta !== 'undefined' && import.meta.env?.PROD === true;
     const nodeMode = typeof process !== 'undefined' ? process.env?.NODE_ENV : undefined;
-    const defaultMode = viteDev || (nodeMode !== 'production' && nodeMode !== undefined) ? 'development' : 'production';
+    const defaultMode = viteDev || (!viteProd && nodeMode !== 'production') ? 'development' : 'production';
     const authMode = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AUTH_MODE)
       || (typeof process !== 'undefined' && process.env?.VITE_AUTH_MODE)
       || defaultMode;

@@ -6,7 +6,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { DEMO_FACILITIES, DEMO_USERS } from '../../data/syntheticDemoData';
-import { CANONICAL_DEMO_USERS, DEMO_FACILITY_REGISTRY, DemoUser, findDemoUser, getAllDemoUsers } from '../../config/demoUsers';
+import { CANONICAL_DEMO_USERS, DEMO_FACILITY_REGISTRY, DemoUser, findDemoUser } from '../../config/demoUsers';
 import { hasCapability, hasPermission, Capability, AuthorizationError } from '../../domain/permissions';
 import { Facility, Permission, RoleType, User } from '../../domain/types';
 import { auditService } from '../audit/auditService';
