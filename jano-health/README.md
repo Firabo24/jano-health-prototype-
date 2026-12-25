@@ -1,29 +1,49 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Jano Health
 
-# Run and deploy your AI Studio app
+**Care. Connected. Intelligent. Anywhere.**
 
-This contains everything you need to run your app locally.
+Jano Health is an offline-first healthcare infrastructure prototype. This repository contains a React and TypeScript clinical workstation, local persistence and synchronization modules, patient identity workflows, interoperability components, and governed AI capabilities.
 
-View your app in AI Studio: https://ai.studio/apps/961f1abf-6a9e-4bbd-8a03-4a2fb623ed0f
+## Run locally
 
-## Run Locally
+Prerequisites: Node.js (LTS recommended) and npm.
 
-**Prerequisites:**  Node.js
+```bash
+cd jano-health
+npm install
+cp .env.example .env
+npm run dev
+```
 
+On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+The development server is started by `tsx server.ts`. Configure only the environment variables required by the features you intend to exercise. Keep API keys and credentials out of Git.
 
+## Useful project commands
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+The test command runs the project's existing offline, security, clinical-core, interoperability, identity, and recovery suites. A passing unit or integration test suite is not clinical validation, regulatory approval, or authorization for live patient care.
 
 ## Ethiopia demo configuration
 
-The development demo fixtures are localized to Ethiopian example facilities, regions, +251 phone formats, and Amharic/Afaan Oromoo language labels. All records remain synthetic and must not be treated as real patient data.
+The development fixtures use explicitly synthetic Ethiopian example facilities and locations, +251 phone formats, and Amharic / Afaan Oromoo language labels. Facility names include **Demonstration** to avoid implying real institutional deployment. Demo patient names and records are fictional.
 
-Jano-local patient references are not Fayda identifiers. The default national identity adapter remains `NOT_CONFIGURED`; no live Fayda or Ministry of Health connection is claimed. Configure an authorized integration before relying on national identity verification in any real workflow.
+Jano-local patient identifiers are not Fayda identifiers. Fayda is the designated national identity anchor for an Ethiopian production workflow, but the default adapter in this repository remains `NOT_CONFIGURED`. The registration screen therefore disables national-ID entry and labels the integration status; it does not collect or claim to verify Fayda numbers. Do not enable real Fayda collection until an authorized integration, secure handling, privacy review, and appropriate approval are in place.
 
-Brand direction: matte black and warm gold. Tagline: **Care. Connected. Intelligent. Anywhere.**
+No live Fayda, Ministry of Health, hospital, or national exchange connection is claimed by these demo fixtures. A configured adapter is not the same as approved production access.
+
+## Product boundaries
+
+- Development accounts, patient records, and facility entries are synthetic demo data.
+- Local demo references are not official national identifiers or real clinical records.
+- AI and clinical workflow features remain subject to independent safety validation, clinical governance, and deployment authorization.
+- A software test result alone is not evidence of clinical effectiveness or safe use in patient care.
+
+## Brand
+
+Matte black and warm gold. **Care. Connected. Intelligent. Anywhere.**
