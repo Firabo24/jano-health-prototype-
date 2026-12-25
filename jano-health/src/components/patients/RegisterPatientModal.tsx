@@ -36,6 +36,7 @@ import { evaluateDuplicates, DuplicateCandidate } from '../../services/clinical/
 import { patientService } from '../../services/clinical/patientService';
 import { localDb } from '../../services/storage/localDatabase';
 import { useAuth } from '../../services/security/authContext';
+import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
 
 interface RegisterPatientModalProps {
   isOpen: boolean;
@@ -74,10 +75,10 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
     address: '',
     villageTown: '',
     city: '',
-    district: currentFacility?.district || 'Central District',
-    region: currentFacility?.region || 'Western Province',
-    country: 'Tanzania',
-    preferredLanguage: 'Swahili',
+    district: currentFacility?.district || 'Horo Guduru Wollega Zone',
+    region: currentFacility?.region || 'Oromia Region',
+    country: 'Ethiopia',
+    preferredLanguage: 'Afaan Oromoo',
     occupation: '',
     emergencyContactName: '',
     emergencyContactRelationship: 'Spouse',
@@ -238,7 +239,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
           city: formData.city.trim() || undefined,
           district: formData.district.trim(),
           region: formData.region.trim() || currentFacility.region,
-          country: formData.country.trim() || 'Tanzania',
+          country: formData.country.trim() || 'Ethiopia',
           registrationFacilityId: currentFacility.id,
           primaryFacilityId: currentFacility.id,
           preferredLanguage: formData.preferredLanguage,
@@ -466,18 +467,21 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">National Identifier (NIDA / Gov ID)</label>
+                  <label className="block text-slate-300 font-medium mb-1">Fayda National ID</label>
                   <input
                     type="text"
-                    placeholder="e.g. NIDA-19920518-7711"
+                    placeholder="Fayda integration is not configured"
                     value={formData.nationalId}
+                    disabled
+                    aria-describedby="fayda-status"
                     onChange={(e) => setFormData({ ...formData, nationalId: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500 font-mono"
+                    className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-500 opacity-70 cursor-not-allowed font-mono"
                   />
+                  <p id="fayda-status" className="mt-1.5 text-[11px] text-amber-300">Fayda adapter: {nationalIdentityService.getAdapterStatus()}. Do not enter or store national ID numbers in this demo.</p>
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Paper Registry / Booklet #</label>
+                  <label className="block text-slate-300 font-medium mb-1">Facility Registry / Paper Reference #</label>
                   <input
                     type="text"
                     placeholder="e.g. REG-2026-881"
@@ -498,7 +502,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   <label className="block text-slate-300 font-medium mb-1">Primary Phone Number</label>
                   <input
                     type="tel"
-                    placeholder="e.g. +255 754 112 390"
+                    placeholder="e.g. +251 911 234 567"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500 font-mono"
@@ -509,7 +513,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   <label className="block text-slate-300 font-medium mb-1">Alternate / Household Phone</label>
                   <input
                     type="tel"
-                    placeholder="e.g. +255 762 001 928"
+                    placeholder="e.g. +251 912 345 678"
                     value={formData.alternatePhone}
                     onChange={(e) => setFormData({ ...formData, alternatePhone: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500 font-mono"
@@ -519,11 +523,11 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Village / Ward / Neighborhood *</label>
+                  <label className="block text-slate-300 font-medium mb-1">Village / Kebele / Neighborhood *</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Kasulu Village"
+                    placeholder="e.g. Shambu, Guder, Ambo or Nekemte"
                     value={formData.villageTown}
                     onChange={(e) => setFormData({ ...formData, villageTown: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
@@ -531,7 +535,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">District / Sub-County</label>
+                  <label className="block text-slate-300 font-medium mb-1">Woreda / Zone</label>
                   <input
                     type="text"
                     value={formData.district}
@@ -541,7 +545,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Region / Province</label>
+                  <label className="block text-slate-300 font-medium mb-1">Region</label>
                   <input
                     type="text"
                     value={formData.region}
@@ -555,7 +559,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                 <label className="block text-slate-300 font-medium mb-1">Physical Address / Landmarks</label>
                 <input
                   type="text"
-                  placeholder="e.g. Near Kasulu Central Market, blue gate"
+                  placeholder="e.g. Near Shambu market, local landmark"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
@@ -567,7 +571,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   <label className="block text-slate-300 font-medium mb-1">Preferred Spoken Language</label>
                   <input
                     type="text"
-                    placeholder="e.g. Swahili, Amharic, Oromo, English"
+                    placeholder="e.g. Afaan Oromoo, Amharic, English"
                     value={formData.preferredLanguage}
                     onChange={(e) => setFormData({ ...formData, preferredLanguage: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
@@ -598,7 +602,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                     <label className="block text-slate-400 mb-1">Contact Full Name</label>
                     <input
                       type="text"
-                      placeholder="e.g. Zainab Mkwawa"
+                      placeholder="e.g. Hana Worku"
                       value={formData.emergencyContactName}
                       onChange={(e) => setFormData({ ...formData, emergencyContactName: e.target.value })}
                       className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-teal-500"
@@ -620,7 +624,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                     <label className="block text-slate-400 mb-1">Contact Phone</label>
                     <input
                       type="tel"
-                      placeholder="e.g. +255 754 990 123"
+                      placeholder="e.g. +251 913 456 789"
                       value={formData.emergencyContactPhone}
                       onChange={(e) => setFormData({ ...formData, emergencyContactPhone: e.target.value })}
                       className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-teal-500 font-mono"
