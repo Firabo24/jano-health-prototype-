@@ -4,10 +4,9 @@
  *
  * Operational Command Center for:
  * 1. Reconciled Readiness Dossier & Statutory Retention Source Governance
- * 2. 5-Blocker Closure Lifecycle (Facility Authorization, CSO Appointment,
- *    Physical Infrastructure, Workforce Competency, On-Site SAT)
- * 3. Dual Human-Authorized Go/No-Go Mobilization Gate
- * 4. Sealed Mobilization Dossier Export & SHA-256 Provenance
+ * 2. Five evidence-submission workstreams (not independently verified)
+ * 3. No-go planning gate until authorized facility and evidence verification exist
+ * 4. Unsealed planning dossier; no cryptographic seal is claimed
  */
 
 import React, { useState } from 'react';
@@ -67,47 +66,43 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   // Form states for linking retention source
-  const [statutoryCitation, setStatutoryCitation] = useState(
-    'FDRE MoH Health Data Governance Directive No. 001/2020 Art. 14(2)'
-  );
-  const [statutoryNotes, setStatutoryNotes] = useState(
-    'Mandates 20-year retention for primary hospital inpatient and clinical encounter records.'
-  );
+  const [statutoryCitation, setStatutoryCitation] = useState('');
+  const [statutoryNotes, setStatutoryNotes] = useState('');
 
   // Form states for Blocker 1: Facility Authorization
-  const [facName, setFacName] = useState('Bishan Dimo Primary Hospital');
-  const [facRegion, setFacRegion] = useState('Oromia Regional State');
-  const [facZone, setFacZone] = useState('East Shewa Zone');
-  const [facWoreda, setFacWoreda] = useState('Adama Rural Woreda');
-  const [facMoARef, setFacMoARef] = useState('ORHB/DP/MOA-2026-10-884');
-  const [facPermitRef, setFacPermitRef] = useState('E-SHEWA/HO/PERMIT-0492');
-  const [facOfficialName, setFacOfficialName] = useState('Ato Gemechu Bekele');
-  const [facOfficialTitle, setFacOfficialTitle] = useState('Head of Woreda Health Office');
+  const [facName, setFacName] = useState('');
+  const [facRegion, setFacRegion] = useState('');
+  const [facZone, setFacZone] = useState('');
+  const [facWoreda, setFacWoreda] = useState('');
+  const [facMoARef, setFacMoARef] = useState('');
+  const [facPermitRef, setFacPermitRef] = useState('');
+  const [facOfficialName, setFacOfficialName] = useState('');
+  const [facOfficialTitle, setFacOfficialTitle] = useState('');
 
   // Form states for Blocker 2: CSO Appointment
-  const [csoName, setCsoName] = useState('Dr. Neema Kweka, MD');
-  const [csoLicense, setCsoLicense] = useState('MED-ETH-2018-84729');
-  const [csoLetterRef, setCsoLetterRef] = useState('RHB/HR/CSO-APPOINT-2026-09');
-  const [csoTorRef, setCsoTorRef] = useState('TOR-CSO-JANO-2026-V2');
-  const [csoSafetyCaseRef, setCsoSafetyCaseRef] = useState('SCC-JANO-SITE01-REV3');
+  const [csoName, setCsoName] = useState('');
+  const [csoLicense, setCsoLicense] = useState('');
+  const [csoLetterRef, setCsoLetterRef] = useState('');
+  const [csoTorRef, setCsoTorRef] = useState('');
+  const [csoSafetyCaseRef, setCsoSafetyCaseRef] = useState('');
 
   // Form states for Blocker 3: Physical Infrastructure
-  const [solarModel, setSolarModel] = useState('Victron MultiPlus-II 48/3000/35-32');
-  const [batteryModel, setBatteryModel] = useState('Pylontech US3000C LiFePO4 (3.5kWh)');
-  const [autonomyHours, setAutonomyHours] = useState(14);
-  const [hubSerial, setHubSerial] = useState('RUGGED-PC-JANO-ETH-0042');
-  const [networkSsid, setNetworkSsid] = useState('JANO-CLINICAL-VLAN40');
-  const [tabletCount, setTabletCount] = useState(6);
-  const [infraSignoffRef, setInfraSignoffRef] = useState('COMM-REPORT-SITE01-SIGN-2026');
+  const [solarModel, setSolarModel] = useState('');
+  const [batteryModel, setBatteryModel] = useState('');
+  const [autonomyHours, setAutonomyHours] = useState(0);
+  const [hubSerial, setHubSerial] = useState('');
+  const [networkSsid, setNetworkSsid] = useState('');
+  const [tabletCount, setTabletCount] = useState(0);
+  const [infraSignoffRef, setInfraSignoffRef] = useState('');
 
   // Sign-off forms for Board
   const [csoSigned, setCsoSigned] = useState(false);
   const [csoComments, setCsoComments] = useState(
-    'Clinical Safety Case reviewed. On-site SAT confirms fail-safe emergency operations. Approved.'
+    'No clinical safety sign-off has been recorded.'
   );
   const [facilityOfficialSigned, setFacilityOfficialSigned] = useState(false);
   const [officialComments, setOfficialComments] = useState(
-    'MoA executed and physical facilities ready. Deployment authorized for controlled pilot phase.'
+    'No facility authorization or go-live approval has been recorded.'
   );
 
   const handleLinkRetention = () => {
@@ -115,7 +110,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
       firstSiteMobilizationService.linkAuthoritativeRetentionSource(statutoryCitation, statutoryNotes);
       setReconciledItems(firstSiteMobilizationService.getReconciledDossier());
       setRetentionStatus(firstSiteMobilizationService.getRetentionSourceStatus());
-      setActionNotice('Authoritative statutory retention source successfully reconciled and verified.');
+      setActionNotice('Candidate citation recorded for review only. It is not legally verified or approved; no retention period is asserted.');
     } catch (err: unknown) {
       setActionNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -124,24 +119,24 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
   const handleCloseBlocker1 = () => {
     try {
       const evidence: FacilityAuthorizationEvidence = {
-        facilityId: 'fac-eth-001',
+        facilityId: 'NOT_ASSIGNED',
         facilityName: facName,
         facilityType: 'PRIMARY_HOSPITAL',
         region: facRegion,
         zone: facZone,
         woreda: facWoreda,
-        kebele: 'Kebele 03',
+        kebele: 'NOT_PROVIDED',
         regionalHealthBureauMoARef: facMoARef,
         woredaHealthOfficePermitRef: facPermitRef,
         authorizingOfficialName: facOfficialName,
         authorizingOfficialTitle: facOfficialTitle,
-        authorizedDate: '2026-10-09',
+        authorizedDate: 'NOT_PROVIDED',
         targetGoLiveWindow: {
-          startDate: '2026-10-20',
-          endDate: '2026-11-20',
+          startDate: 'NOT_SCHEDULED',
+          endDate: 'NOT_SCHEDULED',
         },
       };
-      firstSiteMobilizationService.closeBlocker1FacilityAuthorization(evidence, 'Operations Director');
+      firstSiteMobilizationService.closeBlocker1FacilityAuthorization(evidence, 'UNASSIGNED_SUBMITTER');
       setBlockers(firstSiteMobilizationService.getBlockers());
       setBoardDecision(
         firstSiteMobilizationService.evaluateGoNoGoMobilization(
@@ -151,7 +146,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
             : undefined
         )
       );
-      setActionNotice(`Blocker 1 Verified Closed: ${facName} formally authorized.`);
+      setActionNotice('Facility authorization references submitted. Independent verification is pending; Blocker 1 remains open.');
     } catch (err: unknown) {
       setActionNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -161,16 +156,16 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
     try {
       const evidence: CsoAppointmentEvidence = {
         csoName,
-        qualification: 'Medical Doctor / Clinical Safety Specialist',
+        qualification: 'NOT_PROVIDED',
         licenseNumber: csoLicense,
         appointmentLetterRef: csoLetterRef,
         signedTermsOfReferenceRef: csoTorRef,
-        hazardLogReviewDate: '2026-10-09',
+        hazardLogReviewDate: 'NOT_PROVIDED',
         clinicalSafetyCaseApprovalRef: csoSafetyCaseRef,
-        appointedByTitle: 'Regional Health Bureau Director General',
-        effectiveDate: '2026-10-09',
+        appointedByTitle: 'NOT_PROVIDED',
+        effectiveDate: 'NOT_PROVIDED',
       };
-      firstSiteMobilizationService.closeBlocker2CsoAppointment(evidence, 'Governance Secretary');
+      firstSiteMobilizationService.closeBlocker2CsoAppointment(evidence, 'UNASSIGNED_SUBMITTER');
       setBlockers(firstSiteMobilizationService.getBlockers());
       setReconciledItems(firstSiteMobilizationService.getReconciledDossier());
       setBoardDecision(
@@ -181,185 +176,22 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
             : undefined
         )
       );
-      setActionNotice(`Blocker 2 Verified Closed: CSO ${csoName} appointment confirmed.`);
+      setActionNotice('CSO appointment references submitted. License and appointment are not independently verified; Blocker 2 remains open.');
     } catch (err: unknown) {
       setActionNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
   const handleCloseBlocker3 = () => {
-    try {
-      const enrolledSerials = Array.from(
-        { length: tabletCount },
-        (_, i) => `TAB-RUGGED-ETH-${String(i + 1).padStart(3, '0')}`
-      );
-      const evidence: InfrastructureCommissioningEvidence = {
-        commissioningDate: '2026-10-09',
-        commissioningEngineer: 'Dawit Abebe (Field Systems Engineer)',
-        solarInverterModel: solarModel,
-        solarInverterCapacityWatts: 3000,
-        batteryModel: batteryModel,
-        batteryCapacityKWh: 3.5,
-        measuredOffGridAutonomyHours: autonomyHours,
-        localHubDeviceSerial: hubSerial,
-        localHubOsVersion: 'Ubuntu 22.04 LTS (Kernel 5.15-hardened)',
-        localNetworkSsid: networkSsid,
-        wpa3SecurityConfirmed: true,
-        isolatedClinicalVlanTag: 40,
-        enrolledTabletSerials: enrolledSerials,
-        powerFailureCutoverTestPassed: true,
-        commissioningSignOffRef: infraSignoffRef,
-      };
-      firstSiteMobilizationService.closeBlocker3PhysicalInfrastructure(evidence, 'Chief Field Engineer');
-      setBlockers(firstSiteMobilizationService.getBlockers());
-      setReconciledItems(firstSiteMobilizationService.getReconciledDossier());
-      setBoardDecision(
-        firstSiteMobilizationService.evaluateGoNoGoMobilization(
-          csoSigned ? { signed: true, csoName, comments: csoComments } : undefined,
-          facilityOfficialSigned
-            ? { signed: true, officialName: facOfficialName, comments: officialComments }
-            : undefined
-        )
-      );
-      setActionNotice(`Blocker 3 Verified Closed: Physical infrastructure commissioned at facility.`);
-    } catch (err: unknown) {
-      setActionNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    setActionNotice('Evidence submission is not enabled for this blocker in the current prototype. No site evidence has been verified and the blocker remains open.');
   };
 
   const handleCloseBlocker4 = () => {
-    try {
-      const staffList = [
-        {
-          staffId: 'stf-01',
-          fullName: 'Dr. Tadesse Bekele',
-          clinicalCadre: 'PHYSICIAN' as const,
-          trainingCompletionDate: '2026-10-08',
-          competencyExamScorePercentage: 94,
-          passedCompetencyExam: true,
-          supervisedPracticeHoursLogged: 20,
-          rbacUsernameProvisioned: 'dr.tadesse',
-          accountRoleAssigned: 'physician',
-        },
-        {
-          staffId: 'stf-02',
-          fullName: 'Sr. Almaz Haile',
-          clinicalCadre: 'NURSE' as const,
-          trainingCompletionDate: '2026-10-08',
-          competencyExamScorePercentage: 92,
-          passedCompetencyExam: true,
-          supervisedPracticeHoursLogged: 16,
-          rbacUsernameProvisioned: 'sr.almaz',
-          accountRoleAssigned: 'nurse',
-        },
-        {
-          staffId: 'stf-03',
-          fullName: 'Ato Yohannes Girma',
-          clinicalCadre: 'PHARMACIST' as const,
-          trainingCompletionDate: '2026-10-08',
-          competencyExamScorePercentage: 90,
-          passedCompetencyExam: true,
-          supervisedPracticeHoursLogged: 16,
-          rbacUsernameProvisioned: 'pharm.yohannes',
-          accountRoleAssigned: 'pharmacist',
-        },
-        {
-          staffId: 'stf-04',
-          fullName: 'Sr. Hiwot Tefera',
-          clinicalCadre: 'LAB_TECHNICIAN' as const,
-          trainingCompletionDate: '2026-10-08',
-          competencyExamScorePercentage: 88,
-          passedCompetencyExam: true,
-          supervisedPracticeHoursLogged: 14,
-          rbacUsernameProvisioned: 'lab.hiwot',
-          accountRoleAssigned: 'lab_technician',
-        },
-      ];
-
-      const evidence: WorkforceReadinessEvidence = {
-        trainingProgramRef: 'TP-ETH-DISTRICT-2026-V1',
-        totalClinicalStaffEnrolled: 4,
-        totalPassingCompetency: 4,
-        averageScorePercentage: 91.0,
-        staffRecords: staffList,
-        allAccountsProvisionedWithRBAC: true,
-        trainingDirectorSignoffRef: 'CERT-TRAIN-BISHAN-2026-10-A',
-      };
-
-      firstSiteMobilizationService.closeBlocker4WorkforceCompetency(evidence, 'Training Director');
-      setBlockers(firstSiteMobilizationService.getBlockers());
-      setBoardDecision(
-        firstSiteMobilizationService.evaluateGoNoGoMobilization(
-          csoSigned ? { signed: true, csoName, comments: csoComments } : undefined,
-          facilityOfficialSigned
-            ? { signed: true, officialName: facOfficialName, comments: officialComments }
-            : undefined
-        )
-      );
-      setActionNotice(`Blocker 4 Verified Closed: 4 clinical staff trained (>85%) and provisioned.`);
-    } catch (err: unknown) {
-      setActionNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    setActionNotice('Evidence submission is not enabled for this blocker in the current prototype. No site evidence has been verified and the blocker remains open.');
   };
 
   const handleCloseBlocker5 = () => {
-    try {
-      const categories: SatCategory[] = [
-        'IDENTITY',
-        'ENCOUNTER',
-        'CLINICAL',
-        'LABORATORY',
-        'RADIOLOGY',
-        'MEDICATION',
-        'PHARMACY',
-        'EMERGENCY',
-        'REFERRAL',
-        'OFFLINE',
-        'SYNCHRONIZATION',
-        'SECURITY',
-        'INTEROPERABILITY',
-        'BACKUP',
-        'RESTORE',
-        'REPORTING',
-        'AI_GOVERNANCE',
-      ];
-
-      const results = categories.map((cat, idx) => ({
-        category: cat,
-        testCaseId: `SAT-FIELD-${String(idx + 1).padStart(2, '0')}-${cat}`,
-        executionTimestamp: '2026-10-09T10:00:00Z',
-        physicalTabletId: 'TAB-RUGGED-ETH-001',
-        fieldTesterName: 'Dr. Tadesse Bekele & Dawit Abebe',
-        testResult: 'PASS' as const,
-        actualObservedBehavior: `Field execution on physical rugged tablet: ${cat} executed offline with zero error.`,
-        offlinePersistenceVerified: true,
-        sha256ProofHash: '9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a9f8e',
-      }));
-
-      const evidence: PhysicalOnSiteSatEvidence = {
-        testingStartDate: '2026-10-09',
-        testingEndDate: '2026-10-09',
-        facilityLocation: `${facName}, ${facWoreda}`,
-        leadAssessorName: 'Dr. Neema Kweka (CSO) & Lead Quality Assessor',
-        all17CategoriesPassed: true,
-        totalCategoryResults: results,
-        satCompletionCertificateRef: 'SAT-CERT-BISHAN-2026-17CAT-PASS',
-      };
-
-      firstSiteMobilizationService.closeBlocker5PhysicalOnSiteSat(evidence, 'Lead Assessor');
-      setBlockers(firstSiteMobilizationService.getBlockers());
-      setBoardDecision(
-        firstSiteMobilizationService.evaluateGoNoGoMobilization(
-          csoSigned ? { signed: true, csoName, comments: csoComments } : undefined,
-          facilityOfficialSigned
-            ? { signed: true, officialName: facOfficialName, comments: officialComments }
-            : undefined
-        )
-      );
-      setActionNotice(`Blocker 5 Verified Closed: All 17 SAT categories physically executed on-site.`);
-    } catch (err: unknown) {
-      setActionNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    setActionNotice('Evidence submission is not enabled for this blocker in the current prototype. No site evidence has been verified and the blocker remains open.');
   };
 
   const handleEvaluateDecision = () => {
@@ -372,7 +204,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
       );
       setBoardDecision(decision);
       setActionNotice(
-        `Decision Board Evaluated: Outcome is ${decision.outcome} (All blockers closed: ${decision.allBlockersClosed}).`
+        `Decision remains ${decision.outcome}. No blockers are independently verified closed; no go-live authorization is possible.`
       );
     } catch (err: unknown) {
       setActionNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
@@ -389,7 +221,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
       );
       const dossier = firstSiteMobilizationService.generateMobilizationDossierPackage(decision);
       setSealedDossier(dossier);
-      setActionNotice(`First-Site Mobilization Dossier sealed with SHA-256: ${dossier.cryptographicDossierSha256}`);
+      setActionNotice('Unsealed planning dossier generated. No cryptographic seal or go-live authorization is claimed.');
     } catch (err: unknown) {
       setActionNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -407,17 +239,16 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
               <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-950 text-cyan-300 border border-cyan-800 tracking-wider uppercase">
                 Post-Core Track 4
               </span>
-              <span className="text-xs text-slate-400">Execution Phase</span>
+              <span className="text-xs text-slate-400">Planning & Evidence Preparation</span>
               <span className="text-slate-600">|</span>
-              <span className="text-xs text-emerald-400 font-mono">Platform Baseline: Frozen (362 Stores)</span>
+              <span className="text-xs text-emerald-400 font-mono">Source-code schema baseline: 362 IndexedDB stores</span>
             </div>
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
               <Layers className="w-5 h-5 text-cyan-400" />
-              First-Site Mobilization & Blocker Closure Center
+              First-Site Mobilization Planning Center
             </h2>
             <p className="text-xs text-slate-400 mt-1 max-w-3xl">
-              Controlled execution framework to close the 5 physical first-site blockers, reconcile readiness
-              assertions against empirical proof, and produce a defensible, human-authorized go-live package.
+              Planning framework only. No pilot facility is selected or authorized. Evidence references can be submitted for review, but this prototype cannot independently verify blockers or issue a go-live approval.
             </p>
           </div>
 
@@ -638,7 +469,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
           <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3">
             <h4 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
               <Lock className="w-3.5 h-3.5 text-cyan-400" />
-              Statutory 20-Year Retention Source Attribution
+              Ethiopian Health-Record Retention Source Review (Duration Not Assumed)
             </h4>
             <p className="text-xs text-slate-400">
               Retention policies must not be asserted as legally enacted without linking an authoritative statutory
@@ -726,7 +557,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
 
                 {blk.evidenceArtifacts.length > 0 && (
                   <div className="text-[11px] text-emerald-400 space-y-1">
-                    <span className="font-semibold text-emerald-300">Attached Evidence:</span>
+                    <span className="font-semibold text-slate-300">Submitted References (Not Verified):</span>
                     {blk.evidenceArtifacts.map((art) => (
                       <div key={art.id} className="font-mono text-[10px] text-slate-400">
                         📄 {art.title} (Ref: {art.documentReference})
@@ -822,7 +653,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
               className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Ingest Facility Authorization & Close Blocker 1
+              Submit Facility Authorization References for Review
             </button>
           </div>
         </div>
@@ -895,7 +726,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
               className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Verify Appointment Letter & Close Blocker 2
+              Submit CSO Appointment References for Review
             </button>
           </div>
         </div>
@@ -977,7 +808,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
               className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Verify Physical Infrastructure & Close Blocker 3
+              Physical Verification Not Available in Prototype
             </button>
           </div>
         </div>
@@ -1012,7 +843,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
               className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Certify Workforce Competency & Close Blocker 4
+              Workforce Verification Not Available in Prototype
             </button>
           </div>
         </div>
@@ -1064,7 +895,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
               className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Verify 17-Category On-Site SAT & Close Blocker 5
+              On-Site SAT Not Available in Prototype
             </button>
           </div>
         </div>
@@ -1154,7 +985,7 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
                 className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-1.5"
               >
                 <Download className="w-4 h-4" />
-                Seal & Export Mobilization Dossier Package (SHA-256)
+                Generate Unsealed Planning Dossier
               </button>
             </div>
           </div>
@@ -1165,10 +996,10 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Sealed First-Site Mobilization Dossier
+                  Unsealed First-Site Mobilization Planning Dossier
                 </h4>
                 <span className="font-mono text-[10px] text-emerald-400">
-                  {sealedDossier.databaseStoreCount} Stores Verified
+                  {sealedDossier.databaseStoreCount} Source-Code Store Count
                 </span>
               </div>
 
@@ -1177,8 +1008,8 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
                   <span className="text-slate-500">Dossier ID:</span> {sealedDossier.dossierId}
                 </div>
                 <div>
-                  <span className="text-slate-500">Cryptographic Seal:</span>{' '}
-                  <span className="text-cyan-300">{sealedDossier.cryptographicDossierSha256}</span>
+                  <span className="text-slate-500">Dossier Seal Status:</span>{' '}
+                  <span className="text-amber-300">{sealedDossier.dossierSealStatus}</span>
                 </div>
                 <div>
                   <span className="text-slate-500">Outcome:</span>{' '}
