@@ -709,6 +709,25 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                 <p className="text-[10px] text-slate-400">No statutory retention duration has been verified or configured.</p>
               </div>
             </div>
+            <div className="mt-5 pt-4 border-t border-slate-800">
+              <h4 className="text-xs font-bold text-white mb-3">Production Security Readiness — Not Verified</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-[11px]">
+                {[
+                  ['Fail-closed authentication', securityGates.failClosedAuthEnforced],
+                  ['Facility / tenant isolation', securityGates.tenantFacilityIsolationEnforced],
+                  ['Production credentials sanitized', securityGates.zeroDevCredentialsInProd],
+                  ['Audit logging active', securityGates.auditLoggingActive],
+                  ['Privacy-preserving telemetry', securityGates.privacyPreservingTelemetryEnforced],
+                  ['Backup encryption', securityGates.backupEncryptionEnforced],
+                  ['Dependency integrity', securityGates.dependencyIntegrityVerified],
+                ].map(([label, verified]) => (
+                  <div key={String(label)} className="p-2 bg-slate-950 border border-slate-800 rounded flex items-center justify-between gap-2">
+                    <span className="text-slate-300">{String(label)}</span>
+                    <span className="text-amber-300 font-mono">{verified ? 'VERIFIED' : 'NOT VERIFIED'}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
