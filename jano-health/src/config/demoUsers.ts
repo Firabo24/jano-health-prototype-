@@ -61,7 +61,7 @@ export const DEMO_FACILITY_REGISTRY: Record<string, DemoFacilityConfig> = {
     code: 'ET-AA-REF-01',
     type: 'district_hospital',
     level: 'secondary',
-    region: 'Oromia Region',
+    region: 'Addis Ababa City Administration',
     district: 'Addis Ababa',
     offlineCapable: true,
     contactNumber: '+251 910000002',
