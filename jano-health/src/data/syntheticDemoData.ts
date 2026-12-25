@@ -44,7 +44,7 @@ export const DEMO_FACILITIES: Facility[] = [
     name: 'Addis Ababa Demonstration Referral Hospital',
     code: 'ET-AA-REF-01',
     type: 'district_hospital',
-    region: 'Oromia Region',
+    region: 'Addis Ababa City Administration',
     district: 'Addis Ababa',
     offlineCapable: true,
     contactNumber: '+251 910000002',
@@ -90,7 +90,7 @@ export const DEMO_USERS: User[] = [
   {
     id: 'usr-fatima-rn',
     email: 'hana.worku.demo@janohealth.org',
-    fullName: 'Fatima Yonas, BSN',
+    fullName: 'Hana Worku, BSN',
     role: 'nurse',
     facilityId: 'fac-uvinza-hc',
     departmentId: 'Emergency/Triage',
