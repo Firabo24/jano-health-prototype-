@@ -39,4 +39,4 @@ The in-app SVG files in `public/brand/` are traced derivatives of the selected r
 
 ## Product truth
 
-This application is a prototype using synthetic demonstration identities and records. A visual treatment does not establish a live facility deployment, Fayda or Ministry of Health integration, clinical validation, or authorization for patient care. The Fayda adapter remains `NOT_CONFIGURED`.
+This application is a prototype using synthetic demonstration identities and records. Local Vite development defaults to the development adapter; production builds default to production mode and remain fail-closed because the Firebase adapter is not yet implemented. Browser cloud sync requires a token-backed session. A visual treatment does not establish a live facility deployment, Fayda or Ministry of Health integration, clinical validation, or authorization for patient care. The Fayda adapter remains `NOT_CONFIGURED`.

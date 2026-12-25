@@ -38,7 +38,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE as AuthMode) || 'development';
+  const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE as AuthMode) || (import.meta.env.DEV ? 'development' : 'production');
   const [lastAuthError, setLastAuthError] = useState<AuthorizationError | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     // Restore only an explicitly selected development demo session.

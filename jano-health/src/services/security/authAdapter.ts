@@ -188,9 +188,12 @@ let activeAdapter: IAuthAdapter | null = null;
 
 export function getAuthAdapter(): IAuthAdapter {
   if (!activeAdapter) {
+    const viteDev = typeof import.meta !== 'undefined' && import.meta.env?.DEV === true;
+    const nodeMode = typeof process !== 'undefined' ? process.env?.NODE_ENV : undefined;
+    const defaultMode = viteDev || (nodeMode !== 'production' && nodeMode !== undefined) ? 'development' : 'production';
     const authMode = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AUTH_MODE)
       || (typeof process !== 'undefined' && process.env?.VITE_AUTH_MODE)
-      || 'development';
+      || defaultMode;
 
     if (authMode === 'production') {
       // Production MUST fail closed: Never fall back to local development adapter!

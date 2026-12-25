@@ -65,8 +65,11 @@ body { margin: 0; background: #0a0a0a; color: #1f1f1f; }
 .jano-workspace [class*="bg-slate-950"] { background-color: #f4efe5 !important; }
 .jano-workspace [class*="bg-slate-900"] { background-color: #fffcf5 !important; }
 .jano-workspace [class*="bg-slate-800"] { background-color: #f0eadd !important; }
+.jano-workspace [class*="bg-slate-850"] { background-color: #fffcf5 !important; }
+.jano-workspace [class*="bg-slate-750"] { background-color: #e8dcc6 !important; }
 .jano-workspace [class*="bg-slate-700"] { background-color: #e8dcc6 !important; }
 .jano-workspace [class*="bg-slate-600"] { background-color: #ded5c5 !important; }
+.jano-workspace [class*="inset-0"][class*="bg-slate-"] { background-color: rgba(10, 10, 10, 0.64) !important; }
 
 .jano-workspace .text-white,
 .jano-workspace .text-slate-50,
@@ -80,6 +83,8 @@ body { margin: 0; background: #0a0a0a; color: #1f1f1f; }
 .jano-workspace .text-teal-400,
 .jano-workspace .text-teal-500 { color: #654b24 !important; }
 .jano-workspace [class*="hover:text-teal-"]:hover { color: #654b24 !important; }
+.jano-workspace [class*="bg-teal-"] .text-teal-300,
+.jano-workspace [class*="bg-teal-"].text-teal-300 { color: #d8bc78 !important; }
 
 .jano-workspace [class*="border-slate-800"],
 .jano-workspace [class*="border-slate-700"] { border-color: #d8d0c1 !important; }

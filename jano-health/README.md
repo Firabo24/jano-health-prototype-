@@ -47,3 +47,11 @@ No live Fayda, Ministry of Health, hospital, or national exchange connection is 
 ## Brand
 
 The active application uses the selected Jano Health family emblem (mother in a headwrap, father with textured hair, newborn, and flowing protective gold curves), the lowercase `jano` wordmark with spaced `HEALTH`, and the official tagline: **Care. Connected. Intelligent. Anywhere.** The app assets in `public/brand/` are raster-derived SVG traces for web presentation, not final production vector masters. The selected raster reference remains authoritative. See `docs/brand/JANO_HEALTH_BRAND_IMPLEMENTATION.md`.
+
+
+## Authentication modes
+
+- Local Vite development defaults to `development` mode and exposes only explicitly labelled synthetic demo identities.
+- Production builds default to `production` mode. The production Firebase adapter in this prototype is intentionally incomplete and fails closed; no production sign-in is available until the provider integration is implemented, configured, and tested.
+- Set `VITE_AUTH_MODE=development` only for isolated local development or a controlled demo environment. Do not expose the demo identity directory on a public production deployment.
+- Browser cloud synchronization requires a token-backed adapter session. It refuses to send requests when no active session token is available.
