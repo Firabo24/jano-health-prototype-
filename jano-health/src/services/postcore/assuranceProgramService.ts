@@ -11,6 +11,9 @@
  * - Evaluation of one scope does not validate or imply conformity of other scopes.
  */
 
+import { externalAssessorService } from './externalAssessorService';
+import { traceabilityEvidenceService } from './traceabilityEvidenceService';
+
 import {
   AssuranceProgram,
   AssuranceScope,
@@ -156,12 +159,23 @@ class AssuranceProgramService {
       };
     }
 
-    if (newStatus === 'UNDER_REVIEW' && !program.leadAssessorId) {
-      return { success: false, error: 'An appointed and verified lead assessor is required before independent review can begin.' };
+    if (newStatus === 'UNDER_REVIEW') {
+      const assessor = program.leadAssessorId ? externalAssessorService.getAssessorById(program.leadAssessorId) : undefined;
+      if (!assessor || !['ACTIVE', 'CONTRACTED'].includes(assessor.engagementState) || assessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !assessor.independenceEvidenceRef) {
+        return { success: false, error: 'An active external assessor with an independence evidence reference is required before independent review can begin.' };
+      }
     }
 
-    if (newStatus === 'READY_FOR_REVIEW' && program.scopes.some((scope) => scope.evidenceIds.length === 0 || scope.status === 'PENDING')) {
-      return { success: false, error: 'Every scope must have linked evidence and a non-pending assessment state before review readiness can be claimed.' };
+    if (newStatus === 'READY_FOR_REVIEW') {
+      const scopesHaveVerifiedEvidence = program.scopes.every((scope) =>
+        scope.evidenceIds.length > 0 && scope.evidenceIds.every((id) => {
+          const artifact = traceabilityEvidenceService.getArtifactById(id);
+          return Boolean(artifact && artifact.isTamperEvident && artifact.verifiedByAssessorId && artifact.verifiedAt);
+        })
+      );
+      if (!scopesHaveVerifiedEvidence || program.scopes.some((scope) => scope.status === 'PENDING')) {
+        return { success: false, error: 'Every scope must have independently verified evidence and a non-pending assessment state before review readiness can be claimed.' };
+      }
     }
 
     program.status = newStatus;
@@ -182,8 +196,15 @@ class AssuranceProgramService {
     const scope = program.scopes.find((s) => s.id === scopeId);
     if (!scope) return { success: false, error: 'Scope not found' };
 
-    if (status === 'CONFORMANT' && (scope.evidenceIds.length === 0 || !scope.assignedReviewerId)) {
-      return { success: false, error: 'A scope cannot be marked conformant without linked evidence and an assigned reviewer.' };
+    if (status === 'CONFORMANT') {
+      const evidenceVerified = scope.evidenceIds.length > 0 && scope.evidenceIds.every((id) => {
+        const artifact = traceabilityEvidenceService.getArtifactById(id);
+        return Boolean(artifact && artifact.isTamperEvident && artifact.verifiedByAssessorId && artifact.verifiedAt);
+      });
+      const reviewer = scope.assignedReviewerId ? externalAssessorService.getAssessorById(scope.assignedReviewerId) : undefined;
+      if (!evidenceVerified || !reviewer || reviewer.engagementState !== 'ACTIVE' || reviewer.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || !reviewer.independenceEvidenceRef) {
+        return { success: false, error: 'A scope cannot be marked conformant without independently verified evidence and an active independent reviewer.' };
+      }
     }
 
     scope.status = status;
