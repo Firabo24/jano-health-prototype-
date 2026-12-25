@@ -55,51 +55,52 @@ export class FirstSiteMobilizationService {
       {
         id: 'rec-cso-appointment',
         claimTopic: 'Clinical Safety Officer Appointment',
-        previousStatement: 'Dr. Neema Kweka designated as Clinical Safety Officer',
+        previousStatement: 'A named Clinical Safety Officer was listed in an earlier draft without appointment evidence.',
         reconciledStatus: 'PLANNED', // Not promoted without formal appointment letter!
         justificationNotes:
-          'Nominated in planning documents, but formal ministerial/facility appointment letter was pending. ' +
-          'Must remain PLANNED until appointment letter is legally executed and attached to Blocker 2.',
+          'No Clinical Safety Officer has been formally appointed or verified. ' +
+          'A qualified clinician must be nominated by an authorized pilot facility and provide an executed appointment letter before any sign-off.',
         isExternallyMandatedStandard: true,
       },
       {
         id: 'rec-network-commissioning',
         claimTopic: 'Local Facility Network Readiness',
-        previousStatement: 'Local network readiness confirmed',
-        reconciledStatus: 'DOCUMENTED', // Not PHYSICALLY_VERIFIED!
+        previousStatement: 'A local network topology was proposed as a planning assumption.',
+        reconciledStatus: 'PLANNED',
         justificationNotes:
-          'WPA3 Wi-Fi router architecture documented and bench-tested in lab, but physical on-site cable ' +
-          'routing and signal propagation at the target facility building remain un-commissioned.',
+          'No pilot facility has been selected and no network survey, installation, or commissioning has occurred. ' +
+          'WPA3 and isolated-network options remain design considerations only.',
         isExternallyMandatedStandard: false,
       },
       {
         id: 'rec-retention-statutory-source',
-        claimTopic: '20-Year Health Record Retention Mandate',
-        previousStatement: 'Statutory 20-year retention policy enacted',
-        reconciledStatus: 'DOCUMENTED',
+        claimTopic: 'Ethiopian Health Record Retention Period — Source Required',
+        previousStatement: 'A 20-year statutory retention period was previously asserted without an authoritative Ethiopian citation.',
+        reconciledStatus: 'PLANNED',
         justificationNotes:
-          '20-year requirement was adopted as safe conservative baseline, but lacked authoritative statutory ' +
-          'citation. Status set to SOURCE_REQUIRED until verified against national health data directives.',
-        isExternallyMandatedStandard: true,
+          'No statutory retention duration is asserted. The applicable Ethiopian legal and health-sector sources ' +
+          'must be identified and reviewed by qualified local counsel or an authorized regulator before a retention ' +
+          'period is configured. Current status remains SOURCE_REQUIRED.',
+        isExternallyMandatedStandard: false,
       },
       {
         id: 'rec-hardware-solar-specs',
         claimTopic: 'Physical Hardware & Solar Backup Specifications',
-        previousStatement: 'Solar Inverter 500W + LiFePO4 Battery Buffer 1.2kWh active',
+        previousStatement: 'A 500W inverter and 1.2kWh battery were considered as an unvalidated planning assumption.',
         reconciledStatus: 'PLANNED', // Procurement and installation pending
         justificationNotes:
-          'Hardware sizing calculated based on power budget models; remains PLANNED until procurement, ' +
-          'unboxing, mounting, and physical load testing at the clinic are completed.',
+          'No hardware has been procured, selected, or installed. Engineering sizing and site power requirements ' +
+          'must be verified before any procurement decision.',
         isExternallyMandatedStandard: false,
       },
       {
         id: 'rec-operational-metrics-targets',
         claimTopic: 'Operational Metrics & Service Availability Targets',
-        previousStatement: '99.9% offline clinical availability standard',
-        reconciledStatus: 'DOCUMENTED',
+        previousStatement: '99.9% offline availability was listed as an internal target, not a measured result or external standard.',
+        reconciledStatus: 'PLANNED',
         justificationNotes:
-          'Targets are internal operational engineering SLOs designed for edge reliability; ' +
-          'must not be represented as an externally accredited or statutory regulatory standard.',
+          'This is an aspirational internal target only. No facility baseline, uptime measurement, service-level ' +
+          'agreement, or external accreditation supports it; it must not be represented as achieved availability.',
         isExternallyMandatedStandard: false,
       },
     ];
@@ -123,17 +124,19 @@ export class FirstSiteMobilizationService {
    * Reconcile authoritative statutory retention citation.
    */
   public linkAuthoritativeRetentionSource(citationRef: string, sourceNotes: string): void {
-    if (!citationRef || citationRef.trim().length === 0) {
-      throw new Error('Citation reference is required to link authoritative retention source.');
+    if (!citationRef || citationRef.trim().length === 0 || !sourceNotes || sourceNotes.trim().length === 0) {
+      throw new Error('A candidate citation reference and review notes are required.');
     }
     this.retentionSourceRef = citationRef;
-    this.retentionSourceStatus = 'SOURCE_VERIFIED';
+    // A user-supplied reference is only a candidate; this service cannot independently verify legal authority.
+    this.retentionSourceStatus = 'UNDER_REVIEW';
 
     const item = this.reconciledDossier.find((r) => r.id === 'rec-retention-statutory-source');
     if (item) {
       item.authoritativeSourceOrDocRef = citationRef;
-      item.reconciledStatus = 'APPROVED';
-      item.justificationNotes = `Authoritative statutory source verified: ${citationRef}. ${sourceNotes}`;
+      item.reconciledStatus = 'DOCUMENTED';
+      item.isExternallyMandatedStandard = false;
+      item.justificationNotes = `Candidate source recorded for qualified review; not independently verified or approved: ${citationRef}. ${sourceNotes}`;
     }
   }
 
