@@ -101,7 +101,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           <Building className="w-5 h-5 text-teal-400 mt-0.5 shrink-0" />
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold tracking-wide text-emerald-300 uppercase">
+              <span className="text-sm font-semibold tracking-wide text-teal-300 uppercase">
                 Post-Core Track 3 — First-Site Readiness Planning — No Site Selected
               </span>
               <span className="text-xs text-slate-400">· Site State:</span>
@@ -121,7 +121,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
       </div>
 
       {actionMessage && (
-        <div className="bg-slate-800 border border-emerald-500/50 text-emerald-300 px-4 py-2.5 rounded text-xs flex items-center justify-between">
+        <div className="bg-slate-800 border border-teal-500/50 text-teal-300 px-4 py-2.5 rounded text-xs flex items-center justify-between">
           <span>{actionMessage}</span>
           <button
             onClick={() => setActionMessage(null)}
@@ -149,7 +149,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           onClick={() => setActiveTab('dossier')}
           className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
             activeTab === 'dossier'
-              ? 'bg-emerald-500 text-slate-950 font-bold'
+              ? 'bg-teal-500 text-slate-950 font-bold'
               : 'text-slate-400 hover:text-white bg-slate-800/60'
           }`}
         >
@@ -160,7 +160,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           onClick={() => setActiveTab('readiness')}
           className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
             activeTab === 'readiness'
-              ? 'bg-emerald-500 text-slate-950 font-bold'
+              ? 'bg-teal-500 text-slate-950 font-bold'
               : 'text-slate-400 hover:text-white bg-slate-800/60'
           }`}
         >
@@ -171,7 +171,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           onClick={() => setActiveTab('plan')}
           className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
             activeTab === 'plan'
-              ? 'bg-emerald-500 text-slate-950 font-bold'
+              ? 'bg-teal-500 text-slate-950 font-bold'
               : 'text-slate-400 hover:text-white bg-slate-800/60'
           }`}
         >
@@ -182,7 +182,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           onClick={() => setActiveTab('sat')}
           className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
             activeTab === 'sat'
-              ? 'bg-emerald-500 text-slate-950 font-bold'
+              ? 'bg-teal-500 text-slate-950 font-bold'
               : 'text-slate-400 hover:text-white bg-slate-800/60'
           }`}
         >
@@ -193,7 +193,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           onClick={() => setActiveTab('gates')}
           className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
             activeTab === 'gates'
-              ? 'bg-emerald-500 text-slate-950 font-bold'
+              ? 'bg-teal-500 text-slate-950 font-bold'
               : 'text-slate-400 hover:text-white bg-slate-800/60'
           }`}
         >
@@ -204,7 +204,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
           onClick={() => setActiveTab('decision_package')}
           className={`px-3 py-1.5 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
             activeTab === 'decision_package'
-              ? 'bg-emerald-500 text-slate-950 font-bold'
+              ? 'bg-teal-500 text-slate-950 font-bold'
               : 'text-slate-400 hover:text-white bg-slate-800/60'
           }`}
         >
@@ -224,7 +224,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                   Separates internal software test verification from genuine on-site facility verification and third-party regulatory certification.
                 </p>
               </div>
-              <div className="text-xs font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1 rounded">
+              <div className="text-xs font-mono text-teal-400 bg-teal-950/40 border border-teal-800/50 px-2.5 py-1 rounded">
                 362 IndexedDB stores in source schema — not field validated
               </div>
             </div>
@@ -240,7 +240,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                     <div className="flex items-center gap-2 text-[10px] font-mono">
                       <span className="text-slate-400">Category: {item.category}</span>
                       <span>·</span>
-                      <span className="text-emerald-400 bg-emerald-950/50 border border-emerald-800/60 px-1.5 py-0.5 rounded">
+                      <span className="text-teal-400 bg-teal-950/50 border border-teal-800/60 px-1.5 py-0.5 rounded">
                         {item.classification}
                       </span>
                     </div>
@@ -322,7 +322,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Technical Deployment Lead</span>
                 <div className="font-medium text-white">{dossier.technicalDeploymentOwner.value}</div>
-                <div className="text-[10px] font-mono text-emerald-400">{dossier.technicalDeploymentOwner.status}</div>
+                <div className="text-[10px] font-mono text-teal-400">{dossier.technicalDeploymentOwner.status}</div>
               </div>
 
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
@@ -340,13 +340,13 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Intended User Roles</span>
                 <div className="font-medium text-white">{dossier.intendedUserRoles.value.join(', ')}</div>
-                <div className="text-[10px] font-mono text-emerald-400">{dossier.intendedUserRoles.status}</div>
+                <div className="text-[10px] font-mono text-teal-400">{dossier.intendedUserRoles.status}</div>
               </div>
 
               <div className="p-3 bg-slate-950/60 border border-slate-800 rounded space-y-1">
                 <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Intended Modules</span>
                 <div className="font-medium text-white">{dossier.intendedModules.value.join(', ')}</div>
-                <div className="text-[10px] font-mono text-emerald-400">{dossier.intendedModules.status}</div>
+                <div className="text-[10px] font-mono text-teal-400">{dossier.intendedModules.status}</div>
               </div>
             </div>
 
@@ -517,7 +517,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                       <span
                         className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                           phase.status === 'COMPLETED'
-                            ? 'text-emerald-400 bg-emerald-950/50'
+                            ? 'text-teal-400 bg-teal-950/50'
                             : phase.status === 'IN_PROGRESS'
                             ? 'text-amber-400 bg-amber-950/50'
                             : 'text-slate-400 bg-slate-900'
@@ -564,7 +564,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
 
             {/* Test Execution Recorder Form */}
             <div className="p-4 bg-slate-950 rounded border border-slate-800 text-xs space-y-3 mb-5">
-              <span className="font-semibold text-emerald-400 block">
+              <span className="font-semibold text-teal-400 block">
                 On-Site SAT is disabled until a facility and evidence verifier exist
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -620,7 +620,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               <button
                 disabled
                 onClick={handleRecordOnSiteSat}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-teal-500 text-white rounded text-xs font-semibold transition-colors"
+                className="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded text-xs font-semibold transition-colors"
               >
                 SAT NOT RUN — facility not selected
               </button>
@@ -646,7 +646,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                     <span
                       className={`text-[10px] font-mono px-2 py-0.5 rounded ${
                         t.environment === 'FACILITY_ON_SITE'
-                          ? 'text-emerald-300 bg-emerald-950/60 border border-emerald-800 font-bold'
+                          ? 'text-teal-300 bg-teal-950/60 border border-teal-800 font-bold'
                           : 'text-slate-400 bg-slate-900 border border-slate-800'
                       }`}
                     >
@@ -749,7 +749,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                 <span
                   className={`text-xs font-mono font-bold px-2.5 py-1 rounded ${
                     decision.outcome === 'READY_FOR_AUTHORIZED_GO_LIVE'
-                      ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                      ? 'bg-teal-950 text-teal-300 border border-teal-800'
                       : decision.outcome === 'READY_WITH_BLOCKERS'
                       ? 'bg-amber-950 text-amber-300 border border-amber-800'
                       : 'bg-rose-950 text-rose-300 border border-rose-800'
@@ -792,7 +792,8 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
               >
                 Record NOT_READY
               </button>
-            </div>          </div>
+            </div>
+          </div>
 
           {/* 20-Point Readiness Package Generator */}
           <div className="bg-slate-900 border border-slate-800 rounded-lg p-5">
@@ -813,7 +814,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                 </button>
                 <button
                   onClick={handleGeneratePackage}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                  className="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded text-xs font-semibold flex items-center gap-1.5 shadow-sm"
                 >
                   <FileCheck2 className="w-3.5 h-3.5" />
                   Generate Unsealed Planning Package
@@ -822,15 +823,15 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
             </div>
 
             {runbookOpen && (
-              <pre className="p-4 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono text-emerald-400/90 overflow-x-auto whitespace-pre-wrap mb-4">
+              <pre className="p-4 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono text-teal-400/90 overflow-x-auto whitespace-pre-wrap mb-4">
                 {firstSiteReadinessService.generateExecutableRunbook()}
               </pre>
             )}
 
             {readinessPkg && (
-              <div className="p-4 bg-slate-950 border border-emerald-500/40 rounded text-xs space-y-3 font-mono">
+              <div className="p-4 bg-slate-950 border border-teal-500/40 rounded text-xs space-y-3 font-mono">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="font-bold text-emerald-400">
+                  <span className="font-bold text-teal-400">
                     20-SECTION PLANNING PACKAGE — NOT SEALED
                   </span>
                   <span className="text-slate-400 text-[11px]">{readinessPkg.generatedAt}</span>
@@ -848,7 +849,7 @@ export const PostCoreTrack3DeploymentReadinessPanel: React.FC = () => {
                     <div key={sIdx} className="text-slate-300">· {stmt}</div>
                   ))}
                 </div>
-                <div className="pt-2 border-t border-slate-800 text-[11px] text-emerald-300 break-all">
+                <div className="pt-2 border-t border-slate-800 text-[11px] text-teal-300 break-all">
                   PACKAGE SEAL STATUS: {readinessPkg.packageSealStatus}
                 </div>
               </div>
