@@ -510,11 +510,11 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
   return (
     <div id="clinical-assessment-workspace" className="space-y-6">
       {/* Safety Protocol Banner */}
-      <div className="flex items-start gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sky-900">
-        <ShieldCheck className="h-5 w-5 flex-shrink-0 text-sky-700 mt-0.5" />
+      <div className="flex items-start gap-3 rounded-lg border border-teal-200 bg-teal-50 p-4 text-teal-900">
+        <ShieldCheck className="h-5 w-5 flex-shrink-0 text-teal-700 mt-0.5" />
         <div className="text-sm">
           <span className="font-semibold">Clinical Assessment & Diagnostic Attestation:</span>
-          <p className="mt-0.5 text-xs text-sky-800 leading-relaxed">
+          <p className="mt-0.5 text-xs text-teal-800 leading-relaxed">
             All documented diagnoses, problem list entries, and holistic clinical impressions are cryptographically signed,
             event-sourced, and require explicit authenticated clinician attestation. Inferred AI suggestions are never auto-committed.
           </p>
@@ -536,13 +536,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
       )}
 
       {/* Top Header: Encounter Selector & Segmented Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Encounter:</span>
           <select
             value={selectedEncounterId}
             onChange={(e) => setSelectedEncounterId(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm focus:border-sky-500 focus:outline-none"
+            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-300 shadow-sm focus:border-teal-500 focus:outline-none"
           >
             {encounters.map((enc) => (
               <option key={enc.id} value={enc.id}>
@@ -560,8 +560,8 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
             onClick={() => setActiveSection('diagnoses')}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeSection === 'diagnoses'
-                ? 'bg-white text-sky-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-slate-900 text-teal-700 shadow-sm'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <Activity className="h-3.5 w-3.5" />
@@ -572,8 +572,8 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
             onClick={() => setActiveSection('problems')}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeSection === 'problems'
-                ? 'bg-white text-sky-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-slate-900 text-teal-700 shadow-sm'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
@@ -584,8 +584,8 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
             onClick={() => setActiveSection('differentials')}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeSection === 'differentials'
-                ? 'bg-white text-sky-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-slate-900 text-teal-700 shadow-sm'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <HelpCircle className="h-3.5 w-3.5" />
@@ -596,8 +596,8 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
             onClick={() => setActiveSection('assessment')}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeSection === 'assessment'
-                ? 'bg-white text-sky-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-slate-900 text-teal-700 shadow-sm'
+                : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <FileCheck className="h-3.5 w-3.5" />
@@ -618,7 +618,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-semibold text-slate-800">Formally Attested Diagnoses</h3>
+              <h3 className="text-base font-semibold text-slate-200">Formally Attested Diagnoses</h3>
               <p className="text-xs text-slate-500">
                 Standardized diagnostic descriptions with offline ICD-10 codification.
               </p>
@@ -626,7 +626,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
             <button
               type="button"
               onClick={() => setShowAddDiagnosis(!showAddDiagnosis)}
-              className="flex items-center gap-1.5 rounded-md bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-700 transition"
+              className="flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition"
             >
               <Plus className="h-4 w-4" />
               <span>Record Diagnosis</span>
@@ -635,12 +635,12 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
 
           {/* Add Diagnosis Form */}
           {showAddDiagnosis && (
-            <form onSubmit={handleCreateDiagnosis} className="rounded-lg border border-sky-100 bg-sky-50/50 p-4 space-y-4">
-              <div className="font-medium text-sm text-slate-800">Record New Clinical Diagnosis</div>
+            <form onSubmit={handleCreateDiagnosis} className="rounded-lg border border-teal-100 bg-teal-50/50 p-4 space-y-4">
+              <div className="font-medium text-sm text-slate-200">Record New Clinical Diagnosis</div>
 
               {/* Terminology Auto-complete Search Bar */}
               <div className="relative">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
                   Offline ICD-10 Search & Terminology Lookup:
                 </label>
                 <div className="relative">
@@ -650,25 +650,25 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     value={termQuery}
                     onChange={(e) => setTermQuery(e.target.value)}
                     placeholder="Type code or term (e.g., 'Malaria', 'A09', 'Hypertension', 'Diabetes', 'Pneumonia')..."
-                    className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white"
+                    className="w-full rounded-md border border-slate-700 pl-9 pr-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900"
                   />
                 </div>
 
                 {showTermResults && termResults.length > 0 && (
-                  <div className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border border-slate-200 bg-white p-1 shadow-lg">
+                  <div className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border border-slate-800 bg-slate-900 p-1 shadow-lg">
                     {termResults.map((t) => (
                       <div
                         key={t.code}
                         onClick={() => selectTerm(t)}
-                        className="cursor-pointer rounded px-3 py-2 text-sm hover:bg-sky-50 transition flex items-center justify-between"
+                        className="cursor-pointer rounded px-3 py-2 text-sm hover:bg-teal-50 transition flex items-center justify-between"
                       >
                         <div>
-                          <div className="font-semibold text-slate-800">{t.display}</div>
+                          <div className="font-semibold text-slate-200">{t.display}</div>
                           <div className="text-xs text-slate-500">
                             {t.category} {t.synonyms?.length ? `• ${t.synonyms.join(', ')}` : ''}
                           </div>
                         </div>
-                        <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800">
+                        <span className="rounded bg-teal-100 px-2 py-0.5 text-xs font-bold text-teal-800">
                           {t.code}
                         </span>
                       </div>
@@ -679,7 +679,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Diagnosis Narrative / Description: *
                   </label>
                   <input
@@ -688,27 +688,27 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     value={diagnosisForm.diagnosisText}
                     onChange={(e) => setDiagnosisForm({ ...diagnosisForm, diagnosisText: e.target.value })}
                     placeholder="e.g., Severe Malaria with cerebral complications"
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">ICD-10 Code:</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">ICD-10 Code:</label>
                     <input
                       type="text"
                       value={diagnosisForm.diagnosisCode}
                       onChange={(e) => setDiagnosisForm({ ...diagnosisForm, diagnosisCode: e.target.value })}
                       placeholder="e.g., B50.0"
-                      className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white font-mono"
+                      className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Coding System:</label>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Coding System:</label>
                     <input
                       type="text"
                       value={diagnosisForm.codingSystem}
                       onChange={(e) => setDiagnosisForm({ ...diagnosisForm, codingSystem: e.target.value })}
-                      className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm bg-slate-50 text-slate-600 focus:outline-none"
+                      className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm bg-slate-950 text-slate-400 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -716,11 +716,11 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Diagnosis Role:</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Diagnosis Role:</label>
                   <select
                     value={diagnosisForm.diagnosisType}
                     onChange={(e) => setDiagnosisForm({ ...diagnosisForm, diagnosisType: e.target.value as DiagnosisType })}
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none"
                   >
                     <option value="PRIMARY">PRIMARY (Main condition under care)</option>
                     <option value="SECONDARY">SECONDARY (Comorbid condition)</option>
@@ -730,11 +730,11 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Diagnostic Certainty:</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Diagnostic Certainty:</label>
                   <select
                     value={diagnosisForm.certainty}
                     onChange={(e) => setDiagnosisForm({ ...diagnosisForm, certainty: e.target.value as DiagnosisCertainty })}
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none"
                   >
                     <option value="CONFIRMED">CONFIRMED (Definitive clinical confirmation)</option>
                     <option value="PROVISIONAL">PROVISIONAL (High clinical probability)</option>
@@ -742,13 +742,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Clinical Context / Onset:</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Clinical Context / Onset:</label>
                   <input
                     type="text"
                     value={diagnosisForm.onsetContext}
                     onChange={(e) => setDiagnosisForm({ ...diagnosisForm, onsetContext: e.target.value })}
                     placeholder="e.g., Acute 3-day fever following travel"
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900"
                   />
                 </div>
               </div>
@@ -757,13 +757,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddDiagnosis(false)}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                  className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-950 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-sky-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-700 transition"
+                  className="rounded-md bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition"
                 >
                   Confirm & Attest Diagnosis
                 </button>
@@ -774,7 +774,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
           {/* Diagnoses List */}
           <div className="space-y-2">
             {diagnoses.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+              <div className="rounded-lg border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">
                 No diagnoses recorded for this patient. Click "Record Diagnosis" to document with ICD-10.
               </div>
             ) : (
@@ -787,8 +787,8 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     key={dx.id}
                     className={`rounded-lg border p-4 transition ${
                       isEnteredInError
-                        ? 'border-slate-200 bg-slate-50/70 opacity-60'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
+                        ? 'border-slate-800 bg-slate-950/70 opacity-60'
+                        : 'border-slate-800 bg-slate-900 hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
@@ -796,13 +796,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                         <div className="flex items-center gap-2">
                           <span
                             className={`font-semibold text-sm ${
-                              isEnteredInError ? 'line-through text-slate-500' : 'text-slate-900'
+                              isEnteredInError ? 'line-through text-slate-500' : 'text-slate-100'
                             }`}
                           >
                             {dx.diagnosisText || dx.description}
                           </span>
                           {(dx.diagnosisCode || dx.code) && (
-                            <span className="rounded bg-sky-50 px-2 py-0.5 text-xs font-mono font-semibold text-sky-700 border border-sky-200">
+                            <span className="rounded bg-teal-50 px-2 py-0.5 text-xs font-mono font-semibold text-teal-700 border border-teal-200">
                               {dx.diagnosisCode || dx.code} ({dx.codingSystem || 'ICD-10'})
                             </span>
                           )}
@@ -817,13 +817,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                           >
                             {isEnteredInError ? 'ENTERED IN ERROR' : dx.certainty || dx.status}
                           </span>
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-400">
                             {dx.diagnosisType || dx.type || 'PRIMARY'}
                           </span>
                         </div>
 
                         {dx.onsetContext && (
-                          <div className="text-xs text-slate-600">Context: {dx.onsetContext}</div>
+                          <div className="text-xs text-slate-400">Context: {dx.onsetContext}</div>
                         )}
 
                         <div className="flex items-center gap-3 text-xs text-slate-400 pt-1">
@@ -865,7 +865,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                                 secondaryValue: '',
                               })
                             }
-                            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-300 transition"
                             title="Correct / Amend diagnosis"
                           >
                             <Edit3 className="h-4 w-4" />
@@ -903,7 +903,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-semibold text-slate-800">Master Problem List</h3>
+              <h3 className="text-base font-semibold text-slate-200">Master Problem List</h3>
               <p className="text-xs text-slate-500">
                 Longitudinal tracking of patient chronic and acute health issues across encounters.
               </p>
@@ -911,7 +911,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
             <button
               type="button"
               onClick={() => setShowAddProblem(!showAddProblem)}
-              className="flex items-center gap-1.5 rounded-md bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-700 transition"
+              className="flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition"
             >
               <Plus className="h-4 w-4" />
               <span>Add Problem</span>
@@ -920,26 +920,26 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
 
           {/* Add Problem Form */}
           {showAddProblem && (
-            <form onSubmit={handleCreateProblem} className="rounded-lg border border-sky-100 bg-sky-50/50 p-4 space-y-4">
-              <div className="font-medium text-sm text-slate-800">Add to Longitudinal Problem List</div>
+            <form onSubmit={handleCreateProblem} className="rounded-lg border border-teal-100 bg-teal-50/50 p-4 space-y-4">
+              <div className="font-medium text-sm text-slate-200">Add to Longitudinal Problem List</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Problem Description: *</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Problem Description: *</label>
                   <input
                     type="text"
                     required
                     value={problemForm.description}
                     onChange={(e) => setProblemForm({ ...problemForm, description: e.target.value })}
                     placeholder="e.g., Essential Hypertension, Stage 2"
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Priority / Clinical Acuity:</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Priority / Clinical Acuity:</label>
                   <select
                     value={problemForm.priority}
                     onChange={(e) => setProblemForm({ ...problemForm, priority: e.target.value as ProblemPriority })}
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none"
                   >
                     <option value="routine">Routine</option>
                     <option value="low">Low</option>
@@ -951,22 +951,22 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Clinical Details / Notes:</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Clinical Details / Notes:</label>
                   <input
                     type="text"
                     value={problemForm.clinicalDescription}
                     onChange={(e) => setProblemForm({ ...problemForm, clinicalDescription: e.target.value })}
                     placeholder="e.g., Target organ evaluation pending"
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Estimated Onset Date:</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Estimated Onset Date:</label>
                   <input
                     type="date"
                     value={problemForm.onsetDate}
                     onChange={(e) => setProblemForm({ ...problemForm, onsetDate: e.target.value })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900"
                   />
                 </div>
               </div>
@@ -975,13 +975,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddProblem(false)}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                  className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-950 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-sky-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-700 transition"
+                  className="rounded-md bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition"
                 >
                   Record Problem
                 </button>
@@ -992,7 +992,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
           {/* Problem List */}
           <div className="space-y-2">
             {problems.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+              <div className="rounded-lg border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">
                 No problems recorded on master problem list.
               </div>
             ) : (
@@ -1005,10 +1005,10 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     key={prob.id}
                     className={`rounded-lg border p-4 transition ${
                       isError
-                        ? 'border-slate-200 bg-slate-50 opacity-60'
+                        ? 'border-slate-800 bg-slate-950 opacity-60'
                         : isResolved
-                        ? 'border-slate-200 bg-slate-50/50'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
+                        ? 'border-slate-800 bg-slate-950/50'
+                        : 'border-slate-800 bg-slate-900 hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
@@ -1016,7 +1016,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                         <div className="flex items-center gap-2">
                           <span
                             className={`font-semibold text-sm ${
-                              isError ? 'line-through text-slate-400' : 'text-slate-900'
+                              isError ? 'line-through text-slate-400' : 'text-slate-100'
                             }`}
                           >
                             {prob.description}
@@ -1024,7 +1024,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                           <span
                             className={`rounded px-2 py-0.5 text-[11px] font-bold ${
                               prob.status === 'ACTIVE'
-                                ? 'bg-sky-100 text-sky-800'
+                                ? 'bg-teal-100 text-teal-800'
                                 : isResolved
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : 'bg-rose-100 text-rose-800'
@@ -1032,13 +1032,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                           >
                             {prob.status}
                           </span>
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-400">
                             {prob.priority} priority
                           </span>
                         </div>
 
                         {prob.clinicalDescription && (
-                          <div className="text-xs text-slate-600">{prob.clinicalDescription}</div>
+                          <div className="text-xs text-slate-400">{prob.clinicalDescription}</div>
                         )}
 
                         {isResolved && prob.resolutionReason && (
@@ -1106,7 +1106,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-semibold text-slate-800">Differential Considerations</h3>
+              <h3 className="text-base font-semibold text-slate-200">Differential Considerations</h3>
               <p className="text-xs text-slate-500">
                 Hypotheses evaluated during clinical diagnostic workup, with supporting and contradictory evidence.
               </p>
@@ -1114,7 +1114,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
             <button
               type="button"
               onClick={() => setShowAddDifferential(!showAddDifferential)}
-              className="flex items-center gap-1.5 rounded-md bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-700 transition"
+              className="flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition"
             >
               <Plus className="h-4 w-4" />
               <span>Add Consideration</span>
@@ -1123,27 +1123,27 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
 
           {/* Add Differential Form */}
           {showAddDifferential && (
-            <form onSubmit={handleCreateDifferential} className="rounded-lg border border-sky-100 bg-sky-50/50 p-4 space-y-4">
-              <div className="font-medium text-sm text-slate-800">New Differential Diagnostic Hypothesis</div>
+            <form onSubmit={handleCreateDifferential} className="rounded-lg border border-teal-100 bg-teal-50/50 p-4 space-y-4">
+              <div className="font-medium text-sm text-slate-200">New Differential Diagnostic Hypothesis</div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Diagnostic Hypothesis: *</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Diagnostic Hypothesis: *</label>
                   <input
                     type="text"
                     required
                     value={differentialForm.diagnosisText}
                     onChange={(e) => setDifferentialForm({ ...differentialForm, diagnosisText: e.target.value })}
                     placeholder="e.g., Bacterial Meningitis vs Viral Encephalitis"
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Initial Confidence Level:</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Initial Confidence Level:</label>
                   <select
                     value={differentialForm.confidenceLevel}
                     onChange={(e) => setDifferentialForm({ ...differentialForm, confidenceLevel: e.target.value as any })}
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none"
                   >
                     <option value="low">Low Confidence</option>
                     <option value="moderate">Moderate Confidence</option>
@@ -1153,13 +1153,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Clinical Rationale:</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Clinical Rationale:</label>
                 <textarea
                   rows={2}
                   value={differentialForm.rationale}
                   onChange={(e) => setDifferentialForm({ ...differentialForm, rationale: e.target.value })}
                   placeholder="Explain why this differential is being actively considered..."
-                  className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none bg-white"
+                  className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none bg-slate-900"
                 />
               </div>
 
@@ -1173,7 +1173,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                       value={differentialForm.supportingFinding}
                       onChange={(e) => setDifferentialForm({ ...differentialForm, supportingFinding: e.target.value })}
                       placeholder="e.g., Nuchal rigidity, Kernig positive"
-                      className="flex-1 rounded-md border border-slate-300 px-3 py-1 text-sm bg-white"
+                      className="flex-1 rounded-md border border-slate-700 px-3 py-1 text-sm bg-slate-900"
                     />
                     <button
                       type="button"
@@ -1209,7 +1209,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                       value={differentialForm.contradictoryFinding}
                       onChange={(e) => setDifferentialForm({ ...differentialForm, contradictoryFinding: e.target.value })}
                       placeholder="e.g., Normal CSF protein, no focal signs"
-                      className="flex-1 rounded-md border border-slate-300 px-3 py-1 text-sm bg-white"
+                      className="flex-1 rounded-md border border-slate-700 px-3 py-1 text-sm bg-slate-900"
                     />
                     <button
                       type="button"
@@ -1241,13 +1241,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddDifferential(false)}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                  className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-950 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-sky-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-700 transition"
+                  className="rounded-md bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition"
                 >
                   Save Differential
                 </button>
@@ -1258,7 +1258,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
           {/* Differential List */}
           <div className="space-y-3">
             {differentials.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+              <div className="rounded-lg border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">
                 No active differential diagnostic considerations documented for this encounter.
               </div>
             ) : (
@@ -1272,10 +1272,10 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     key={diff.id}
                     className={`rounded-lg border p-4 transition ${
                       isRuledOut
-                        ? 'border-slate-200 bg-slate-50/70 opacity-60'
+                        ? 'border-slate-800 bg-slate-950/70 opacity-60'
                         : isPromoted
                         ? 'border-emerald-200 bg-emerald-50/30'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
+                        : 'border-slate-800 bg-slate-900 hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
@@ -1283,7 +1283,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                         <div className="flex items-center gap-2">
                           <span
                             className={`font-semibold text-sm ${
-                              isRuledOut ? 'line-through text-slate-500' : 'text-slate-900'
+                              isRuledOut ? 'line-through text-slate-500' : 'text-slate-100'
                             }`}
                           >
                             {diff.diagnosisText}
@@ -1295,19 +1295,19 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                                 : isRuledOut
                                 ? 'bg-rose-100 text-rose-800'
                                 : isDeprioritized
-                                ? 'bg-slate-200 text-slate-700'
+                                ? 'bg-slate-200 text-slate-300'
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
                             {diff.status}
                           </span>
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-400">
                             {diff.confidenceLevel} confidence
                           </span>
                         </div>
 
                         {diff.rationale && (
-                          <p className="text-xs text-slate-600 leading-relaxed">{diff.rationale}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{diff.rationale}</p>
                         )}
 
                         {/* Evidence Chips */}
@@ -1355,7 +1355,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                           <button
                             type="button"
                             onClick={() => handlePromoteDifferential(diff.id, 'PROVISIONAL')}
-                            className="rounded border border-sky-300 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100 transition"
+                            className="rounded border border-teal-300 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100 transition"
                             title="Promote to provisional diagnosis"
                           >
                             Promote to Working
@@ -1393,7 +1393,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-semibold text-slate-800">Holistic Clinical Assessment & Synthesis</h3>
+              <h3 className="text-base font-semibold text-slate-200">Holistic Clinical Assessment & Synthesis</h3>
               <p className="text-xs text-slate-500">
                 Unified clinical synthesis, reasoning, diagnostic certainty, and cryptographically sealed attestation.
               </p>
@@ -1426,7 +1426,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                   type="button"
                   disabled={isAssessmentSubmitting}
                   onClick={handleSaveAssessment}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                  className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-950 transition"
                 >
                   Save Draft
                 </button>
@@ -1445,9 +1445,9 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
           </div>
 
           {/* Assessment Editor / Viewer */}
-          <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
+          <div className="rounded-lg border border-slate-800 bg-slate-900 p-5 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
                 Overall Clinical Impression: *
               </label>
               <textarea
@@ -1458,13 +1458,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                   setAssessmentDraft({ ...assessmentDraft, overallClinicalImpression: e.target.value })
                 }
                 placeholder="Synthesize the patient's acute presentation, underlying pathology, and clinical trajectories..."
-                className="w-full rounded-md border border-slate-300 p-3 text-sm focus:border-sky-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-600"
+                className="w-full rounded-md border border-slate-700 p-3 text-sm focus:border-teal-500 focus:outline-none disabled:bg-slate-950 disabled:text-slate-400"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
                   Clinical Diagnostic Reasoning:
                 </label>
                 <textarea
@@ -1475,12 +1475,12 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     setAssessmentDraft({ ...assessmentDraft, clinicalReasoning: e.target.value })
                   }
                   placeholder="Rationale supporting the primary diagnosis over alternatives..."
-                  className="w-full rounded-md border border-slate-300 p-3 text-sm focus:border-sky-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-600"
+                  className="w-full rounded-md border border-slate-700 p-3 text-sm focus:border-teal-500 focus:outline-none disabled:bg-slate-950 disabled:text-slate-400"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
                   Clinical Uncertainty & Key Unknowns:
                 </label>
                 <textarea
@@ -1491,12 +1491,12 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     setAssessmentDraft({ ...assessmentDraft, uncertaintyComments: e.target.value })
                   }
                   placeholder="Diagnostic ambiguities, pending culture results, or red flags to monitor..."
-                  className="w-full rounded-md border border-slate-300 p-3 text-sm focus:border-sky-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-600"
+                  className="w-full rounded-md border border-slate-700 p-3 text-sm focus:border-teal-500 focus:outline-none disabled:bg-slate-950 disabled:text-slate-400"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+            <div className="flex items-center justify-between border-t border-slate-800 pt-3 text-xs text-slate-500">
               <div className="flex items-center gap-4">
                 <span>
                   Linked Problems: <strong>{problems.filter((p) => p.status === 'ACTIVE').length} active</strong>
@@ -1526,13 +1526,13 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
       {/* ===================================================================== */}
       {activeDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h4 className="text-base font-semibold text-slate-900">{activeDialog.title}</h4>
+          <div className="w-full max-w-md rounded-xl bg-slate-900 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h4 className="text-base font-semibold text-slate-100">{activeDialog.title}</h4>
               <button
                 type="button"
                 onClick={() => setActiveDialog(null)}
-                className="rounded p-1 text-slate-400 hover:text-slate-600"
+                className="rounded p-1 text-slate-400 hover:text-slate-400"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1541,7 +1541,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
             {activeDialog.type === 'correct_dx' ? (
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Corrected Diagnosis Text: *
                   </label>
                   <input
@@ -1549,11 +1549,11 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     required
                     value={activeDialog.textValue}
                     onChange={(e) => setActiveDialog({ ...activeDialog, textValue: e.target.value })}
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Clinical Amendment Reason: *
                   </label>
                   <input
@@ -1562,14 +1562,14 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     value={activeDialog.secondaryValue || ''}
                     onChange={(e) => setActiveDialog({ ...activeDialog, secondaryValue: e.target.value })}
                     placeholder="e.g., Blood culture confirmed Klebsiella pneumoniae"
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm"
                   />
                 </div>
               </div>
             ) : activeDialog.type === 'amend_assmt' ? (
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Clinical Reason for Amendment: *
                   </label>
                   <input
@@ -1578,24 +1578,24 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                     value={activeDialog.textValue}
                     onChange={(e) => setActiveDialog({ ...activeDialog, textValue: e.target.value })}
                     placeholder="e.g., Deteriorating respiratory mechanics post-lumbar puncture"
-                    className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                    className="w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Amended Overall Impression:
                   </label>
                   <textarea
                     rows={3}
                     value={activeDialog.secondaryValue || ''}
                     onChange={(e) => setActiveDialog({ ...activeDialog, secondaryValue: e.target.value })}
-                    className="w-full rounded-md border border-slate-300 p-2 text-sm"
+                    className="w-full rounded-md border border-slate-700 p-2 text-sm"
                   />
                 </div>
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
                   Required Clinical Reason / Rationale: *
                 </label>
                 <textarea
@@ -1604,7 +1604,7 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
                   value={activeDialog.textValue}
                   onChange={(e) => setActiveDialog({ ...activeDialog, textValue: e.target.value })}
                   placeholder="Explain why this action is being taken for audit compliance..."
-                  className="w-full rounded-md border border-slate-300 p-2.5 text-sm focus:border-sky-500 focus:outline-none"
+                  className="w-full rounded-md border border-slate-700 p-2.5 text-sm focus:border-teal-500 focus:outline-none"
                 />
               </div>
             )}
@@ -1613,14 +1613,14 @@ export const ClinicalAssessmentTab: React.FC<ClinicalAssessmentTabProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveDialog(null)}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-950 transition"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleDialogSubmit}
-                className="rounded-md bg-sky-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-700 transition"
+                className="rounded-md bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition"
               >
                 Confirm & Record
               </button>
