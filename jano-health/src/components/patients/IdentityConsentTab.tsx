@@ -14,6 +14,7 @@ import { PatientConsent, EmergencyAccessRequest, ConsentAuditEntry } from '../..
 import { longitudinalIdentityService } from '../../services/identity/longitudinalIdentityService';
 import { consentPolicyEngine } from '../../services/consent/consentPolicyEngine';
 import { useAuth } from '../../services/security/authContext';
+import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
 
 interface IdentityConsentTabProps {
   patientId: string;
@@ -130,6 +131,13 @@ export const IdentityConsentTab: React.FC<IdentityConsentTabProps> = ({ patientI
 
   return (
     <div className="space-y-6 p-1">
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-xs text-slate-200">
+        <div className="flex items-center justify-between gap-3">
+          <strong className="text-amber-300">Fayda national identity anchor</strong>
+          <span className="rounded-full border border-amber-500/40 px-2 py-1 font-mono text-[10px] text-amber-300">{nationalIdentityService.getAdapterStatus()}</span>
+        </div>
+        <p className="mt-2 leading-relaxed text-slate-400">This Jano-local identity remains provisional until an authorized Fayda integration verifies it. This demo does not collect, store, or claim to verify a national ID number.</p>
+      </div>
       {actionMessage && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-4 py-2.5 rounded-lg flex items-center justify-between">
           <span>{actionMessage}</span>

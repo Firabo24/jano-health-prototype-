@@ -167,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [currentUser.role, activeTab, filteredGroups, onTabChange]);
 
   return (
-    <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 select-none">
+    <aside className="w-64 bg-slate-950 border-r border-slate-800 flex flex-col shrink-0 select-none">
       <div className="flex-1 overflow-y-auto py-3 px-2 space-y-4 text-slate-300 scrollbar-thin">
         {filteredGroups.map((group) => (
           <div key={group.title} className="space-y-1">
@@ -216,13 +216,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Footer System Status Banner */}
       <div className="p-3 border-t border-slate-800/80 bg-slate-950/40 text-[11px] text-slate-400 space-y-1 font-mono">
         <div className="flex items-center justify-between">
-          <span>Security Ledger</span>
-          <span className="text-emerald-400 font-semibold flex items-center gap-1">
+          <span>Environment</span>
+          <span className="text-amber-300 font-semibold flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
             ACTIVE
           </span>
         </div>
-        <p className="text-[10px] text-slate-400">Node: District-Mesh v1.0</p>
+        <p className="text-[10px] text-slate-400">Fayda integration: NOT CONFIGURED</p>
       </div>
     </aside>
   );

@@ -199,10 +199,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 Jano Health
               </h1>
               <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-teal-900/70 text-teal-300 border border-teal-700/60">
-                EHR Foundation
+                Care Infrastructure
               </span>
             </div>
-            <p className="text-xs text-slate-400">Offline-First Clinical Decision Support & Health Information System</p>
+            <p className="text-xs text-slate-400">Care. Connected. Intelligent. Anywhere.</p>
           </div>
         </div>
 
@@ -219,7 +219,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <span className="font-semibold uppercase tracking-wider font-mono">Development & Multi-Role Demo Environment</span>
             <span className="text-slate-400">|</span>
-            <span className="text-slate-300">10 Realistic Synthetic Clinical Identities Configured</span>
+            <span className="text-slate-300">Synthetic demo accounts only — no real patient identities</span>
           </div>
         )}
       </div>
