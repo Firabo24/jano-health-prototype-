@@ -25,57 +25,21 @@ export class InteroperabilityTrainingService {
   }
 
   private seedBaseline() {
-    // Interoperability test
-    const test1: InteroperabilityConformanceTest = {
-      testId: 'test-fhir-r4-patient-bundle',
+    // A local FHIR mapping check is a planned test case, not a recorded pass or
+    // an external bilateral conformance result.
+    const test: InteroperabilityConformanceTest = {
+      testId: 'test-fhir-r4-patient-bundle-plan',
       protocol: 'FHIR_R4',
       profileUri: 'http://hl7.org/fhir/StructureDefinition/Bundle',
-      endpointUrl: 'http://localhost:3000/api/fhir/Bundle',
+      endpointUrl: 'NOT_CONFIGURED — no external counterpart endpoint',
       executionMode: 'OFFLINE_SYNTACTIC_VALIDATION',
-      testResult: 'PASSED',
-      conformanceFindings: [
-        'Deterministic translation of Jano Patient & Encounter entities to FHIR R4 Bundle compliant.',
-        'LOINC and ICD-11 coding elements mapped successfully.',
-      ],
-      testedAt: '2026-09-02T11:00:00Z',
-      isOfficialBilateralAgreement: false, // Invariant: synthetic test is not official government sign-off
+      testResult: 'NOT_RUN',
+      conformanceFindings: ['Not executed. No external counterpart or independent conformance environment is configured.'],
+      isOfficialBilateralAgreement: false,
     };
-    this.interopTests.set(test1.testId, test1);
-
-    // Workforce Training Record
-    const tr1: WorkforceTrainingRecord = {
-      trainingRecordId: 'train-rec-dr-mkwawa-01',
-      userId: 'usr-clin-001',
-      userName: 'Dr. Joseph Ndunguru, MD',
-      role: 'physician',
-      facilityId: 'fac-amgh',
-      moduleCode: 'MOD-CLIN-01-OFFLINE-CORE',
-      moduleTitle: 'Offline-First Clinical Documentation & Safety Fallback Procedures',
-      completionDate: '2026-08-25T16:00:00Z',
-      competencyScorePercent: 98,
-      isCompetencyVerified: true,
-      supervisedHoursCompleted: 16,
-      supervisedBy: 'Dr. Amina Said, CSO',
-      unsupervisedClinicalAccessApproved: true,
-    };
-    this.trainingRecords.set(tr1.trainingRecordId, tr1);
-
-    const tr2: WorkforceTrainingRecord = {
-      trainingRecordId: 'train-rec-nurse-mwamba-02',
-      userId: 'usr-nurse-002',
-      userName: 'Nurse Grace Mwamba',
-      role: 'nurse',
-      facilityId: 'fac-amgh',
-      moduleCode: 'MOD-TRIAGE-02-RED-FLAGS',
-      moduleTitle: 'Emergency Acute Triage & Pediatric Weight-Clamping Verification',
-      completionDate: '2026-08-26T14:30:00Z',
-      competencyScorePercent: 95,
-      isCompetencyVerified: true,
-      supervisedHoursCompleted: 12,
-      supervisedBy: 'Dr. Joseph Ndunguru, MD',
-      unsupervisedClinicalAccessApproved: true,
-    };
-    this.trainingRecords.set(tr2.trainingRecordId, tr2);
+    test.isOfficialBilateralAgreement = false;
+    this.interopTests.set(test.testId, test);
+    // No workforce training or competency-verification records have been supplied.
   }
 
   // --- Interoperability ---
@@ -106,7 +70,10 @@ export class InteroperabilityTrainingService {
     const canApprove =
       input.competencyScorePercent >= 80 &&
       input.isCompetencyVerified &&
-      input.supervisedHoursCompleted >= 8;
+      input.supervisedHoursCompleted >= 8 &&
+      Boolean(input.competencyEvidenceRef?.trim()) &&
+      Boolean(input.verifiedBy?.trim()) &&
+      input.verifiedBy !== input.userId;
 
     const record: WorkforceTrainingRecord = {
       ...input,
