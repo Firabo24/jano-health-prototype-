@@ -59,7 +59,7 @@ export class ScaleDecisionService {
       gateId: 'gate-single-to-multi-01',
       programId: 'prog-multisite-east-africa',
       scope: 'SINGLE_TO_MULTI_SITE',
-      targetCandidateSiteId: 'site-kilima-02',
+      targetCandidateSiteId: 'site-addis-demo-02',
       technicalPrerequisitesSatisfied: true,
       clinicalSafetyPrerequisitesSatisfied: true,
       governancePrerequisitesSatisfied: true,
@@ -74,7 +74,7 @@ export class ScaleDecisionService {
     const d1: ScaleDecisionRecord = {
       decisionId: 'dec-scale-001',
       programId: 'prog-multisite-east-africa',
-      participatingSiteIds: ['site-amani-01', 'site-kilima-02'],
+      participatingSiteIds: ['site-shambu-demo-01', 'site-addis-demo-02'],
       decisionType: 'CONTINUE_PILOT',
       scorecard: scorecard1,
       evidenceQualitySummary: 'Evidence Level B: Multi-site controlled prospective pilot data across 2 distinct facilities.',
