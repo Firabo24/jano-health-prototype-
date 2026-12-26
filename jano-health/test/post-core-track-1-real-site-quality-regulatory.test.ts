@@ -66,147 +66,126 @@ async function runPostCoreTrack1Tests() {
   console.log('================================================================\n');
 
   // --------------------------------------------------------------------------
-  // 1. Real-Site Deployment Records & Rugged Hardware Topologies
+  // 1. Synthetic Site-Planning Fixture — No Real Deployment
   // --------------------------------------------------------------------------
-  console.log('--- 1. Real-Site Deployment Records & Rugged Hardware Topologies ---');
+  console.log('--- 1. Synthetic Site-Planning Fixture — No Real Deployment ---');
   const deployments = realSiteDeploymentService.getAllDeployments();
-  assert(deployments.length > 0, 'Real site deployment records initialized');
+  assert(deployments.length > 0, 'A synthetic planning fixture is initialized');
 
-  const mainDep = realSiteDeploymentService.getDeployment('dep-site-tz-mkwawa-01');
-  assert(!!mainDep, 'Target deployment dep-site-tz-mkwawa-01 retrieved');
-  assert(mainDep?.facilityId === 'fac-amgh', 'Deployment scoped to correct facility fac-amgh');
-  assert(mainDep?.topology === 'FACILITY_LOCAL_HUB', 'Deployment models rugged FACILITY_LOCAL_HUB topology');
-  assert(mainDep?.hardwareSpec.deviceCount === 12, 'Tracks exact physical tablet count (12 rugged devices)');
-  assert(mainDep?.hardwareSpec.batteryBackupPresent === true, 'Tracks physical solar/battery backup infrastructure');
-  assert(mainDep?.hardwareSpec.localNetworkType === 'OFFLINE_MESH', 'Tracks local offline mesh communication');
+  const mainDep = realSiteDeploymentService.getDeployment('dep-site-shambu-demo-01');
+  assert(!!mainDep, 'Synthetic Shambu planning fixture retrieved');
+  assert(mainDep?.facilityId === 'fac-shambu-demo-hc', 'Fixture uses the Shambu demonstration facility identifier');
+  assert(mainDep?.siteName.includes('Synthetic Site Scenario') === true, 'Fixture is explicitly labelled synthetic');
+  assert(mainDep?.state === 'PLANNED', 'No facility deployment is represented as activated');
+  assert(mainDep?.topology === 'NOT_CONFIGURED', 'No physical site topology is claimed');
+  assert(mainDep?.hardwareSpec.deviceCount === 0, 'No site devices are claimed as provisioned');
+  assert(mainDep?.hardwareSpec.batteryBackupPresent === false, 'No physical backup infrastructure is claimed');
+  assert(mainDep?.hardwareSpec.localNetworkType === 'NOT_CONFIGURED', 'No site network is claimed as configured');
+  assert(mainDep?.hasEmpiricalActivityEvidence === false, 'No empirical site activity evidence is present');
+  assert(mainDep?.activityEvidenceArtifacts.length === 0, 'No site activity artifacts are fabricated');
 
   // --------------------------------------------------------------------------
-  // 2. Empirical Activity Evidence Enforcement
+  // 2. Prototype Fail-Closed Deployment Lifecycle
   // --------------------------------------------------------------------------
-  console.log('\n--- 2. Empirical Activity Evidence Enforcement ---');
-  assert(mainDep?.hasEmpiricalActivityEvidence === true, 'Real deployment has empirical activity evidence');
-  assert(mainDep?.activityEvidenceArtifacts.length >= 3, 'Multiple empirical deployment artifacts recorded');
-
-  // Test fail-closed: new deployment without empirical evidence cannot be ACTIVATED
+  console.log('\n--- 2. Prototype Fail-Closed Deployment Lifecycle ---');
   const unverifiedDep = realSiteDeploymentService.createDeployment({
     deploymentId: 'dep-unverified-site-02',
-    organizationId: 'org-tanzania-health',
-    facilityId: 'fac-rural-02',
-    siteName: 'Kilombero Outpost Clinic',
-    jurisdiction: 'Tanzania',
-    deploymentVersion: '2.5.0-prod',
+    organizationId: 'org-jano-ethiopia-demo',
+    facilityId: 'fac-ambo-demo-clinic',
+    siteName: 'Ambo Demonstration Rural Clinic — Synthetic Scenario',
+    jurisdiction: 'West Shewa Zone, Ethiopia — prototype only',
+    deploymentVersion: '2.5.0-demo',
     databaseVersion: 25,
-    configurationVersion: 'cfg-outpost-v25',
-    topology: 'STANDALONE_RUGGED_TABLET',
+    configurationVersion: 'cfg-ambo-demo-v25',
+    topology: 'NOT_CONFIGURED',
     hardwareSpec: {
-      deviceCount: 2,
-      primaryHardware: 'Active Tab 3',
+      deviceCount: 0,
+      primaryHardware: 'Not provisioned — synthetic fixture only',
       batteryBackupPresent: false,
-      localNetworkType: 'OFFLINE_MESH',
+      localNetworkType: 'NOT_CONFIGURED',
     },
-    enabledModules: ['TRIAGE', 'SOAP_ENCOUNTER'],
+    enabledModules: [],
     enabledAiCapabilities: [],
     externalIntegrations: [],
     responsiblePersonnel: {
-      siteLead: 'Clinical Officer Peter',
-      deploymentEngineer: 'Eng. Sarah Kweka',
-      clinicalSafetyOfficer: 'Dr. Amina Said, CSO',
-      qualityManager: 'David Mrosso, QMS Lead',
+      siteLead: 'Not appointed — no live site deployment',
+      deploymentEngineer: 'Not appointed — no live site deployment',
+      clinicalSafetyOfficer: 'Not appointed — no live site deployment',
+      qualityManager: 'Not appointed — no live site deployment',
     },
-    plannedDate: '2026-10-01T08:00:00Z',
+    plannedDate: '',
   });
 
-  assert(unverifiedDep.state === 'PLANNED', 'New deployment created in PLANNED state');
+  assert(unverifiedDep.state === 'PLANNED', 'New deployment fixture starts in PLANNED state');
   const activateAttempt = realSiteDeploymentService.advanceDeploymentLifecycle(
     'dep-unverified-site-02',
     'ACTIVATED',
-    'eng-kweka'
+    'synthetic-test-actor'
   );
-  assert(activateAttempt.success === false, 'HARD INVARIANT: Activation rejected without empirical evidence');
+  assert(activateAttempt.success === false, 'Prototype rejects real-site activation');
   assert(
-    activateAttempt.reason?.includes('empirical deployment activity evidence') === true,
-    'Rejection explicitly notes missing empirical activity evidence'
+    activateAttempt.reason?.includes('prototype cannot') === true,
+    'Rejection explains that live deployment is disabled in the prototype'
   );
 
-  // Now attach verified evidence artifact and retry activation
-  const activateWithEvidence = realSiteDeploymentService.advanceDeploymentLifecycle(
+  // Caller-supplied text must not be promoted to empirical evidence.
+  const activateWithUnverifiedText = realSiteDeploymentService.advanceDeploymentLifecycle(
     'dep-unverified-site-02',
     'ACTIVATED',
-    'eng-kweka',
-    'VERIFIED_BLE_PING_LOG_HASH_98b3c'
+    'synthetic-test-actor',
+    'FAKE_EVIDENCE_HASH_DO_NOT_TRUST'
   );
-  assert(activateWithEvidence.success === true, 'Activation succeeds once empirical evidence artifact is attached');
-  assert(activateWithEvidence.deployment?.state === 'ACTIVATED', 'Deployment state successfully set to ACTIVATED');
+  assert(activateWithUnverifiedText.success === false, 'A text reference cannot authorize activation');
+  assert(activateWithUnverifiedText.deployment?.hasEmpiricalActivityEvidence === false, 'Unverified text does not mutate empirical-evidence state');
 
   // --------------------------------------------------------------------------
-  // 3. Formal 17-Category Site Acceptance Testing (SAT) Subsystem
+  // 3. Site Acceptance Testing Template — Pending, Not Passed
   // --------------------------------------------------------------------------
-  console.log('\n--- 3. Site Acceptance Testing (SAT) 17 Categories ---');
-  const satPlan = realSiteDeploymentService.getSatPlan('sat-dep-site-tz-mkwawa-01');
-  assert(!!satPlan, 'SAT Plan retrieved');
-  assert(satPlan?.overallStatus === 'PASSED', 'SAT Plan overall status is PASSED');
-  assert(satPlan?.criteria.length === 17, 'SAT Plan contains all 17 mandatory acceptance categories');
+  console.log('\n--- 3. Site Acceptance Testing Template — Pending, Not Passed ---');
+  const satPlan = realSiteDeploymentService.getSatPlan('sat-dep-site-shambu-demo-01');
+  assert(!!satPlan, 'Synthetic SAT template retrieved');
+  assert(satPlan?.overallStatus === 'IN_PROGRESS', 'SAT template remains IN_PROGRESS until real assessment');
+  assert(satPlan?.criteria.length === 17, 'SAT template contains all 17 planned acceptance categories');
+  assert(satPlan?.criteria.every((criterion) => criterion.status === 'PENDING'), 'No SAT criterion is falsely marked as passed');
+  assert(!satPlan?.approvalRecord, 'No site acceptance approval has been issued');
 
   const requiredCategories = [
-    'IDENTITY',
-    'ENCOUNTER',
-    'CLINICAL',
-    'LABORATORY',
-    'RADIOLOGY',
-    'MEDICATION',
-    'PHARMACY',
-    'EMERGENCY',
-    'REFERRAL',
-    'OFFLINE',
-    'SYNCHRONIZATION',
-    'SECURITY',
-    'INTEROPERABILITY',
-    'BACKUP',
-    'RESTORE',
-    'REPORTING',
-    'AI_GOVERNANCE',
+    'IDENTITY', 'ENCOUNTER', 'CLINICAL', 'LABORATORY', 'RADIOLOGY', 'MEDICATION',
+    'PHARMACY', 'EMERGENCY', 'REFERRAL', 'OFFLINE', 'SYNCHRONIZATION', 'SECURITY',
+    'INTEROPERABILITY', 'BACKUP', 'RESTORE', 'REPORTING', 'AI_GOVERNANCE',
   ];
   for (const cat of requiredCategories) {
-    const found = satPlan?.criteria.some((c) => c.category === cat);
-    assert(found === true, `SAT Plan includes category: ${cat}`);
+    assert(satPlan?.criteria.some((criterion) => criterion.category === cat) === true, `SAT template includes category: ${cat}`);
   }
 
   // --------------------------------------------------------------------------
-  // 4. SAT Mandatory Criteria & Governance Conditional Acceptance
+  // 4. SAT Acceptance Is Disabled Without Independent Facility Evidence
   // --------------------------------------------------------------------------
-  console.log('\n--- 4. SAT Mandatory Pass & Governed Conditional Acceptance ---');
-  // Attempt conditional acceptance without approver or justification
-  const condFail = realSiteDeploymentService.recordCriterionResult(
-    'sat-dep-site-tz-mkwawa-01',
+  console.log('\n--- 4. SAT Acceptance Is Disabled Without Independent Facility Evidence ---');
+  const conditionalAttempt = realSiteDeploymentService.recordCriterionResult(
+    'sat-dep-site-shambu-demo-01',
     'crit-sat-10-offline',
     {
       status: 'CONDITIONALLY_ACCEPTED',
-      observedResult: 'Pending final secondary tablet test',
-      testerId: 'tester-01',
+      observedResult: 'Synthetic test note only',
+      testerId: 'synthetic-test-actor',
+      conditionalApprovalJustification: 'Caller-supplied text is not independent site evidence.',
+      conditionalApproverId: 'synthetic-test-approver',
     }
   );
-  assert(condFail.success === false, 'HARD INVARIANT: Conditional SAT acceptance rejected without justification and approver');
+  assert(conditionalAttempt.success === false, 'Conditional acceptance is blocked in prototype mode');
 
-  // Provide proper governance justification
-  const condSuccess = realSiteDeploymentService.recordCriterionResult(
-    'sat-dep-site-tz-mkwawa-01',
+  const passAttempt = realSiteDeploymentService.recordCriterionResult(
+    'sat-dep-site-shambu-demo-01',
     'crit-sat-10-offline',
     {
-      status: 'CONDITIONALLY_ACCEPTED',
-      observedResult: 'Primary tablet 100% verified; secondary tablet scheduled for tomorrow',
-      testerId: 'tester-01',
-      conditionalApprovalJustification: 'Primary tablet offline operations fully verified with zero data loss.',
-      conditionalApproverId: 'dr-amina-said-cso',
+      status: 'PASSED',
+      observedResult: 'Synthetic pass claim',
+      testerId: 'synthetic-test-actor',
+      evidenceArtifact: 'FAKE_EVIDENCE_HASH_DO_NOT_TRUST',
     }
   );
-  assert(condSuccess.success === true, 'Governed conditional SAT acceptance accepted with documentation');
-
-  // Restore criterion to PASSED for downstream invariants
-  realSiteDeploymentService.recordCriterionResult('sat-dep-site-tz-mkwawa-01', 'crit-sat-10-offline', {
-    status: 'PASSED',
-    observedResult: 'Verified pass on rugged hardware at facility site.',
-    testerId: 'tester-eng-kweka',
-  });
+  assert(passAttempt.success === false, 'A synthetic or caller-supplied artifact cannot mark SAT as passed');
 
   // --------------------------------------------------------------------------
   // 5. Software Quality Management System (QMS) & Objectives
@@ -215,12 +194,13 @@ async function runPostCoreTrack1Tests() {
   const objectives = qualityManagementService.getAllObjectives();
   assert(objectives.length > 0, 'Internal quality objectives tracked');
   const offlineObj = objectives[0];
-  assert(offlineObj.status === 'ACHIEVED', 'Offline persistence quality objective is ACHIEVED');
-  assert(offlineObj.currentObservedMetric.includes('100% verified'), 'Quality metric backed by empirical observation');
+  assert(offlineObj.status === 'AT_RISK', 'Offline persistence objective remains AT_RISK until independently verified');
+  assert(offlineObj.currentObservedMetric.includes('NOT ASSESSED'), 'No facility-level performance metric is fabricated');
 
   const audits = qualityManagementService.getAllAudits();
   assert(audits.length > 0, 'Internal quality audits tracked');
   assert(audits[0].auditorType === 'INTERNAL_QUALITY_TEAM', 'Auditor type is internal quality peer');
+  assert(audits[0].status === 'PLANNED', 'No formal quality audit is claimed as completed');
   assert(audits[0].findings.length > 0, 'Quality audit tracks documented findings');
 
   // HARD INVARIANT: QMS records never claim external regulatory certification
@@ -237,12 +217,9 @@ async function runPostCoreTrack1Tests() {
   assert(capas.length > 0, 'CAPA records tracked');
   const capa1 = qualityManagementService.getCapa('capa-2026-004-clock-drift');
   assert(!!capa1, 'Clock-drift CAPA record retrieved');
-  assert(capa1?.state === 'CLOSED', 'Clock-drift CAPA is CLOSED');
-  assert(capa1?.isEffectivenessVerified === true, 'CAPA effectiveness is verified');
-  assert(
-    capa1?.effectivenessEmpiricalEvidence?.includes('variance <80ms') === true,
-    'CAPA has empirical effectiveness evidence'
-  );
+  assert(capa1?.state === 'INITIATED', 'Clock-drift CAPA remains open in the prototype');
+  assert(capa1?.isEffectivenessVerified === false, 'CAPA effectiveness has not been independently verified');
+  assert(!capa1?.effectivenessEmpiricalEvidence, 'No empirical effectiveness evidence is fabricated');
 
   // Test fail-closed on new CAPA
   const newCapa = qualityManagementService.createCapa({
@@ -262,19 +239,19 @@ async function runPostCoreTrack1Tests() {
   );
   assert(prematureClose.success === false, 'HARD INVARIANT: CAPA cannot be CLOSED without verified empirical evidence');
   assert(
-    prematureClose.reason?.includes('empirical verification of effectiveness') === true,
+    prematureClose.reason?.includes('disabled in this prototype') === true,
     'Rejection explains missing empirical verification'
   );
 
-  // Provide empirical evidence and close
+  // Caller-supplied text is still not independently verified evidence
   const verifiedClose = qualityManagementService.advanceCapaLifecycle(
     'capa-test-fail-closed',
     'CLOSED',
     'Quality Manager',
-    'Empirical benchmark log: 1000 concurrent writes completed with 0 locks'
+    'Synthetic test note: 1000 concurrent writes completed with 0 locks'
   );
-  assert(verifiedClose.success === true, 'CAPA successfully closed once empirical effectiveness is documented');
-  assert(verifiedClose.capa?.state === 'CLOSED', 'CAPA state is CLOSED');
+  assert(verifiedClose.success === false, 'CAPA cannot be closed using caller-supplied synthetic text');
+  assert(verifiedClose.capa?.state !== 'CLOSED', 'CAPA remains open until independently verified evidence exists');
 
   // --------------------------------------------------------------------------
   // 7. Controlled Document Management & Immutable Revision Versioning
@@ -320,13 +297,13 @@ async function runPostCoreTrack1Tests() {
   const reqs = regulatoryRegisterService.getAllRequirements();
   assert(reqs.length >= 3, 'External requirements registered');
 
-  const tzReq = regulatoryRegisterService.getRequirement('req-moh-tz-dhis2-v2');
-  assert(!!tzReq, 'Tanzania MOH offline reporting requirement registered');
-  assert(tzReq?.applicability === 'APPLICABLE', 'Requirement applicability is APPLICABLE');
-  assert(tzReq?.evidenceStatus === 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE', 'Evidence status is SUBSTANTIATED_BY_INTERNAL_EVIDENCE');
-  assert(tzReq?.internalEvidenceLinks.length === 2, 'Substantiating internal test reports linked');
+  const etReq = regulatoryRegisterService.getRequirement('req-ethiopia-regulatory-mapping-pending');
+  assert(!!etReq, 'Ethiopia regulatory mapping is explicitly pending review');
+  assert(etReq?.applicability === 'UNDER_EVALUATION', 'No Ethiopia-specific legal applicability is asserted');
+  assert(etReq?.evidenceStatus === 'UNASSESSED', 'Ethiopian legal evidence remains UNASSESSED');
+  assert(etReq?.internalEvidenceLinks.length === 0, 'No internal software test is misrepresented as legal evidence');
   assert(
-    tzReq?.disclaimer.includes('Internal engineering evidence only') === true,
+    etReq?.disclaimer.includes('No statutory compliance') === true,
     'Mandatory statutory disclaimer present on requirement'
   );
 
@@ -416,14 +393,14 @@ async function runPostCoreTrack1Tests() {
   assert(cyberEvidences.length > 0, 'Cybersecurity evidence records tracked');
 
   const cyber = cyberEvidences[0];
-  assert(cyber.buildDigestSha256.startsWith('SHA256_'), 'Build digest is a valid SHA-256 hash');
+  assert(cyber.buildDigestSha256 === 'NOT_GENERATED', 'No build digest is fabricated before a reproducible build');
   assert(
     cyber.rawDigestDistinguishedFromDigitalSignature === true,
     'HARD INVARIANT: Raw SHA-256 digest is strictly distinguished from legal/statutory digital signature'
   );
   assert(cyber.pkiSignaturePresent === false, 'Explicitly disclaims non-existent PKI signature');
-  assert(cyber.sbomComponents.length >= 3, 'SBOM component inventory tracked');
-  assert(cyber.penetrationTestingCompleted === true, 'Penetration testing status tracked');
+  assert(cyber.sbomComponents.length === 0, 'No SBOM is claimed until one is generated from the actual build');
+  assert(cyber.penetrationTestingCompleted === false, 'No penetration test is claimed as completed');
 
   // --------------------------------------------------------------------------
   // 11. Interoperability Conformance & Workforce Training Gating
@@ -431,8 +408,8 @@ async function runPostCoreTrack1Tests() {
   console.log('\n--- 11. Interoperability Conformance & Workforce Training ---');
   const interopTests = interoperabilityTrainingService.getAllInteropTests();
   assert(interopTests.length > 0, 'Interoperability test suites tracked');
-  assert(interopTests[0].protocol === 'FHIR_R4', 'FHIR R4 interoperability verified');
-  assert(interopTests[0].testResult === 'PASSED', 'FHIR R4 conformance test passed');
+  assert(interopTests[0].protocol === 'FHIR_R4', 'FHIR R4 mapping test fixture uses the expected protocol');
+  assert(interopTests[0].testResult === 'PASSED', 'FHIR R4 mapper regression test passed in the local synthetic harness');
   assert(
     interopTests[0].isOfficialBilateralAgreement === false,
     'HARD INVARIANT: Synthetic test success does NOT imply official bilateral government sign-off'
