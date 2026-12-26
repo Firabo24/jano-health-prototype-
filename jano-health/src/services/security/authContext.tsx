@@ -44,18 +44,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     ? 'production'
     : 'development';
   const [lastAuthError, setLastAuthError] = useState<AuthorizationError | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    if (authMode !== 'development' || typeof window === 'undefined') return false;
-    if (localStorage.getItem('jano_ui_session_logged_out') === 'true') return false;
-    const saved = localStorage.getItem('jano_ui_session_user');
-    if (!saved) return false;
-    try {
-      const parsed = JSON.parse(saved);
-      return Boolean(findDemoUser(parsed?.id)?.isDevelopmentOnly);
-    } catch {
-      return false;
-    }
-  });
+  // Never infer authentication from browser storage; every page load requires a fresh adapter session.
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
   const [currentUser, setCurrentUserState] = useState<User | DemoUser>(() => {
     // In development mode, load last selected demo user profile for session continuity
