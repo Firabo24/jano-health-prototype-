@@ -50,7 +50,7 @@ const doctorElias: ClinicalActorContext = {
   deviceId: 'tablet-doc-01',
 };
 
-const radiologistMensah: ClinicalActorContext = {
+const radiologistNebil: ClinicalActorContext = {
   userId: 'usr_rad_nebil',
   userName: 'Dr. Nebil Kemal, Radiologist',
   userRole: 'radiologist',
@@ -170,7 +170,7 @@ async function runTestSuite() {
   assert(createdOrder.orderNumber!.startsWith('RAD-ORD-'), `Order assigned valid checksummed order number: ${createdOrder.orderNumber}`);
   assert(createdOrder.priority === 'urgent', 'Urgent priority preserved');
   assert(createdOrder.patientId === testPatientId, 'Order correctly bound to patient ID');
-  assert(createdOrder.orderingClinicianId === doctorElias.userId, 'Ordering clinician ID bound to Kwame');
+  assert(createdOrder.orderingClinicianId === doctorElias.userId, 'Ordering clinician ID bound to Elias');
 
   // RBAC Boundary: Registration clerk cannot place radiology requisitions
   let unauthorizedOrderCaught = false;
@@ -354,10 +354,10 @@ async function runTestSuite() {
     criticalFinding: true,
   };
 
-  const draftedReport = await radiologyWorkflowService.draftReport(draftParams, radiologistMensah);
+  const draftedReport = await radiologyWorkflowService.draftReport(draftParams, radiologistNebil);
   assert(!!draftedReport.id, 'Draft report created with aggregate ID');
   assert(draftedReport.status === 'DRAFT', 'Initial report status is DRAFT');
-  assert(draftedReport.radiologistId === radiologistMensah.userId, 'Report bound to interpreting radiologist ID');
+  assert(draftedReport.radiologistId === radiologistNebil.userId, 'Report bound to interpreting radiologist ID');
   assert(draftedReport.criticalFinding === true, 'Critical finding flag preserved in draft');
 
   // -------------------------------------------------------------
@@ -378,7 +378,7 @@ async function runTestSuite() {
     criticalFindingDescription: 'Active cavitary lung lesion highly suspicious for tuberculosis with airborne transmission risk.',
   };
 
-  const { report: finalizedReport, criticalFinding } = await radiologyWorkflowService.finalizeReport(finalizeParams, radiologistMensah);
+  const { report: finalizedReport, criticalFinding } = await radiologyWorkflowService.finalizeReport(finalizeParams, radiologistNebil);
   assert(finalizedReport.status === 'FINAL', 'Report transitioned to FINAL status');
   assert(!!finalizedReport.signedAt, 'Digital signature timestamp recorded');
   assert(!!finalizedReport.integrityHash, 'Report sealed with SHA-256 integrity hash');
@@ -392,7 +392,7 @@ async function runTestSuite() {
     studyId: finalizedReport.studyId,
     orderId: finalizedReport.orderId,
     patientId: finalizedReport.patientId,
-    radiologistId: radiologistMensah.userId,
+    radiologistId: radiologistNebil.userId,
     findings: finalizedReport.findings.trim(),
     impression: finalizedReport.impression.trim(),
     criticalFinding: true,
@@ -435,7 +435,7 @@ async function runTestSuite() {
     newCriticalFinding: true,
   };
 
-  const amendedReport = await radiologyWorkflowService.amendReport(amendParams, radiologistMensah);
+  const amendedReport = await radiologyWorkflowService.amendReport(amendParams, radiologistNebil);
   assert(amendedReport.status === 'AMENDED', 'Report status transitioned to AMENDED');
   assert(amendedReport.version === (finalizedReport.version || 1) + 1, 'Report version incremented upon formal amendment');
   assert(amendedReport.amendmentHistory?.length === 1, 'Amendment history contains 1 immutable lineage record');
@@ -453,7 +453,7 @@ async function runTestSuite() {
         newImpression: 'Some impression',
         amendmentReason: ' ',
       },
-      radiologistMensah
+      radiologistNebil
     );
   } catch (err: any) {
     emptyAmendReasonCaught = true;
@@ -474,13 +474,13 @@ async function runTestSuite() {
     findingId: criticalFinding!.id,
     actionTaken: 'Patient moved to airborne isolation room 4. Sputum GeneXpert ordered stat. Initiated contact tracing.',
     communicationMethod: 'DIRECT_PHONE_CALL',
-    notes: 'Dr. Elias Kebede notified directly by Radiologist Mensah at 11:15 AM.',
+    notes: 'Dr. Elias Kebede notified directly by Radiologist Bekele at 11:15 AM.',
   };
 
   const acknowledgedFinding = await radiologyWorkflowService.acknowledgeCriticalFinding(acknowledgeParams, doctorElias);
   assert(acknowledgedFinding.acknowledged === true, 'Critical finding marked as acknowledged');
   assert(!!acknowledgedFinding.acknowledgedAt, 'Acknowledgment timestamp permanently recorded');
-  assert(acknowledgedFinding.acknowledgedById === doctorElias.userId, 'Acknowledged bound to Dr. Kwame ID');
+  assert(acknowledgedFinding.acknowledgedById === doctorElias.userId, 'Acknowledged bound to Dr. Elias ID');
   assert(acknowledgedFinding.actionTaken.includes('airborne isolation room 4'), 'Emergency clinical action taken persisted');
 
   // Cannot acknowledge without documenting action taken
