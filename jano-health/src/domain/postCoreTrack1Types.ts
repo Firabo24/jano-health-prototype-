@@ -34,7 +34,8 @@ export type DeploymentTopologyType =
   | 'STANDALONE_RUGGED_TABLET'
   | 'FACILITY_LOCAL_HUB'
   | 'DISTRICT_NETWORKED_CLUSTER'
-  | 'HYBRID_EDGE_CLOUD';
+  | 'HYBRID_EDGE_CLOUD'
+  | 'NOT_CONFIGURED';
 
 export interface RealSiteDeployment {
   deploymentId: string;
@@ -50,7 +51,7 @@ export interface RealSiteDeployment {
     deviceCount: number;
     primaryHardware: string;
     batteryBackupPresent: boolean;
-    localNetworkType: 'OFFLINE_MESH' | 'LOCAL_WIFI' | 'ETHERNET' | 'CELLULAR_PERIODIC';
+    localNetworkType: 'OFFLINE_MESH' | 'LOCAL_WIFI' | 'ETHERNET' | 'CELLULAR_PERIODIC' | 'NOT_CONFIGURED';
   };
   enabledModules: string[];
   enabledAiCapabilities: string[]; // Advisory only
