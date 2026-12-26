@@ -26,6 +26,7 @@ import {
 } from '../src/domain/permissions';
 import { authenticateRequest, isProductionMode } from '../server/authMiddleware';
 import { LocalDevelopmentAuthAdapter, FirebaseAuthAdapter } from '../src/services/security/authAdapter';
+import { resolveJanoFirebaseWebConfig } from '../src/services/security/firebaseConfig';
 import { FirestoreCloudRepository, HttpCloudRepository } from '../src/services/cloud/cloudRepository';
 
 async function runMultiRoleSecurityTestSuite() {
@@ -362,18 +363,17 @@ async function runMultiRoleSecurityTestSuite() {
   console.log('  ✓ Passed Test 14: HTTP cloud transport fails closed outside isolated test mode.');
 
   // -------------------------------------------------------------------------
-  // Test 15: Production Firebase authentication must fail closed without web configuration
+  // Test 15: Production Firebase authentication uses the selected Jano web project
   // -------------------------------------------------------------------------
-  console.log('Test 15: Verifying production Firebase authentication fails closed when configuration is missing...');
+  console.log('Test 15: Verifying production Firebase authentication is configured for my-jano-mvp...');
   const firebaseAdapter = new FirebaseAuthAdapter();
-  assert.strictEqual(firebaseAdapter.isConfigured(), false, 'Missing Firebase web configuration must not be reported as configured');
-  await assert.rejects(
-    () => firebaseAdapter.signIn({ email: 'clinician@example.invalid', password: 'not-a-real-password' }),
-    /PRODUCTION_AUTH_NOT_CONFIGURED/,
-    'Production sign-in must fail closed until Firebase web configuration is supplied'
-  );
+  const firebaseWebConfig = resolveJanoFirebaseWebConfig();
+  assert.strictEqual(firebaseAdapter.isConfigured(), true, 'The selected Jano Firebase Web App configuration must be available by default');
+  assert.strictEqual(firebaseWebConfig.projectId, 'my-jano-mvp', 'Production Firebase auth must target the selected Jano Firebase project');
+  assert.strictEqual(firebaseWebConfig.authDomain, 'my-jano-mvp.firebaseapp.com', 'Production Firebase auth domain must match the selected project');
+  assert.strictEqual(firebaseAdapter.getCurrentSession(), null, 'Configured Firebase settings alone must never create an authenticated session');
   passed++;
-  console.log('  ✓ Passed Test 15: Production Firebase authentication fails closed without configuration.');
+  console.log('  ✓ Passed Test 15: Production Firebase auth uses my-jano-mvp and does not invent a signed-in user.');
 
   console.log('\n=============================================================');
   console.log(`ALL ${passed} MULTI-ROLE SECURITY TESTS PASSED PERFECTLY!`);
