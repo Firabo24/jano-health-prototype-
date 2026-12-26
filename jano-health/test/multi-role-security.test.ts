@@ -361,6 +361,20 @@ async function runMultiRoleSecurityTestSuite() {
   passed++;
   console.log('  ✓ Passed Test 14: HTTP cloud transport fails closed outside isolated test mode.');
 
+  // -------------------------------------------------------------------------
+  // Test 15: Production authentication must not claim configuration without a provider
+  // -------------------------------------------------------------------------
+  console.log('Test 15: Verifying production authentication remains explicitly unavailable...');
+  const firebaseAdapter = new FirebaseAuthAdapter();
+  assert.strictEqual(firebaseAdapter.isConfigured(), false, 'Placeholder Firebase configuration must not be reported as a working provider');
+  await assert.rejects(
+    () => firebaseAdapter.signIn({ email: 'clinician@example.invalid', password: 'not-a-real-password' }),
+    /PRODUCTION_AUTH_NOT_IMPLEMENTED/,
+    'Production sign-in must fail closed until a real provider is connected'
+  );
+  passed++;
+  console.log('  ✓ Passed Test 15: Production authentication does not claim an unimplemented provider is configured.');
+
   console.log('\n=============================================================');
   console.log(`ALL ${passed} MULTI-ROLE SECURITY TESTS PASSED PERFECTLY!`);
   console.log('=============================================================\n');
