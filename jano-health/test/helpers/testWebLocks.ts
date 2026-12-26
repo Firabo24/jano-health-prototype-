@@ -65,7 +65,13 @@ export function removeTestWebLocksMock(): void {
     if (previousLocksDescriptor) {
       Object.defineProperty(navigator, 'locks', previousLocksDescriptor);
     } else {
-      delete (navigator as any).locks;
+      // Shadow any Node-native Web Locks getter after the mock is removed.
+      Object.defineProperty(navigator, 'locks', {
+        configurable: true,
+        enumerable: true,
+        writable: true,
+        value: undefined,
+      });
     }
   }
   mockInstalled = false;
