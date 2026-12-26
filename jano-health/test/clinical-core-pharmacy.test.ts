@@ -43,19 +43,19 @@ function assert(condition: boolean, message: string) {
 }
 
 // Actors
-const pharmacistKofi: ClinicalActorContext = {
-  userId: 'usr_pharm_kofi',
-  userName: 'Kofi Mensah, RPh',
+const pharmacistAmanuel: ClinicalActorContext = {
+  userId: 'usr_pharm_amanuel',
+  userName: 'Amanuel Tesfaye, RPh',
   userRole: 'pharmacist',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'dispensary-tab-01',
 };
 
-const doctorKwame: ClinicalActorContext = {
-  userId: 'usr_doc_kwame',
-  userName: 'Dr. Kwame Antwi',
+const doctorSarah: ClinicalActorContext = {
+  userId: 'usr_doc_sarah',
+  userName: 'Dr. Sarah Alemu',
   userRole: 'physician',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'tablet-doc-01',
 };
 
@@ -63,7 +63,7 @@ const aiActor: ClinicalActorContext = {
   userId: 'jano_ai_agent',
   userName: 'Jano Clinical AI Assistant',
   userRole: 'ai_assistant' as any,
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'ai-server-01',
 };
 
@@ -77,24 +77,24 @@ async function runPharmacyTests() {
   // =========================================================================
   console.log('TEST 1: Offline Deterministic Identifiers & Luhn-36 Checksum...');
 
-  const dsp1 = generateDispenseNumber('AMGH-001', 'dispensary-tab-01');
-  const dsp2 = generateDispenseNumber('AMGH-001', 'dispensary-tab-01');
-  const rcv1 = generateReceiptNumber('AMGH-001', 'dispensary-tab-01');
-  const trf1 = generateTransferNumber('AMGH-001', 'dispensary-tab-01');
-  const wst1 = generateWastageNumber('AMGH-001', 'dispensary-tab-01');
+  const dsp1 = generateDispenseNumber('SHM-001', 'dispensary-tab-01');
+  const dsp2 = generateDispenseNumber('SHM-001', 'dispensary-tab-01');
+  const rcv1 = generateReceiptNumber('SHM-001', 'dispensary-tab-01');
+  const trf1 = generateTransferNumber('SHM-001', 'dispensary-tab-01');
+  const wst1 = generateWastageNumber('SHM-001', 'dispensary-tab-01');
 
-  assert(dsp1.startsWith('DSP-AMGH-'), `Dispense number starts with DSP-AMGH-: ${dsp1}`);
+  assert(dsp1.startsWith('DSP-SHM-'), `Dispense number starts with DSP-SHM-: ${dsp1}`);
   assert(validateDispenseNumber(dsp1), `Generated dispense number passes validation: ${dsp1}`);
   assert(validateDispenseNumber(dsp2), `Subsequent dispense number passes validation: ${dsp2}`);
   assert(dsp1 !== dsp2, 'Sequential dispense numbers are distinct');
 
-  assert(rcv1.startsWith('RCV-AMGH-'), `Receipt number starts with RCV-AMGH-: ${rcv1}`);
+  assert(rcv1.startsWith('RCV-SHM-'), `Receipt number starts with RCV-SHM-: ${rcv1}`);
   assert(validateReceiptNumber(rcv1), `Receipt number passes validation: ${rcv1}`);
 
-  assert(trf1.startsWith('TRF-AMGH-'), `Transfer number starts with TRF-AMGH-: ${trf1}`);
+  assert(trf1.startsWith('TRF-SHM-'), `Transfer number starts with TRF-SHM-: ${trf1}`);
   assert(validateTransferNumber(trf1), `Transfer number passes validation: ${trf1}`);
 
-  assert(wst1.startsWith('WST-AMGH-'), `Wastage number starts with WST-AMGH-: ${wst1}`);
+  assert(wst1.startsWith('WST-SHM-'), `Wastage number starts with WST-SHM-: ${wst1}`);
   assert(validateWastageNumber(wst1), `Wastage number passes validation: ${wst1}`);
 
   // Transposition / corruption test
@@ -109,7 +109,7 @@ async function runPharmacyTests() {
   // =========================================================================
   console.log('\nTEST 2: Inventory Receipt & FEFO Batch Allocation...');
 
-  const facilityId = 'AMGH-001';
+  const facilityId = 'SHM-001';
   const receipt = await inventoryService.recordReceipt(
     {
       facilityId,
@@ -137,7 +137,7 @@ async function runPharmacyTests() {
         },
       ],
     },
-    pharmacistKofi
+    pharmacistAmanuel
   );
 
   assert(receipt.id.startsWith('rcv_'), `Receipt ID minted: ${receipt.id}`);
@@ -178,7 +178,7 @@ async function runPharmacyTests() {
       reason: 'DAMAGED',
       notes: 'Crushed box during unpacking',
     },
-    pharmacistKofi
+    pharmacistAmanuel
   );
 
   assert(wastage.wastageNumber.startsWith('WST-'), `Wastage record created: ${wastage.wastageNumber}`);
@@ -197,7 +197,7 @@ async function runPharmacyTests() {
       physicalCount: 185,
       reason: 'Monthly inventory count discrepancy',
     },
-    pharmacistKofi
+    pharmacistAmanuel
   );
 
   assert(adjTxn.transactionType === 'ADJUSTMENT_OUT', 'Discrepancy registered as ADJUSTMENT_OUT transaction');
@@ -220,7 +220,7 @@ async function runPharmacyTests() {
         prescriptionId: 'non_existent_rx',
         quantityDispensed: 10,
       },
-      doctorKwame
+      doctorSarah
     );
   } catch (err: any) {
     physicianDispenseBlocked = err.message.includes('Unauthorized') || err.message.includes('permission');
@@ -250,10 +250,10 @@ async function runPharmacyTests() {
   // 1. Create a Patient
   const regResult = await patientService.registerPatient(
     {
-      id: doctorKwame.userId,
-      fullName: doctorKwame.userName,
-      role: doctorKwame.userRole as any,
-      facilityId: doctorKwame.facilityId,
+      id: doctorSarah.userId,
+      fullName: doctorSarah.userName,
+      role: doctorSarah.userRole as any,
+      facilityId: doctorSarah.facilityId,
     },
     {
       givenName: 'Tigist',
@@ -262,7 +262,7 @@ async function runPharmacyTests() {
       sex: 'female',
       villageTown: 'Kebele 07',
       district: 'Woreda 03',
-      registrationFacilityId: 'AMGH-001',
+      registrationFacilityId: 'SHM-001',
       allergiesSummary: [],
     }
   );
@@ -273,7 +273,7 @@ async function runPharmacyTests() {
   const { order, prescription } = await medicationService.createOrderAndIssuePrescription(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       medicationDefinitionId: 'med_def_amox_500_cap',
       route: 'oral',
       dose: '500',
@@ -284,7 +284,7 @@ async function runPharmacyTests() {
       indication: 'Acute bacterial bronchitis',
       instructions: 'Take one capsule three times daily after meals for 7 days',
     },
-    doctorKwame,
+    doctorSarah,
     {
       validityDays: 14,
     }
@@ -297,7 +297,7 @@ async function runPharmacyTests() {
     prescription.id,
     'APPROVED',
     'Prescription verified: correct dosing and no drug-drug interactions detected.',
-    pharmacistKofi,
+    pharmacistAmanuel,
     {
       medicationMatch: true,
       doseRouteFrequencyVerified: true,
@@ -318,7 +318,7 @@ async function runPharmacyTests() {
       counselingNotes: 'Advised patient to complete the entire 7-day course.',
       counselingProvided: true,
     },
-    pharmacistKofi
+    pharmacistAmanuel
   );
 
   assert(dispensedRx.status === 'DISPENSED', 'Prescription status transitioned to DISPENSED');
@@ -350,7 +350,7 @@ async function runPharmacyTests() {
   const reversedRecord = await medicationService.reverseDispense(
     dRecord.id,
     'Patient allergic reaction discovered before leaving dispensary window',
-    pharmacistKofi
+    pharmacistAmanuel
   );
 
   assert(reversedRecord.status === 'REVERSED', 'DispenseRecord status updated to REVERSED');

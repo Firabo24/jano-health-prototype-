@@ -245,7 +245,7 @@ async function runGatewayTestSuite() {
           value: 'NID-CONFLICT-777888',
         },
       ],
-      name: [{ family: 'Kondo', given: ['Neema'] }],
+      name: [{ family: 'Bekele', given: ['Selamawit'] }],
       birthDate: '1995-07-20',
       gender: 'female',
     };

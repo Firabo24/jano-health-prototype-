@@ -122,7 +122,7 @@ async function runFailureRecoveryTestSuite() {
       aggregateId: 'pat-dup-001',
       version: 1,
       facilityId: clinicianContext.facilityId,
-      payload: { mrn: 'JH-DUP-01', firstName: 'Kofi' },
+      payload: { mrn: 'JH-DUP-01', firstName: 'Amanuel' },
     };
 
     // First attempt (Server processes and commits)
