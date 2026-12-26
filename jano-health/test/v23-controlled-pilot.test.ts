@@ -397,7 +397,10 @@ async function runV23ControlledPilotTests(): Promise<void> {
     'Synthetic Test Engineer'
   );
   assert(rweObserved.provenance === 'SYNTHETIC', 'Prototype accepts only SYNTHETIC evidence provenance');
-  assert(pilotRealWorldEvidenceService.verifyArtifactIntegrity(rweObserved), 'Synthetic artifact integrity hash recomputes; this does not validate clinical evidence');
+  assert(await pilotRealWorldEvidenceService.verifyArtifactIntegrity(rweObserved), 'Synthetic artifact SHA-256 checksum recomputes; this does not validate clinical evidence');
+  assert(rweObserved.verifiedAgainstSafetyCase === false, 'Synthetic artifacts are never marked as safety-case verified');
+  const tamperedArtifact = { ...rweObserved, metrics: { ...rweObserved.metrics, simulatedOfflineHours: 49 } };
+  assert(!(await pilotRealWorldEvidenceService.verifyArtifactIntegrity(tamperedArtifact)), 'Tampered synthetic artifact fails SHA-256 integrity verification');
 
   const rweSynthetic = await pilotRealWorldEvidenceService.recordEvidenceArtifact(
     site.siteId,
