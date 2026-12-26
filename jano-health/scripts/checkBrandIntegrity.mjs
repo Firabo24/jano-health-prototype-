@@ -8,6 +8,8 @@ const read = (path) => readFileSync(resolve(repo, path), 'utf8');
 const mark = read('jano-health/public/brand/jano-family-emblem.svg');
 const primary = read('jano-health/public/brand/jano-primary-dark.svg');
 const wordmark = read('jano-health/public/brand/jano-wordmark.svg');
+const legacyMark = read('jano-health/public/jano-mark.svg');
+const legacyPrimary = read('jano-health/public/jano-primary.svg');
 const tokens = read('jano-health/src/index.css');
 const login = read('jano-health/src/components/auth/LoginPage.tsx');
 const header = read('jano-health/src/components/layout/Header.tsx');
@@ -18,6 +20,8 @@ const demoWordmark = read('JanoHealth-InvestorDemo-v1.0/assets/jano-wordmark.svg
 const demoJs = read('JanoHealth-InvestorDemo-v1.0/assets/app.js');
 
 assert.match(mark, /Jano Health family emblem/i, 'The compact mark must identify the approved family emblem.');
+assert.equal(legacyMark, mark, 'Legacy mark URL must remain an exact alias of the canonical family emblem.');
+assert.equal(legacyPrimary, primary, 'Legacy primary URL must remain an exact alias of the canonical lockup.');
 assert.match(mark, /#D8BC78/i, 'The emblem must retain the approved champagne-gold artwork.');
 assert.doesNotMatch(mark, /M17 12h30v7H27/, 'The generic J monogram must not return.');
 assert.match(primary, /Jano Health primary logo/i, 'The primary lockup asset must be present.');
