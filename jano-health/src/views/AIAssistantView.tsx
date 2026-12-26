@@ -22,6 +22,7 @@ import { AIClinicalResponse, janoAI } from '../services/ai/janoAIService';
 import { localDb } from '../services/storage/localDatabase';
 import { auditService } from '../services/audit/auditService';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 import { Patient } from '../domain/types';
 
 interface AIAssistantViewProps {
@@ -30,7 +31,7 @@ interface AIAssistantViewProps {
 
 export const AIAssistantView: React.FC<AIAssistantViewProps> = ({ onSelectPatient }) => {
   const { currentUser, currentFacility } = useAuth();
-  const patients = localDb.getPatients();
+  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
 
   const [selectedPatientId, setSelectedPatientId] = useState<string>(patients[0]?.id || '');
   const [taskType, setTaskType] = useState<

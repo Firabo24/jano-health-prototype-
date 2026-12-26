@@ -56,6 +56,7 @@ import { auditService } from '../../services/audit/auditService';
 import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
 import { laboratoryWorkflowService } from '../../services/clinical/laboratoryWorkflowService';
 import { useAuth } from '../../services/security/authContext';
+import { isPatientInFacilityScope } from '../../services/security/facilityScope';
 import { AIClinicalResponse, janoAI } from '../../services/ai/janoAIService';
 import { PatientDemographicsTab } from './PatientDemographicsTab';
 import { PatientTimelineTab } from './PatientTimelineTab';
@@ -114,6 +115,10 @@ export const PatientChartModal: React.FC<PatientChartModalProps> = ({
     onAuthorized: () => void
   ) => {
     const currentPatient = patientId ? localDb.getPatientById(patientId) : null;
+    if (currentPatient && !isPatientInFacilityScope(currentPatient, currentFacility.id, currentUser.role)) {
+      setAuthDenial({ capability, actionTitle, reason: 'This patient record is outside your assigned facility scope. An authorized referral or sharing grant is required.' });
+      return;
+    }
     if (currentPatient?.patientStatus === 'MERGED') {
       setAuthDenial({
         capability,
@@ -243,6 +248,17 @@ export const PatientChartModal: React.FC<PatientChartModalProps> = ({
 
   const patient = localDb.getPatientById(patientId);
   if (!patient) return null;
+  if (!isPatientInFacilityScope(patient, currentFacility.id, currentUser.role)) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="alert">
+        <div className="w-full max-w-md rounded-lg border border-red-900 bg-slate-900 p-6 text-center shadow-2xl">
+          <h2 className="mb-2 text-lg font-semibold text-red-300">Access denied</h2>
+          <p className="mb-5 text-sm text-slate-300">This patient record is outside your assigned facility scope. An authorized referral or sharing grant is required.</p>
+          <button onClick={onClose} className="rounded-md bg-slate-700 px-4 py-2 text-sm font-medium text-white hover:bg-slate-600">Close</button>
+        </div>
+      </div>
+    );
+  }
 
   const vitals = localDb.getVitals(patient.id);
   const latestVitals = vitals[0];
