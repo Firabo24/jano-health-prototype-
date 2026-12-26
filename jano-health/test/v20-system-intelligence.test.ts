@@ -618,7 +618,7 @@ async function runV20TestSuite() {
   // --------------------------------------------------------------------------
   const orch = await workflowOrchestrationService.initializeOrchestration('Referral Coordination Workflow', [
     { targetDomain: 'referral', targetEntity: 'ref-001', proposedOperation: 'GENERATE_REFERRAL_TASK', compensationPlan: 'VOID_TASK' },
-    { targetDomain: 'capacity', targetEntity: 'cap-fac-kigoma', proposedOperation: 'VERIFY_RECEIVING_CAPACITY', compensationPlan: 'RELEASE_HOLD' },
+    { targetDomain: 'capacity', targetEntity: 'cap-fac-addis-ababa', proposedOperation: 'VERIFY_RECEIVING_CAPACITY', compensationPlan: 'RELEASE_HOLD' },
     { targetDomain: 'network', targetEntity: 'msg-outbound-44', proposedOperation: 'DISPATCH_NETWORK_EXCHANGE', compensationPlan: 'CANCEL_EXCHANGE' },
   ]);
   assert(orch.status === 'INITIALIZED', 'Orchestration initialized with status INITIALIZED');
