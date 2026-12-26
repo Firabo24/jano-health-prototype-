@@ -76,18 +76,12 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
       provider: 'local_development',
     };
 
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('jano_ui_session_user', JSON.stringify({ id: matched.id }));
-    }
     this.notify();
     return this.currentSession;
   }
 
   public async signOut(): Promise<void> {
     this.currentSession = null;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('jano_ui_session_user');
-    }
     this.notify();
   }
 
