@@ -19,9 +19,9 @@ export class MultiSiteAIEvaluationService {
 
   private seedBaselines(): void {
     const e1: MultiSiteAIEvaluation = {
-      evaluationId: 'aieval-site-amani-01',
+      evaluationId: 'aieval-site-shambu-demo-01',
       programId: 'prog-multisite-east-africa',
-      siteId: 'site-amani-01',
+      siteId: 'site-shambu-demo-01',
       modelVersion: 'gemini-1.5-pro-clinical-advisory-v2',
       knowledgeVersion: 'WHO_GUIDELINES_AFRO_2025_Q4',
       totalAdvisoryInvocations: 340,
@@ -36,9 +36,9 @@ export class MultiSiteAIEvaluationService {
     };
 
     const e2: MultiSiteAIEvaluation = {
-      evaluationId: 'aieval-site-kilima-02',
+      evaluationId: 'aieval-site-addis-demo-02',
       programId: 'prog-multisite-east-africa',
-      siteId: 'site-kilima-02',
+      siteId: 'site-addis-demo-02',
       modelVersion: 'gemini-1.5-pro-clinical-advisory-v2',
       knowledgeVersion: 'WHO_GUIDELINES_AFRO_2025_Q4',
       totalAdvisoryInvocations: 180,
