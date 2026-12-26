@@ -8,7 +8,7 @@
  * 3. facilityId=all and wildcard fix: ordinary single-facility users cannot request multi-facility pull (403 CROSS_FACILITY_ACCESS_DENIED).
  * 4. Missing facilityId does not widen scope to all facilities; defaults strictly to caller's authorized primary facility.
  * 5. Cross-facility access rejection: user assigned to Facility A cannot pull from Facility B (403 FACILITY_ACCESS_FORBIDDEN).
- * 6. Cross-tenant isolation: user from Tenant A cannot push/pull to Tenant B facility even with multi-facility capability (403 TENANT_ISOLATION_VIOLATION).
+ * 6. Cross-tenant isolation: user from primary tenant cannot push/pull to secondary tenant facility even with multi-facility capability (403 TENANT_ISOLATION_VIOLATION).
  * 7. Event ingestion (push) facility validation: client cannot write events targeting unassigned facilities.
  * 8. Actor attribution & anti-spoofing: client cannot forge actorId without delegation authority (403 ACTOR_ATTRIBUTION_FORBIDDEN).
  * 9. Event schema & batch validation: malformed events or missing deviceId rejected safely (400).
@@ -343,15 +343,15 @@ async function runStage2SecurityTests() {
   // ----------------------------------------------------
   // Group 5: Cross-Tenant Isolation
   // ----------------------------------------------------
-  console.log('\n--- Group 5: Cross-Tenant Boundary Isolation ---');
+  console.log('\n--- Group 5: Cross-secondary tenantoundary Isolation ---');
 
-  await test('User from Tenant A pulling facility from Tenant B is DENIED (403 TENANT_ISOLATION_VIOLATION)', () => {
-    const sysadmin = DEVELOPMENT_PRINCIPALS['usr-sysadmin-amanuel']; // in DEFAULT_TENANT_ID (East Africa MoH)
-    // fac-mwanza-regional-01 belongs to SECONDARY_TENANT_ID (Tanzania Lake Zone)
+  await test('User from primary tenant pulling facility from secondary tenant is DENIED (403 TENANT_ISOLATION_VIOLATION)', () => {
+    const sysadmin = DEVELOPMENT_PRINCIPALS['usr-sysadmin-amanuel']; // in DEFAULT_TENANT_ID (Ethiopia demonstration tenant)
+    // fac-gondar-demo-regional belongs to SECONDARY_TENANT_ID (Ethiopia secondary demonstration tenant)
     const req: any = {
       method: 'GET',
       authenticatedPrincipal: sysadmin,
-      query: { facilityId: 'fac-mwanza-regional-01' },
+      query: { facilityId: 'fac-gondar-demo-regional' },
       headers: {},
     };
     const res = mockRes();
@@ -363,7 +363,7 @@ async function runStage2SecurityTests() {
     assert.strictEqual(res.body.error, 'TENANT_ISOLATION_VIOLATION');
   });
 
-  await test('User from Tenant A pushing event to Tenant B facility is DENIED (403 TENANT_ISOLATION_VIOLATION)', () => {
+  await test('User from primary tenant pushing event to secondary tenant facility is DENIED (403 TENANT_ISOLATION_VIOLATION)', () => {
     const doctor = DEVELOPMENT_PRINCIPALS['usr-doctor-01']; // in DEFAULT_TENANT_ID
     const req: any = {
       method: 'POST',
@@ -375,8 +375,8 @@ async function runStage2SecurityTests() {
             eventId: `evt-cross-tenant-${Date.now()}`,
             eventType: 'PATIENT_CREATED',
             aggregateType: 'Patient',
-            aggregateId: `pat-tz-${Date.now()}`,
-            facilityId: 'fac-mwanza-regional-01', // Tenant B facility!
+            aggregateId: `pat-secondary-${Date.now()}`,
+            facilityId: 'fac-gondar-demo-regional', // secondary tenant facility!
             payload: { firstName: 'CrossTenant', lastName: 'Intrusion' },
           },
         ],
@@ -393,39 +393,39 @@ async function runStage2SecurityTests() {
   });
 
   await test('Multi-facility sync capability does NOT leak events across tenant boundary', () => {
-    // Seed event in Tenant B
-    const tzEvent = {
-      eventId: `evt-tz-isolated-${Date.now()}`,
+    // Seed event in secondary tenant
+    const secondaryTenantEvent = {
+      eventId: `evt-secondary-isolated-${Date.now()}`,
       eventType: 'PATIENT_CREATED',
       aggregateType: 'Patient',
-      aggregateId: `pat-tz-iso-${Date.now()}`,
-      facilityId: 'fac-mwanza-regional-01',
+      aggregateId: `pat-secondary-iso-${Date.now()}`,
+      facilityId: 'fac-gondar-demo-regional',
       version: 1,
       baseVersion: 0,
-      payload: { name: 'Confidential Tenant B Patient' },
+      payload: { name: 'Confidential secondary tenant Patient' },
     };
     serverLedger.processPushBatch(
-      'dev-tz-device',
+      'dev-secondary-device',
       new Date().toISOString(),
-      [tzEvent],
-      DEVELOPMENT_PRINCIPALS['usr-tz-cross-tenant'] // Caller in Tenant B
+      [secondaryTenantEvent],
+      DEVELOPMENT_PRINCIPALS['usr-secondary-tenant-test'] // Caller in secondary tenant
     );
 
-    // Multi-facility sysadmin in Tenant A pulls with facilityId=all
+    // Multi-facility sysadmin in primary tenant pulls with facilityId=all
     const sysadminA = DEVELOPMENT_PRINCIPALS['usr-sysadmin-amanuel'];
     const pullResult = serverLedger.pullChanges(
       null,
       'all',
       'dev-sysadmin-console',
-      sysadminA.tenantId, // Tenant A
+      sysadminA.tenantId, // primary tenant
       sysadminA.facilityIds,
       true // Has cross-facility capability
     );
 
     assert.strictEqual(pullResult.status, 'ok');
-    // Must NOT contain the event from Tenant B!
-    const foundTzEvent = pullResult.deltas.find((d) => d.eventId === tzEvent.eventId);
-    assert.strictEqual(foundTzEvent, undefined, 'Tenant A pull must never contain Tenant B events');
+    // Must NOT contain the event from secondary tenant!
+    const foundSecondaryTenantEvent = pullResult.deltas.find((d) => d.eventId === secondaryTenantEvent.eventId);
+    assert.strictEqual(foundSecondaryTenantEvent, undefined, 'primary tenant pull must never contain secondary tenant events');
   });
 
   // ----------------------------------------------------
@@ -571,8 +571,8 @@ async function runStage2SecurityTests() {
 
     assert.ok(typeof eaStats.processedEventsCount === 'number');
     assert.ok(typeof tzStats.processedEventsCount === 'number');
-    // Tenant B stats should only count events in Tenant B
-    assert.ok(tzStats.processedEventsCount >= 1, 'Tenant B should record its own events');
+    // secondary tenant stats should only count events in secondary tenant
+    assert.ok(tzStats.processedEventsCount >= 1, 'secondary tenant should record its own events');
   });
 
   // ----------------------------------------------------
