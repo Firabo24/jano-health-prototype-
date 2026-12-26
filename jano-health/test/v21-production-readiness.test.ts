@@ -303,8 +303,8 @@ async function runV21ProductionReadinessTests(): Promise<void> {
   // ----------------------------------------------------------------
   console.log('\n--- 10. Facility Onboarding & Go-Live Gates ---');
   const profile = await facilityDeploymentService.createProfile({
-    facilityId: 'fac-uvinza-pilot',
-    facilityName: 'Uvinza Health Centre',
+    facilityId: 'fac-shambu-pilot',
+    facilityName: 'Shambu Demonstration Health Centre',
     departments: ['OPD', 'IPD', 'LAB', 'PHARMACY'],
     connectivityTier: 'INTERMITTENT',
     hardwareClass: 'LOW_RESOURCE',
@@ -314,9 +314,9 @@ async function runV21ProductionReadinessTests(): Promise<void> {
     status: 'PILOT',
     supportContact: 'support@janohealth.org',
   });
-  assert(profile.facilityId === 'fac-uvinza-pilot', 'Facility profile created');
+  assert(profile.facilityId === 'fac-shambu-pilot', 'Facility profile created');
 
-  const onboarding = await facilityDeploymentService.initiateOnboarding('fac-uvinza-pilot', '2026-11-01');
+  const onboarding = await facilityDeploymentService.initiateOnboarding('fac-shambu-pilot', '2026-11-01');
   assert(onboarding.currentStage === 'DISCOVERED', 'Initial onboarding stage is DISCOVERED');
 
   // Go-Live Gate Enforcement: Attempt transition to LIVE without passing all prerequisites
