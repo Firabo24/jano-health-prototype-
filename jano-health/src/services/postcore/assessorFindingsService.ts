@@ -53,7 +53,6 @@ class AssessorFindingsService {
         signedAt: '2026-09-19T10:00:00Z',
         approved: true,
       },
-      closedAt: '2026-09-19T11:00:00Z',
     };
 
     const finding2: AssessorFinding = {
