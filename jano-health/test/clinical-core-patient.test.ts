@@ -110,10 +110,9 @@ async function runClinicalCorePatientTestSuite() {
           nationalId: 'SYNTHETIC-ETH-ID-001',
           phone: '+251911234567',
           villageTown: 'Shambu',
-          district: 'Shambu',
+          district: 'Horo Guduru Wollega Zone',
           primaryFacilityId: 'fac-rural-dispensary-01',
-          triageUrgency: 'routine',
-          version: 1,
+              version: 1,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           gender: 'male',
@@ -143,7 +142,7 @@ async function runClinicalCorePatientTestSuite() {
           dateOfBirth: '1995-11-20',
           phone: '+251922334455',
           villageTown: 'Shambu',
-          district: 'Shambu',
+          district: 'Horo Guduru Wollega Zone',
           primaryFacilityId: 'fac-rural-dispensary-01',
           triageUrgency: 'routine',
           version: 1,
@@ -192,10 +191,9 @@ async function runClinicalCorePatientTestSuite() {
       phone: '+251933445566',
       villageTown: 'Shambu',
       district: 'Horo Guduru Wollega Zone',
-      region: 'Shambu',
+      region: 'Oromia',
       country: 'Ethiopia',
       bloodGroup: 'B+',
-      allergiesSummary: ['Penicillin'],
       triageUrgency: 'routine',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
@@ -204,6 +202,9 @@ async function runClinicalCorePatientTestSuite() {
     assert.ok(regResult.patient, 'Patient must be returned');
     assert.strictEqual(regResult.patient.givenName, 'Hana');
     assert.strictEqual(regResult.patient.familyName, 'Worku');
+    assert.deepStrictEqual(regResult.patient.allergiesSummary, ['Unknown / not yet assessed'], 'Blank allergy status must remain unknown');
+    assert.strictEqual(regResult.patient.triageUrgency, 'not_assessed', 'Unassessed triage must not be saved as routine');
+    assert.strictEqual(regResult.patient.preferredLanguage, undefined, 'Registration must not presume a preferred language');
     assert.ok(regResult.patient.mrn, 'MRN must be generated');
     assert.strictEqual(validateMRN(regResult.patient.mrn).valid, true, 'MRN must pass checksum');
 
@@ -239,7 +240,7 @@ async function runClinicalCorePatientTestSuite() {
       dateOfBirth: '2000-01-01',
       sex: 'male',
       villageTown: 'Shambu',
-      district: 'Shambu',
+      district: 'Horo Guduru Wollega Zone',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
 
@@ -347,7 +348,7 @@ async function runClinicalCorePatientTestSuite() {
       dateOfBirth: '1970-05-12',
       sex: 'male',
       villageTown: 'Shambu Port',
-      district: 'Shambu',
+      district: 'Horo Guduru Wollega Zone',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
     assert.strictEqual(pat2.success, true);
