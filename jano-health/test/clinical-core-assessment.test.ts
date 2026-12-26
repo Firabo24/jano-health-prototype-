@@ -28,22 +28,22 @@ import { eventStore } from '../src/services/events/eventStore';
 
 // Test Principals across roles and facilities
 const doctorAmgh: AuthenticatedPrincipal = {
-  id: 'usr_doc_kwame',
-  fullName: 'Dr. Kwame Antwi',
+  id: 'usr_doc_elias',
+  fullName: 'Dr. Elias Kebede',
   role: 'physician',
   facilityId: 'AMGH-001',
 };
 
 const supervisorAmgh: AuthenticatedPrincipal = {
-  id: 'usr_sup_mensah',
-  fullName: 'Dr. Akua Mensah',
+  id: 'usr_sup_lemlem',
+  fullName: 'Dr. Lemlem Fikadu',
   role: 'clinical_supervisor',
   facilityId: 'AMGH-001',
 };
 
 const nurseAmgh: AuthenticatedPrincipal = {
   id: 'usr_nur_grace',
-  fullName: 'Nurse Grace Darko',
+  fullName: 'Nurse Hana Worku',
   role: 'nurse',
   facilityId: 'AMGH-001',
 };
@@ -90,7 +90,7 @@ async function runTests() {
     familyName: 'Osei',
     dateOfBirth: '1992-06-15',
     sex: 'female',
-    phone: '+233201234567',
+    phone: '+251911234567',
     villageTown: 'Kumasi Central',
     district: 'Kumasi Metro',
     registrationFacilityId: 'AMGH-001',
