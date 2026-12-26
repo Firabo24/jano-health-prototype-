@@ -26,7 +26,7 @@ import {
 } from '../src/domain/permissions';
 import { authenticateRequest, isProductionMode } from '../server/authMiddleware';
 import { LocalDevelopmentAuthAdapter, FirebaseAuthAdapter } from '../src/services/security/authAdapter';
-import { FirestoreCloudRepository } from '../src/services/cloud/cloudRepository';
+import { FirestoreCloudRepository, HttpCloudRepository } from '../src/services/cloud/cloudRepository';
 
 async function runMultiRoleSecurityTestSuite() {
   console.log('\n=============================================================');
@@ -334,6 +334,28 @@ async function runMultiRoleSecurityTestSuite() {
   if (originalDemoOptIn === undefined) delete process.env.JANO_ALLOW_DEVELOPMENT_AUTH; else process.env.JANO_ALLOW_DEVELOPMENT_AUTH = originalDemoOptIn;
   passed++;
   console.log('  ✓ Passed Test 13: Server auth defaults to production and requires explicit local demo opt-in.');
+
+  // -------------------------------------------------------------------------
+  // Test 14: HTTP cloud transport cannot use synthetic tokens outside test mode
+  // -------------------------------------------------------------------------
+  console.log('Test 14: Verifying HTTP cloud sync requires a real adapter token outside tests...');
+  const previousNodeEnvForCloud = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  const httpTransport = new HttpCloudRepository();
+  await assert.rejects(
+    () => httpTransport.pushEvents({ deviceId: 'test-device', events: [] } as any),
+    /AUTH_REQUIRED/,
+    'Production Node transport must reject writes without an authenticated token'
+  );
+  await assert.rejects(
+    () => httpTransport.pullEvents('0'),
+    /AUTH_REQUIRED/,
+    'Production Node transport must reject pulls without an authenticated token'
+  );
+  if (previousNodeEnvForCloud === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = previousNodeEnvForCloud;
+  passed++;
+  console.log('  ✓ Passed Test 14: HTTP cloud transport fails closed outside isolated test mode.');
 
   console.log('\n=============================================================');
   console.log(`ALL ${passed} MULTI-ROLE SECURITY TESTS PASSED PERFECTLY!`);
