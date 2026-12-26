@@ -64,7 +64,7 @@ export class InteroperabilityTrainingService {
       userId: 'usr-nurse-002',
       userName: 'Nurse Hana Worku (synthetic profile)',
       role: 'nurse',
-      facilityId: 'fac-amgh',
+      facilityId: 'fac-shambu-demo-hc',
       moduleCode: 'MOD-TRIAGE-02-RED-FLAGS',
       moduleTitle: 'Emergency Acute Triage & Pediatric Weight-Clamping Verification',
       competencyScorePercent: 0,
