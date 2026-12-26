@@ -30,6 +30,7 @@ import { canUserPerform, isFacilityAdmin } from '../../domain/permissions';
 import { validateDateOfBirth, normalizePhoneNumber } from '../../domain/clinicalUtils';
 import { evaluateDuplicates, DuplicateCandidate } from './duplicateDetection';
 import { localDb } from '../storage/localDatabase';
+import { filterPatientsForFacility, isPatientInFacilityScope } from '../security/facilityScope';
 import { localRepository } from '../storage/localRepository';
 import { eventStore } from '../events/eventStore';
 import { syncEngine } from '../sync/syncEngine';
@@ -156,7 +157,7 @@ export class PatientService {
     }
 
     // 5. Deterministic Duplicate Detection Check
-    const existingPatients = localDb.getPatients();
+    const existingPatients = filterPatientsForFacility(localDb.getPatients(), regFacility, principal.role);
     const duplicateCandidates = evaluateDuplicates(
       {
         firstName: givenName,
@@ -360,7 +361,7 @@ export class PatientService {
     }
 
     // Facility check
-    if (principal.role !== 'system_administrator' && principal.facilityId !== patient.primaryFacilityId) {
+    if (!isPatientInFacilityScope(patient, principal.facilityId, principal.role)) {
       this.recordUnauthorized(principal, 'patient:update', 'Cross-facility update denied');
       return { success: false, error: 'Cannot update patients registered to other facilities.' };
     }
@@ -430,6 +431,10 @@ export class PatientService {
 
     const patient = localDb.getPatientById(patientId);
     if (!patient) return { success: false, error: 'Patient not found' };
+    if (!isPatientInFacilityScope(patient, principal.facilityId, principal.role)) {
+      this.recordUnauthorized(principal, 'patient:update', 'Cross-facility status change denied');
+      return { success: false, error: 'Cannot change status of a patient outside your assigned facility.' };
+    }
 
     if (patient.patientStatus === 'MERGED') {
       return { success: false, error: 'Cannot change status of a merged patient.' };
@@ -504,6 +509,13 @@ export class PatientService {
 
     if (!survivor || !duplicate) {
       return { success: false, error: 'One or both patient records could not be found.' };
+    }
+    if (
+      !isPatientInFacilityScope(survivor, principal.facilityId, principal.role) ||
+      !isPatientInFacilityScope(duplicate, principal.facilityId, principal.role)
+    ) {
+      this.recordUnauthorized(principal, 'patient:merge', 'Cross-facility patient merge denied');
+      return { success: false, error: 'Both patient records must be within your assigned facility scope to merge.' };
     }
 
     if (duplicate.patientStatus === 'MERGED') {
@@ -595,12 +607,9 @@ export class PatientService {
     }
 
     const q = query.trim().toLowerCase();
-    const all = localDb.getPatients();
-
-    const facilityFilter = filterToFacility && principal.role !== 'system_administrator' ? principal.facilityId : null;
+    const all = filterPatientsForFacility(localDb.getPatients(), principal.facilityId, principal.role);
 
     const filtered = all.filter((p) => {
-      if (facilityFilter && p.primaryFacilityId !== facilityFilter) {
         return false;
       }
       if (!q) return true;
