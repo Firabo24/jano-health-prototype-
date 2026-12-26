@@ -138,50 +138,20 @@ export class RealSiteDeploymentService {
   public advanceDeploymentLifecycle(
     deploymentId: string,
     targetState: RealSiteDeploymentState,
-    actorId: string,
-    evidenceArtifact?: string
+    _actorId: string,
+    _evidenceArtifact?: string
   ): { success: boolean; deployment?: RealSiteDeployment; reason?: string } {
     const dep = this.deployments.get(deploymentId);
-    if (!dep) {
-      return { success: false, reason: 'Deployment not found' };
-    }
+    if (!dep) return { success: false, reason: 'Deployment not found' };
 
-    // Prototype safety gate: caller-supplied strings are not empirical site evidence.
     if (targetState !== 'PLANNED') {
-      return { success: false, reason: 'REJECTED: This prototype cannot approve, verify, activate, monitor, hand over, or close a real facility deployment. Independently verified site evidence and governance are not configured.' };
-    }
-
-    // No state transition is performed by this prototype.
-    if (targetState === 'ACTIVATED' && !dep.hasEmpiricalActivityEvidence) {
       return {
         success: false,
-        reason: 'REJECTED: Real-site activation requires empirical deployment activity evidence artifacts.',
+        deployment: dep,
+        reason: 'REJECTED: This prototype cannot approve, verify, activate, monitor, hand over, or close a real facility deployment. Caller-supplied strings are not empirical site evidence.',
       };
     }
 
-    // HARD INVARIANT: Cannot HANDOVER or CLOSE without passing or conditionally accepted SAT
-    if (targetState === 'HANDED_OVER' || targetState === 'CLOSED') {
-      const satPlan = this.satPlans.get(`sat-${deploymentId}`);
-      if (!satPlan || (satPlan.overallStatus !== 'PASSED' && satPlan.overallStatus !== 'CONDITIONALLY_ACCEPTED')) {
-        return {
-          success: false,
-          reason: 'REJECTED: Handover/Closure requires verified Site Acceptance Testing (SAT) completion.',
-        };
-      }
-      if (targetState === 'HANDED_OVER') {
-        dep.handedOverDate = new Date().toISOString();
-      }
-      if (targetState === 'CLOSED') {
-        dep.closedDate = new Date().toISOString();
-      }
-    }
-
-    if (targetState === 'ACTIVATED') {
-      dep.activatedDate = new Date().toISOString();
-    }
-
-    dep.state = targetState;
-    this.deployments.set(deploymentId, dep);
     return { success: true, deployment: dep };
   }
 
@@ -215,26 +185,18 @@ export class RealSiteDeploymentService {
     if (!crit) return { success: false, error: 'Criterion not found' };
 
     if (result.status !== 'FAILED') {
-      return { success: false, error: 'SAT acceptance is disabled in this prototype. Criteria cannot be marked passed or conditionally accepted without independently verified real-facility evidence.' };
+      return {
+        success: false,
+        error: 'SAT acceptance is disabled in this prototype. Criteria cannot be marked passed or conditionally accepted without independently verified real-facility evidence.',
+      };
     }
 
-    if (result.status === 'CONDITIONALLY_ACCEPTED') {
-      if (!result.conditionalApprovalJustification || !result.conditionalApproverId) {
-        return {
-          success: false,
-          error: 'Conditional acceptance requires documented justification and authorized approver ID.',
-        };
-      }
-      crit.conditionalApprovalJustification = result.conditionalApprovalJustification;
-      crit.conditionalApproverId = result.conditionalApproverId;
-    }
-
-    crit.status = result.status;
+    crit.status = 'FAILED';
     crit.observedResult = result.observedResult;
     crit.testerId = result.testerId;
     crit.testedAt = new Date().toISOString();
-    crit.evidenceArtifact = result.evidenceArtifact;
-    crit.deviationNotes = result.deviationNotes;
+    crit.evidenceArtifact = undefined;
+    crit.deviationNotes = result.deviationNotes || 'Failure recorded in a synthetic test scenario; no real site acceptance is implied.';
 
     this.recalculatePlanStatus(plan);
     return { success: true };
