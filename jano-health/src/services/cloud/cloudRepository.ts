@@ -146,7 +146,6 @@ export class HttpCloudRepository implements ICloudRepository {
       return this.customPushHandler(request);
     }
 
-    const isNode = typeof window === 'undefined';
     const effectiveBase = this.baseUrl || (isNode ? 'http://127.0.0.1:3000' : '');
 
     try {
