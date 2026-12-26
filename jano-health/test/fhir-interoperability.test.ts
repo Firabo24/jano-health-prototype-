@@ -63,8 +63,8 @@ async function runFHIRInteroperabilityTestSuite() {
     address: 'Shambu, Horo Guduru Wollega Zone',
     villageTown: 'Shambu',
     district: 'Horo Guduru Wollega Zone',
-    primaryFacilityId: 'fac-uvinza-hc',
-    registrationFacilityId: 'fac-uvinza-hc',
+    primaryFacilityId: 'fac-shambu-demo-hc',
+    registrationFacilityId: 'fac-shambu-demo-hc',
     patientStatus: 'ACTIVE',
     triageUrgency: 'urgent',
     version: 1,
@@ -353,7 +353,7 @@ async function runFHIRInteroperabilityTestSuite() {
 
   const importPatRes = await fhirImportService.importPayload(inboundPatient, {
     sourceSystemId: 'sys-tz-moh-hie',
-    receivingFacilityId: 'fac-uvinza-hc',
+    receivingFacilityId: 'fac-shambu-demo-hc',
     importingUserId: 'usr-doc-01',
     importingUserRole: 'physician',
   });
@@ -377,7 +377,7 @@ async function runFHIRInteroperabilityTestSuite() {
 
   const importCondRes = await fhirImportService.importPayload(inboundCondition, {
     sourceSystemId: 'sys-tz-moh-hie',
-    receivingFacilityId: 'fac-uvinza-hc',
+    receivingFacilityId: 'fac-shambu-demo-hc',
     importingUserId: 'usr-doc-01',
     importingUserRole: 'physician',
   });
@@ -412,7 +412,7 @@ async function runFHIRInteroperabilityTestSuite() {
 
   const txnResult = await fhirImportService.importPayload(failingTxnBundle, {
     sourceSystemId: 'sys-tz-moh-hie',
-    receivingFacilityId: 'fac-uvinza-hc',
+    receivingFacilityId: 'fac-shambu-demo-hc',
     importingUserId: 'usr-doc-01',
     importingUserRole: 'physician',
   });
@@ -436,7 +436,7 @@ async function runFHIRInteroperabilityTestSuite() {
   const ssrf1 = externalSystemRegistry.validateDestinationUrl('http://169.254.169.254/latest/meta-data');
   assert.strictEqual(ssrf1.safe, false);
 
-  const ssrf2 = externalSystemRegistry.validateDestinationUrl('https://hie.moh.go.tz/fhir/r5');
+  const ssrf2 = externalSystemRegistry.validateDestinationUrl('https://ethiopia-hie.example.invalid/fhir/r5');
   assert.strictEqual(ssrf2.safe, true);
   console.log('  ✓ Partner authorization strictly whitelisted; SSRF cloud-metadata attacks blocked\n');
   passedTests++;
@@ -456,7 +456,7 @@ async function runFHIRInteroperabilityTestSuite() {
     { name: 'Amanuel' },
     'usr-doc-01',
     'physician',
-    'fac-uvinza-hc'
+    'fac-shambu-demo-hc'
   );
   assert.strictEqual(searchRes.status, 200);
   assert(searchRes.bundle !== undefined);
