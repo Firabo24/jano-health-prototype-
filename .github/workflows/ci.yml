@@ -11,6 +11,7 @@ on:
     branches: [main, feature/official-brand-and-deep-product-correction, feature/jano-official-brand-and-demo-hardening]
     paths:
       - "jano-health/**"
+      - "JanoHealth-InvestorDemo-v1.0/**"
       - ".github/workflows/ci.yml"
 
 permissions:
