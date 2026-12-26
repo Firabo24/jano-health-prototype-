@@ -31,16 +31,16 @@ export class GatewayAuthProvider {
   private trustedIssuers = new Set<string>([
     'https://ethiopia-hie.example.invalid/oauth2',
     'https://addis-demo-referral.example.invalid/auth',
-    'https://auth.janohealth.org',
-    'https://surveillance.africacdc.org/auth',
+    'https://auth.janohealth.example.invalid',
+    'https://public-health-demo.example.invalid/auth',
   ]);
 
   // Registered external API keys for system-to-system exchanges
   private validApiKeys = new Map<string, { systemId: string; scopes: string[]; facilityIds: string[] }>([
     [
-      'sec_live_moh_tz_hie_998124',
+      'sec_demo_ethiopia_hie_fixture_only_998124',
       {
-        systemId: 'sys-tz-moh-hie',
+        systemId: 'sys-ethiopia-demo-hie',
         scopes: [
           'fhir.patient.read',
           'fhir.patient.write',
@@ -55,7 +55,7 @@ export class GatewayAuthProvider {
           'fhir.referral.write',
           'fhir.bundle.transaction',
         ],
-        facilityIds: ['*'],
+        facilityIds: ['fac-shambu-demo-hc', 'fac-addis-ababa-demo-referral', 'fac-ambo-demo-clinic', 'fac-oromia-mobile-outreach-02'],
       },
     ],
     [
@@ -76,11 +76,11 @@ export class GatewayAuthProvider {
       },
     ],
     [
-      'sec_live_africa_cdc_epi_0029',
+      'sec_demo_public_health_fixture_only_0029',
       {
-        systemId: 'sys-africa-cdc-surveillance',
+        systemId: 'sys-ethiopia-public-health-demo',
         scopes: ['fhir.observation.read', 'fhir.condition.read'],
-        facilityIds: ['*'],
+        facilityIds: ['fac-shambu-demo-hc', 'fac-addis-ababa-demo-referral', 'fac-ambo-demo-clinic', 'fac-oromia-mobile-outreach-02'],
       },
     ],
   ]);
