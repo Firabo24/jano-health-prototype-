@@ -219,6 +219,7 @@ export interface AssessorFinding {
   rootCause?: string;
   remediationPlan?: string;
   remediationArtifactId?: string;
+  remediationEvidenceStatus?: 'UNVERIFIED' | 'VERIFIED';
   remediatedBy?: string;
   remediatedAt?: string;
   reassessedByAssessorId?: string;
