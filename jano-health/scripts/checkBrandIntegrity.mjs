@@ -30,7 +30,8 @@ assert.ok(indexHtml.includes('href="/brand/jano-family-emblem.svg"'), 'Favicon m
 assert.ok(tokens.includes('.jano-workspace {') && tokens.includes('color-scheme: light;'), 'Clinical workspace must use the warm ivory light treatment.');
 assert.ok(tokens.includes('.jano-login {') && tokens.includes('background: #0a0a0a;'), 'Sign-in surface must retain the Onyx Black treatment.');
 assert.match(wordmark, /Jano Health wordmark/i, 'The custom Jano wordmark artwork must be present.');
-for (const token of ['#0A0A0A', '#1F1F1F', '#C6A15B', '#D8BC78', '#F4EFE5', '#E8DCC6']) assert.ok(tokens.includes(token), 'Missing approved brand token ' + token);
+const normalizedTokens = tokens.toUpperCase();
+for (const token of ['#0A0A0A', '#1F1F1F', '#C6A15B', '#D8BC78', '#F4EFE5', '#E8DCC6']) assert.ok(normalizedTokens.includes(token), 'Missing approved brand token ' + token);
 assert.ok(demoHtml.includes('src="/assets/jano-mark.svg"'), 'Investor demo must use the approved family emblem.');
 assert.ok(demoHtml.includes('Care. Connected. Intelligent. Anywhere.'), 'Official tagline must be used verbatim.');
 assert.ok(!demoHtml.includes('CARE. CONNECTED. INTELLIGENT.'), 'Shortened legacy tagline must not return.');
