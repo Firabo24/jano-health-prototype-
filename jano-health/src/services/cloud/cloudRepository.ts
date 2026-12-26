@@ -111,6 +111,7 @@ export class HttpCloudRepository implements ICloudRepository {
   private baseUrl: string;
   private customPushHandler: ((request: CloudSyncPushRequest) => Promise<CloudSyncPushResponse>) | null = null;
   private authToken: string | null = null;
+  private securityContextConfigured = false;
   private currentUserId = 'usr-system';
   private currentFacilityId = 'fac-rural-dispensary-01';
 
@@ -126,9 +127,21 @@ export class HttpCloudRepository implements ICloudRepository {
     this.currentUserId = userId;
     this.currentFacilityId = facilityId;
     this.authToken = token || null;
+    this.securityContextConfigured = Boolean(userId && facilityId);
+  }
+
+  public clearSecurityContext(): void {
+    this.currentUserId = '';
+    this.currentFacilityId = '';
+    this.authToken = null;
+    this.securityContextConfigured = false;
   }
 
   public async pushEvents(request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
+    const isNode = typeof window === 'undefined';
+    if (!isNode && (!this.securityContextConfigured || !this.authToken)) {
+      throw new Error('AUTH_REQUIRED: Cloud sync requires an authenticated session and access token.');
+    }
     if (this.customPushHandler) {
       return this.customPushHandler(request);
     }
@@ -178,6 +191,9 @@ export class HttpCloudRepository implements ICloudRepository {
 
   public async pullEvents(sinceCursor: string, facilityId?: string): Promise<CloudSyncPullResponse> {
     const isNode = typeof window === 'undefined';
+    if (!isNode && (!this.securityContextConfigured || !this.authToken)) {
+      throw new Error('AUTH_REQUIRED: Cloud sync requires an authenticated session and access token.');
+    }
     const effectiveBase = this.baseUrl || (isNode ? 'http://127.0.0.1:3000' : '');
 
     const params = new URLSearchParams();
