@@ -49,31 +49,9 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
   private listeners = new Set<AuthStateCallback>();
 
   constructor() {
-    this.restoreSession();
-  }
-
-  private restoreSession(): void {
-    try {
-      const savedUser = typeof localStorage !== 'undefined' ? localStorage.getItem('jano_ui_session_user') : null;
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        const user = findDemoUser(parsed.id);
-        if (!user || !user.isDevelopmentOnly) {
-          localStorage.removeItem('jano_ui_session_user');
-          throw new Error('Stored demo identity is not recognized.');
-        }
-        this.currentSession = {
-          user,
-          token: `dev-offline-token-${user.id}`,
-          provider: 'local_development',
-        };
-      } else {
-        // No implicit/default identity: an explicit demo selection is required.
-        this.currentSession = null;
-      }
-    } catch {
-      this.currentSession = null;
-    }
+    // A browser-stored demo user ID is not an authentication credential.
+    // Every page load begins unauthenticated and requires an explicit sign-in.
+    this.currentSession = null;
   }
 
   public isConfigured(): boolean {
