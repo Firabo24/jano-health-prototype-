@@ -36,11 +36,11 @@ export class ComparativeAnalysisService {
   }
 
   private seedBaselineData(): void {
-    // Seed observations for Amani (health center) and Kilima (health post)
+    // Seed observations for Shambu (health center) and Addis Ababa (health post)
     const o1: PilotMetricObservation = {
       observationId: 'obs-sync-amani-01',
       programId: 'prog-multisite-east-africa',
-      siteId: 'site-amani-01',
+      siteId: 'site-shambu-demo-01',
       metricId: 'METRIC_SYNC_RELIABILITY',
       periodStart: '2026-02-01T00:00:00.000Z',
       periodEnd: '2026-02-28T23:59:59.000Z',
@@ -61,7 +61,7 @@ export class ComparativeAnalysisService {
     const o2: PilotMetricObservation = {
       observationId: 'obs-sync-kilima-02',
       programId: 'prog-multisite-east-africa',
-      siteId: 'site-kilima-02',
+      siteId: 'site-addis-demo-02',
       metricId: 'METRIC_SYNC_RELIABILITY',
       periodStart: '2026-02-01T00:00:00.000Z',
       periodEnd: '2026-02-28T23:59:59.000Z',
@@ -82,7 +82,7 @@ export class ComparativeAnalysisService {
     const o3: PilotMetricObservation = {
       observationId: 'obs-medsafe-amani-01',
       programId: 'prog-multisite-east-africa',
-      siteId: 'site-amani-01',
+      siteId: 'site-shambu-demo-01',
       metricId: 'METRIC_MEDICATION_SAFETY_INTERCEPTION',
       periodStart: '2026-02-01T00:00:00.000Z',
       periodEnd: '2026-02-28T23:59:59.000Z',
