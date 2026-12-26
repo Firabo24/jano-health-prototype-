@@ -53,6 +53,7 @@ import { calculateAge } from '../../domain/clinicalUtils';
 import { localDb } from '../../services/storage/localDatabase';
 import { syncEngine } from '../../services/sync/syncEngine';
 import { auditService } from '../../services/audit/auditService';
+import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
 import { laboratoryWorkflowService } from '../../services/clinical/laboratoryWorkflowService';
 import { useAuth } from '../../services/security/authContext';
 import { AIClinicalResponse, janoAI } from '../../services/ai/janoAIService';
@@ -779,8 +780,11 @@ export const PatientChartModal: React.FC<PatientChartModalProps> = ({
                 <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-teal-300 border border-slate-700">
                   MRN: {patient.mrn}
                 </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800/80 text-amber-300 border border-slate-700">
-                  Fayda: {nationalIdentityService.getAdapterStatus()}
+                <span
+                  className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800/80 text-amber-300 border border-slate-700"
+                  title="Integration adapter status only; this does not indicate whether this patient has been verified."
+                >
+                  Fayda adapter: {nationalIdentityService.getAdapterStatus()}
                 </span>
                 <span
                   className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold ${
