@@ -42,34 +42,34 @@ export class ExternalSystemRegistry {
   }
 
   private seedDefaultPartners(): void {
-    // 1. National Health Information Exchange (Tanzania / MOH HIE)
+    // 1. National Health Information Exchange (Ethiopia / demonstration HIE)
     this.registerPartner({
       systemId: 'sys-tz-moh-hie',
       organizationName: 'Ministry of Health - National Health Information Exchange',
-      endpointUrl: 'https://hie.moh.go.tz/fhir/r5',
+      endpointUrl: 'https://ethiopia-hie.example.invalid/fhir/r5',
       fhirVersion: '5.0.0',
       trustStatus: 'VERIFIED',
       allowedResources: ['Patient', 'Encounter', 'Condition', 'Observation', 'ServiceRequest', 'MedicationRequest', 'Bundle'],
       allowedDirections: ['INBOUND', 'OUTBOUND'],
       facilityScopes: ['*'],
       authenticationType: 'OAUTH2_SMART',
-      jurisdiction: 'Tanzania',
+      jurisdiction: 'Ethiopia',
       active: true,
       registeredAt: '2026-01-01T00:00:00Z',
     });
 
-    // 2. Kigoma Regional Referral Hospital Partner Node
+    // 2. Addis Ababa Demonstration Referral Hospital Partner Node
     this.registerPartner({
-      systemId: 'sys-kigoma-referral-node',
-      organizationName: 'Kigoma Regional Referral Hospital',
-      endpointUrl: 'https://kigoma-rr-hosp.org/fhir',
+      systemId: 'sys-addis-referral-node',
+      organizationName: 'Addis Ababa Demonstration Referral Hospital',
+      endpointUrl: 'https://addis-demo-referral.example.invalid/fhir',
       fhirVersion: '5.0.0',
       trustStatus: 'VERIFIED',
       allowedResources: ['Patient', 'Encounter', 'ServiceRequest', 'Task', 'DiagnosticReport', 'ImagingStudy'],
       allowedDirections: ['INBOUND', 'OUTBOUND'],
-      facilityScopes: ['fac-kigoma-dh', 'fac-uvinza-hc', 'fac-nguruka-clinic'],
+      facilityScopes: ['fac-addis-ababa-demo-referral', 'fac-shambu-demo-hc', 'fac-ambo-demo-clinic'],
       authenticationType: 'MUTUAL_TLS',
-      jurisdiction: 'Kigoma',
+      jurisdiction: 'Addis Ababa',
       active: true,
       registeredAt: '2026-02-15T00:00:00Z',
     });
