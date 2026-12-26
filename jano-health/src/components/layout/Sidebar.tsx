@@ -168,6 +168,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className="w-64 bg-slate-950 border-r border-slate-800 flex flex-col shrink-0 select-none">
+      <div className="px-4 py-3 border-b border-slate-800">
+        <div className="flex items-center gap-2.5">
+          <img src="/jano-mark.svg" alt="Jano Health family emblem" className="h-9 w-9 object-contain" width="36" height="36" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold tracking-wide text-slate-100">Jano Health</p>
+            <p className="text-[9px] uppercase tracking-wider text-amber-300">Care. Connected. Intelligent. Anywhere.</p>
+          </div>
+        </div>
+      </div>
       <div className="flex-1 overflow-y-auto py-3 px-2 space-y-4 text-slate-300 scrollbar-thin">
         {filteredGroups.map((group) => (
           <div key={group.title} className="space-y-1">
