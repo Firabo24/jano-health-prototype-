@@ -84,7 +84,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
       {/* Top Header & Registration Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">Master Patient Index</h1>
+          <h1 className="text-xl font-bold text-white tracking-tight">Facility Patient Registry</h1>
           <p className="text-xs text-slate-400">
             Patient records available to {currentFacility.name}
           </p>

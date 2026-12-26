@@ -709,7 +709,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                     <span>Duplicate Check: {duplicateCandidates.length} Matching Record(s) Found</span>
                   </div>
                   <p className="text-xs text-amber-200/80">
-                    To prevent fragmented clinical history and duplicate records in the healthcare mesh, please verify if this patient already has a registered chart.
+                    This check covers records available to the selected facility only. Cross-facility identity resolution is unavailable while Fayda is not configured.
                   </p>
 
                   <div className="space-y-2 mt-2">
