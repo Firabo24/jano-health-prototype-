@@ -581,7 +581,7 @@ export interface NationalIdentityReference {
   freshness: 'CURRENT' | 'STALE';
   provenance: {
     verifiedBy?: string;
-    verificationMethod: 'ONLINE_API' | 'OFFLINE_CACHE' | 'MANUAL_REVIEW';
+    verificationMethod: 'ONLINE_API' | 'OFFLINE_CACHE' | 'MANUAL_REVIEW' | 'SANDBOX_SIMULATION';
     timestamp: string;
   };
 }

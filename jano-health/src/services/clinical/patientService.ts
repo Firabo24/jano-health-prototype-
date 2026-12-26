@@ -131,6 +131,11 @@ export class PatientService {
       return { success: false, error: 'Cannot register patients outside your assigned facility.' };
     }
 
+    // Fayda is not configured; ordinary patient registration must never accept raw national IDs.
+    if (input.nationalId?.trim()) {
+      return { success: false, error: 'National ID collection is disabled. Fayda integration is not configured.' };
+    }
+
     // 4. Domain Validation
     const givenName = input.givenName?.trim();
     const familyName = input.familyName?.trim();
@@ -163,7 +168,7 @@ export class PatientService {
         dateOfBirthPrecision: input.dateOfBirthPrecision || 'EXACT',
         gender: input.sex,
         sex: input.sex,
-        nationalId: input.nationalId,
+        nationalId: undefined,
         phone: input.phone,
         villageTown: input.villageTown,
         district: input.district,
@@ -210,8 +215,7 @@ export class PatientService {
     const newPatient: Patient = {
       id: patientId,
       mrn,
-      nationalId: input.nationalId?.trim() || undefined,
-      nationalIdentifier: input.nationalId?.trim() || undefined,
+      // Raw national identifiers are never copied into the patient aggregate.
       facilityPatientNumber: input.facilityPatientNumber?.trim() || undefined,
       
       // Demographics
@@ -247,7 +251,7 @@ export class PatientService {
       primaryFacilityId: input.primaryFacilityId || regFacility,
       registrationDate: nowIso,
       patientStatus: 'ACTIVE',
-      preferredLanguage: input.preferredLanguage || 'Amharic',
+      preferredLanguage: input.preferredLanguage?.trim() || undefined,
       occupation: input.occupation || undefined,
 
       // Clinical Identity Summaries (references only)
@@ -255,9 +259,9 @@ export class PatientService {
       pregnancyStatus: input.pregnancyStatus,
       allergiesSummary: input.allergiesSummary?.length
         ? input.allergiesSummary
-        : ['No known drug allergies (NKDA)'],
+        : ['Unknown / not yet assessed'],
       activeDiagnosesSummary: input.activeDiagnosesSummary || [],
-      triageUrgency: input.triageUrgency || 'routine',
+      triageUrgency: input.triageUrgency || 'not_assessed',
 
       // Metadata
       version: 1,

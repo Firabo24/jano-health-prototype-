@@ -127,6 +127,10 @@ export class NationalIdentityService {
     response: IdentityVerificationResponse;
     reference: NationalIdentityReference;
   }> {
+    if (this.adapter.status === 'NOT_CONFIGURED') {
+      throw new Error('Fayda verification is not configured. No identity request was created.');
+    }
+
     const now = new Date().toISOString();
     const requestId = `idreq_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
@@ -145,7 +149,7 @@ export class NationalIdentityService {
       demographicClaims: params.demographicClaims,
     });
 
-    request.status = adapterResult.state === 'VERIFIED' ? 'COMPLETED' : 'FAILED';
+    request.status = ['VERIFIED', 'FAILED', 'EXPIRED', 'REQUIRES_REVIEW'].includes(adapterResult.state) ? 'COMPLETED' : 'PENDING';
     await idbEngine.put('identityVerificationRequests', request);
 
     const responseId = `idresp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -166,16 +170,17 @@ export class NationalIdentityService {
     const reference: NationalIdentityReference = {
       referenceId,
       patientId: params.patientId,
-      identitySystem: 'FAYDA_ETHIOPIA',
+      identitySystem: this.adapter.adapterName === 'sandbox_identity_adapter' ? 'SYNTHETIC_SANDBOX' : 'FAYDA_ETHIOPIA',
       maskedIdentityNumber: adapterResult.maskedIdentity,
       verificationState: adapterResult.state,
       verifiedAt: adapterResult.state === 'VERIFIED' ? now : undefined,
-      expiresAt: adapterResult.state === 'VERIFIED' ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString() : undefined,
+      // Do not invent a credential expiry; record it only when supplied by the authority.
+      expiresAt: undefined,
       source: this.adapter.adapterName,
-      freshness: 'CURRENT',
+      freshness: adapterResult.state === 'UNAVAILABLE' || adapterResult.state === 'PENDING' ? 'STALE' : 'CURRENT',
       provenance: {
-        verifiedBy: params.actorId,
-        verificationMethod: 'ONLINE_API',
+        verifiedBy: adapterResult.state === 'VERIFIED' ? params.actorId : undefined,
+        verificationMethod: this.adapter.adapterName === 'sandbox_identity_adapter' ? 'SANDBOX_SIMULATION' : 'ONLINE_API',
         timestamp: now,
       },
     };
