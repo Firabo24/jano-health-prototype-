@@ -11,6 +11,7 @@ const wordmark = read('jano-health/public/brand/jano-wordmark.svg');
 const tokens = read('jano-health/src/index.css');
 const login = read('jano-health/src/components/auth/LoginPage.tsx');
 const header = read('jano-health/src/components/layout/Header.tsx');
+const indexHtml = read('jano-health/index.html');
 const demoHtml = read('JanoHealth-InvestorDemo-v1.0/index.html');
 const demoMark = read('JanoHealth-InvestorDemo-v1.0/assets/jano-mark.svg');
 const demoJs = read('JanoHealth-InvestorDemo-v1.0/assets/app.js');
