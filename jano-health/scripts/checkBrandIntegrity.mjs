@@ -14,6 +14,7 @@ const header = read('jano-health/src/components/layout/Header.tsx');
 const indexHtml = read('jano-health/index.html');
 const demoHtml = read('JanoHealth-InvestorDemo-v1.0/index.html');
 const demoMark = read('JanoHealth-InvestorDemo-v1.0/assets/jano-mark.svg');
+const demoWordmark = read('JanoHealth-InvestorDemo-v1.0/assets/jano-wordmark.svg');
 const demoJs = read('JanoHealth-InvestorDemo-v1.0/assets/app.js');
 
 assert.match(mark, /Jano Health family emblem/i, 'The compact mark must identify the approved family emblem.');
@@ -34,6 +35,8 @@ assert.ok(demoHtml.includes('src="/assets/jano-mark.svg"'), 'Investor demo must 
 assert.ok(demoHtml.includes('Care. Connected. Intelligent. Anywhere.'), 'Official tagline must be used verbatim.');
 assert.ok(!demoHtml.includes('CARE. CONNECTED. INTELLIGENT.'), 'Shortened legacy tagline must not return.');
 assert.match(demoMark, /Jano Health family emblem/i, 'The investor demo must use the same family emblem artwork.');
+assert.ok(demoHtml.includes('src="/assets/jano-wordmark.svg"'), 'Investor demo must use the approved custom wordmark.');
+assert.match(demoWordmark, /Jano Health wordmark/i, 'Investor demo wordmark asset must be the approved artwork.');
 assert.ok(demoJs.includes('record:record.ref'), 'Queue events must store the Jano record reference, not an object.');
 assert.ok(demoJs.includes('function todayISO()'), 'New demo records must use the current local date.');
 assert.ok(!demoJs.includes("lastActivity:'2026-12-25'"), 'New records must not use a frozen date.');
