@@ -177,13 +177,15 @@ async function runTests() {
   assert(decReg.success && !!decReg.patient, 'Deceased candidate registered');
   const deceasedPatient = decReg.patient!;
 
-  await patientService.changePatientStatus(
+  const deceasedStatusResult = await patientService.changePatientStatus(
     doctorAmgh,
     deceasedPatient.id,
     'DECEASED',
     'Cardiorespiratory arrest',
     new Date().toISOString()
   );
+  assert(deceasedStatusResult.success, `Patient status update failed: ${deceasedStatusResult.error || 'unknown reason'}`);
+  assert(localDb.getPatientById(deceasedPatient.id)?.patientStatus === 'DECEASED', 'Deceased status is persisted before encounter validation');
 
   let deceasedBlocked = false;
   try {
