@@ -316,7 +316,7 @@ async function runStage1SecurityTests() {
         userId: 'usr-nurse-hana',
         provider: 'local_development',
         roles: ['nurse'],
-        facilityIds: ['fac-shambu-demo-hc'], // only authorized for uvinza
+        facilityIds: ['fac-shambu-demo-hc'], // only authorized for Shambu
       },
       body: {
         facilityId: 'fac-addis-ababa-demo-referral', // requesting access to Addis Ababa
