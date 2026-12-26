@@ -11,6 +11,7 @@
  * - Evaluation of one scope does not validate or imply conformity of other scopes.
  */
 
+import { externalAssessorService } from './externalAssessorService';
 import {
   AssuranceProgram,
   AssuranceScope,
@@ -45,7 +46,7 @@ class AssuranceProgramService {
     const defaultScopes: AssuranceScope[] = ALL_ASSURANCE_SCOPES.map((scopeType, idx) => ({
       id: `scope-${scopeType.toLowerCase()}-01`,
       scopeType,
-      title: `${scopeType.replace(/_/g, ' ')} Independent Evaluation`,
+      title: `${scopeType.replace(/_/g, ' ')} Internal Readiness Review — Synthetic Fixture`,
       objective: `Evaluate Jano Health evidence artifacts against ${scopeType} standard baselines`,
       boundaries: [`Subsystem: ${scopeType}`, 'Offline edge nodes', 'Facility sync hub'],
       applicableStandards: [
@@ -56,48 +57,47 @@ class AssuranceProgramService {
         'ISO 13485 / IEC 62304 Baseline Alignment'
       ],
       exclusions: ['External third-party proprietary PACS hardware', 'Unmanaged mobile consumer networks'],
-      evidenceIds: [`ev-${scopeType.toLowerCase()}-test-suite`],
-      status: 'IN_EVALUATION',
-      limitations: 'Limited strictly to internal automated and empirical observation logs; excludes external field trials.',
+      evidenceIds: [],
+      status: 'PENDING',
+      limitations: 'Planned internal review only. No independent external assessment, clinical validation, or field trial evidence exists.',
     }));
 
     const program: AssuranceProgram = {
-      id: 'prg-tz-assurance-2026',
-      programCode: 'AP-TZ-2026-V25',
-      title: 'Tanzania Rural Network Independent Assurance Assessment',
-      organizationId: 'org-mkwawa-district',
-      targetRelease: '25.0.0-PROD',
-      status: 'UNDER_REVIEW',
-      leadAssessorId: 'assessor-ext-dr-amani',
-      complianceOfficerId: 'user-compliance-kibona',
-      clinicalSafetyOfficerId: 'user-cso-dr-kweka',
+      id: 'prg-ethiopia-demo-assurance-2026',
+      programCode: 'AP-ET-DEMO-2026-V25',
+      title: 'Jano Ethiopia Prototype Assurance Readiness Plan — Synthetic Only',
+      organizationId: 'org-jano-ethiopia-demo',
+      targetRelease: '25.0.0-DEMO',
+      status: 'PLANNED',
+      leadAssessorId: undefined,
+      complianceOfficerId: 'NOT_ASSIGNED',
+      clinicalSafetyOfficerId: 'NOT_ASSIGNED',
       scopes: defaultScopes,
       milestones: [
         {
           id: 'ms-01',
-          title: 'Evidence Package Compilation',
-          targetDate: '2026-09-15',
-          completionDate: '2026-09-14',
-          status: 'COMPLETED',
-          deliverables: ['Traceability Matrix v1', 'Automated Test Logs'],
+          title: 'Compile prototype evidence inventory',
+          targetDate: 'NOT_SCHEDULED',
+          status: 'PENDING',
+          deliverables: ['Inventory local regression reports; no independent evidence claimed'],
         },
         {
           id: 'ms-02',
-          title: 'Independent Assessor Review',
-          targetDate: '2026-10-15',
-          status: 'IN_PROGRESS',
+          title: 'Independent assessor review — not yet engaged',
+          targetDate: 'NOT_SCHEDULED',
+          status: 'PENDING',
           deliverables: ['Finding Log v1', 'Scope Evaluation Checklists'],
         },
         {
           id: 'ms-03',
-          title: 'Remediation and Closure Verification',
-          targetDate: '2026-11-01',
+          title: 'Remediation and closure verification — not scheduled',
+          targetDate: 'NOT_SCHEDULED',
           status: 'PENDING',
           deliverables: ['CAPA Remediations', 'Final Sealed Audit Dossier'],
         },
       ],
-      createdAt: '2026-09-01T08:00:00Z',
-      updatedAt: '2026-10-01T10:00:00Z',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       disclaimer: TRACK2_STATUTORY_DISCLAIMER,
     };
 
@@ -184,6 +184,10 @@ class AssuranceProgramService {
         };
       }
 
+      const hasVerifiedIndependentAssessor = externalAssessorService.getAssessors().some((assessor) => assessor.independenceStatus === 'INDEPENDENT_THIRD_PARTY' && assessor.engagementState === 'ACTIVE');
+      if (!hasVerifiedIndependentAssessor) {
+        return { success: false, error: 'INVARIANT VIOLATION: Assurance closure is disabled. No independently verified external assessor is configured in this prototype.' };
+      }
       program.closureEvidenceId = options.closureEvidenceId;
       program.closureSummary = options.closureSummary;
       program.closedAt = new Date().toISOString();
