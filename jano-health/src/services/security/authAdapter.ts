@@ -4,15 +4,14 @@
  * Provides an enterprise authentication boundary separating UI components
  * from underlying identity providers (Local Offline Development vs. Firebase Auth).
  * 
- * Guarantees:
- * 1. Zero UI refactoring when toggling between local clinical development and Firebase Auth.
- * 2. Uninterrupted offline authentication caching when rural network connection drops.
- * 3. Secure token derivation for Cloud / Server synchronization boundaries.
+ * Responsibilities:
+ * 1. Keep UI components independent from the identity-provider implementation.
+ * 2. Provide explicitly selected synthetic identities for local development only.
+ * 3. Fail closed in production until a real provider session and token are available.
  */
 
 import { User, RoleType } from '../../domain/types';
-import { DEMO_USERS } from '../../data/syntheticDemoData';
-import { CANONICAL_DEMO_USERS, getAllDemoUsers, findDemoUser } from '../../config/demoUsers';
+import { CANONICAL_DEMO_USERS, findDemoUser } from '../../config/demoUsers';
 
 export interface AuthCredentials {
   email: string;
@@ -40,8 +39,8 @@ export interface IAuthAdapter {
 }
 
 /**
- * Local offline development and rural demo adapter.
- * Uses persistent local storage and pre-configured clinical identities.
+ * Synthetic demo-only adapter. Local storage retains a canonical demo identity ID,
+ * never a real patient identity or a production credential.
  */
 export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
   public readonly providerName = 'local_development' as const;
@@ -57,42 +56,41 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
     try {
       const savedUser = typeof localStorage !== 'undefined' ? localStorage.getItem('jano_ui_session_user') : null;
       if (savedUser) {
-        const user: User = JSON.parse(savedUser);
+        const parsed = JSON.parse(savedUser);
+        const user = findDemoUser(parsed.id);
+        if (!user || !user.isDevelopmentOnly) {
+          localStorage.removeItem('jano_ui_session_user');
+          throw new Error('Stored demo identity is not recognized.');
+        }
         this.currentSession = {
           user,
           token: `dev-offline-token-${user.id}`,
           provider: 'local_development',
         };
       } else {
-        // Default to lead physician (Dr. Sarah Alemu or DEMO_USERS[0])
-        const defaultUser = CANONICAL_DEMO_USERS[2] || DEMO_USERS[0];
-        this.currentSession = {
-          user: defaultUser,
-          token: `dev-offline-token-${defaultUser.id}`,
-          provider: 'local_development',
-        };
+        // No implicit/default identity: an explicit demo selection is required.
+        this.currentSession = null;
       }
     } catch {
-      const defaultUser = CANONICAL_DEMO_USERS[2] || DEMO_USERS[0];
-      this.currentSession = {
-        user: defaultUser,
-        token: `dev-offline-token-${defaultUser.id}`,
-        provider: 'local_development',
-      };
+      this.currentSession = null;
     }
   }
 
   public isConfigured(): boolean {
-    return true; // Always operational in offline/low-resource settings
+    return true; // Available only when explicit development mode selects this adapter.
   }
 
   public async signIn(credentials: AuthCredentials): Promise<AuthSession> {
-    const matched =
-      findDemoUser(credentials.email) ||
-      CANONICAL_DEMO_USERS.find((u) => u.email.toLowerCase() === credentials.email.toLowerCase()) ||
-      DEMO_USERS.find((u) => u.email.toLowerCase() === credentials.email.toLowerCase()) ||
-      CANONICAL_DEMO_USERS[2] ||
-      DEMO_USERS[0];
+    const normalizedEmail = credentials.email.trim().toLowerCase();
+    const matched = CANONICAL_DEMO_USERS.find(
+      (user) => user.email.toLowerCase() === normalizedEmail && user.isDevelopmentOnly
+    );
+    const passwordMatches = Boolean(credentials.password && matched?.developmentCredentialHint === credentials.password);
+    const pinMatches = Boolean(credentials.pin && matched?.developmentPin === credentials.pin);
+
+    if (!matched || (!passwordMatches && !pinMatches)) {
+      throw new Error('Invalid development demo credentials.');
+    }
 
     this.currentSession = {
       user: matched,
@@ -101,7 +99,7 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
     };
 
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('jano_ui_session_user', JSON.stringify(matched));
+      localStorage.setItem('jano_ui_session_user', JSON.stringify({ id: matched.id }));
     }
     this.notify();
     return this.currentSession;
@@ -190,9 +188,15 @@ let activeAdapter: IAuthAdapter | null = null;
 
 export function getAuthAdapter(): IAuthAdapter {
   if (!activeAdapter) {
-    const authMode = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AUTH_MODE)
-      || (typeof process !== 'undefined' && process.env?.VITE_AUTH_MODE)
-      || 'development';
+    const viteDev = typeof import.meta !== 'undefined' && import.meta.env?.DEV === true;
+    const viteProd = typeof import.meta !== 'undefined' && import.meta.env?.PROD === true;
+    const nodeMode = typeof process !== 'undefined' ? process.env?.NODE_ENV : undefined;
+    const defaultMode = viteDev || (!viteProd && nodeMode !== 'production') ? 'development' : 'production';
+    const configuredMode = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AUTH_MODE)
+      || (typeof process !== 'undefined' && process.env?.VITE_AUTH_MODE);
+    const authMode = configuredMode === 'development' || configuredMode === 'production'
+      ? configuredMode
+      : defaultMode;
 
     if (authMode === 'production') {
       // Production MUST fail closed: Never fall back to local development adapter!
