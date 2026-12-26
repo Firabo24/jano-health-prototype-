@@ -6,34 +6,39 @@ The browser authenticates with Firebase Authentication (email/password). Every F
 
 A Firebase account alone does not grant access to Jano. No demo identity or browser-supplied role is accepted in production.
 
-## 1. Firebase projects
+## 1. Firebase project
 
-Use separate Firebase projects for staging and production. Register a Firebase Web App in each project and record its Web API key, Auth domain, Project ID and App ID.
+The selected Jano Firebase project is **`my-jano-mvp`**. Its public Web App configuration is wired as the default in `src/services/security/firebaseConfig.ts` and may be overridden through `VITE_FIREBASE_*` variables only when deliberately targeting a separate environment.
 
 Enable **Authentication → Sign-in method → Email/Password**. Add only the actual staging or production application hostnames under Authentication authorized domains. Do not authorize every preview deployment.
 
 Create Cloud Firestore in Native mode. Configure Firestore Security Rules to deny browser access to all `directory_*` collections. The server uses Firebase Admin and a dedicated Google Cloud service account.
 
+The supplied `measurementId` is included in the Firebase Web App options, but this application does **not** initialize Firebase Analytics. Analytics collection in a healthcare product requires a separate privacy, consent, and governance review; do not send patient or clinical information to analytics.
+
 ## 2. Vercel environment variables
 
-Set these public Firebase Web App values for the relevant Vercel environment:
+The production web app is preconfigured with the public Firebase project details. Set these explicitly in the Vercel Production environment to make the deployment configuration auditable:
 
-- `VITE_FIREBASE_API_KEY`
-- `VITE_FIREBASE_AUTH_DOMAIN`
-- `VITE_FIREBASE_PROJECT_ID`
-- `VITE_FIREBASE_APP_ID`
 - `VITE_AUTH_MODE=production`
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN=my-jano-mvp.firebaseapp.com`
+- `VITE_FIREBASE_PROJECT_ID=my-jano-mvp`
+- `VITE_FIREBASE_STORAGE_BUCKET=my-jano-mvp.firebasestorage.app`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID=520045908966`
+- `VITE_FIREBASE_APP_ID=1:520045908966:web:aa2a8eccd7746aeb9ebc27`
+- `VITE_FIREBASE_MEASUREMENT_ID=G-2RVCS2DVVW` (configuration only; Analytics remains disabled)
 
-These values are compiled into the browser bundle. They are Firebase's public client configuration, not service-account credentials.
+The Web API key and other Firebase Web App values are public client configuration compiled into the browser bundle. They are not service-account credentials.
 
 Set these server-only values:
 
-- `FIREBASE_PROJECT_ID`: exact project ID for this environment.
+- `FIREBASE_PROJECT_ID=my-jano-mvp`
 - `FIREBASE_SERVICE_ACCOUNT`: complete service-account JSON, stored as a Vercel Secret.
 
 Never prefix server secrets with `VITE_`. Never commit service-account JSON. Do not set `JANO_ALLOW_DEVELOPMENT_AUTH=true` in Vercel. After changing variables, redeploy so the new build and server environment take effect.
 
-Use a dedicated service account with only the IAM roles required by the server's Firestore and Firebase Auth operations. Confirm its `project_id` exactly matches `FIREBASE_PROJECT_ID`; the server refuses a mismatch.
+Use a dedicated service account with only the IAM roles required by the server's Firestore and Firebase Auth operations. The Admin verifier is pinned to `my-jano-mvp` by default and refuses a service account or Firebase config belonging to a different project. When intentionally using a separate staging project, configure the client and server project IDs and service-account credentials for that same staging project.
 
 ## 3. Authorization directory provisioning
 
