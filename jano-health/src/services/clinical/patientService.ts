@@ -127,9 +127,13 @@ export class PatientService {
 
     // 3. Facility / Tenant Scope check
     const regFacility = input.registrationFacilityId || principal.facilityId;
+    const primaryFacilityId = input.primaryFacilityId || regFacility;
     if (principal.role !== 'system_administrator' && principal.facilityId !== regFacility) {
       this.recordUnauthorized(principal, 'patient:create', `Cross-facility registration denied: user=${principal.facilityId}, target=${regFacility}`);
       return { success: false, error: 'Cannot register patients outside your assigned facility.' };
+    }
+    if (principal.role !== 'system_administrator' && primaryFacilityId !== regFacility) {
+      return { success: false, error: 'Primary facility assignment changes require an authorized transfer workflow.' };
     }
 
     // Fayda is not configured; ordinary patient registration must never accept raw national IDs.
@@ -249,7 +253,7 @@ export class PatientService {
 
       // Administrative
       registrationFacilityId: regFacility,
-      primaryFacilityId: input.primaryFacilityId || regFacility,
+      primaryFacilityId,
       registrationDate: nowIso,
       patientStatus: 'ACTIVE',
       preferredLanguage: input.preferredLanguage?.trim() || undefined,
@@ -359,6 +363,12 @@ export class PatientService {
     if (updates.nationalId?.trim() || updates.nationalIdentifier?.trim()) {
       return { success: false, error: 'National ID updates are disabled. Fayda integration is not configured.' };
     }
+    if (
+      (updates.primaryFacilityId && updates.primaryFacilityId !== patient.primaryFacilityId) ||
+      (updates.registrationFacilityId && updates.registrationFacilityId !== patient.registrationFacilityId)
+    ) {
+      return { success: false, error: 'Facility assignment changes require an authorized transfer workflow.' };
+    }
 
     // Facility check
     if (!isPatientInFacilityScope(patient, principal.facilityId, principal.role)) {
@@ -440,11 +450,15 @@ export class PatientService {
       return { success: false, error: 'Cannot change status of a merged patient.' };
     }
 
+    if (status === 'DECEASED' && !deceasedAt) {
+      return { success: false, error: 'A verified date and time of death is required; no timestamp will be invented.' };
+    }
+
     const nowIso = new Date().toISOString();
     const updated: Patient = {
       ...patient,
       patientStatus: status,
-      deceasedAt: status === 'DECEASED' ? deceasedAt || nowIso : undefined,
+      deceasedAt: status === 'DECEASED' ? deceasedAt : undefined,
       version: (patient.version || 1) + 1,
       updatedAt: nowIso,
       updatedById: principal.id,
