@@ -34,7 +34,7 @@ class TraceabilityEvidenceService {
       'REQ-AI-01: AI advisory-only mode with zero autonomous state mutation',
       'REQ-SEC-01: Distributed node mTLS authentication and encrypted storage',
       'REQ-INTEROP-01: HL7 FHIR R4 Patient/Encounter export conformance',
-      'REQ-PRIVACY-01: 20-year medical-legal clinical record retention',
+      'REQ-PRIVACY-01: Jurisdiction-specific retention policy requires qualified Ethiopian legal review',
     ];
 
     baseRequirements.forEach((r) => this.requirements.add(r));
@@ -44,13 +44,12 @@ class TraceabilityEvidenceService {
       title: 'Automated Vitest / Tsx Test Suite Execution Logs',
       scopeType: 'SOFTWARE_QUALITY',
       artifactType: 'AUTOMATED_TEST_RUN',
-      sha256Digest: 'a1b2c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef',
+      sha256Digest: 'NOT_GENERATED',
       collectedAt: '2026-10-01T12:00:00Z',
-      collectedBy: 'ci-runner-v25',
+      collectedBy: 'synthetic-fixture — no CI artifact attached',
       uri: 'test/v25-scale-readiness-commercial-operations.test.ts',
-      verifiedByAssessorId: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T14:30:00Z',
-      isTamperEvident: true,
+      isTamperEvident: false,
+      verificationStatus: 'UNVERIFIED',
     };
 
     const artifact2: EvidenceArtifact = {
@@ -58,13 +57,12 @@ class TraceabilityEvidenceService {
       title: 'Clinical Hazard Log & Fail-Closed Emergency Verification Log',
       scopeType: 'CLINICAL_SAFETY',
       artifactType: 'BENCHMARK_OBSERVATION',
-      sha256Digest: 'c4d5e6f7a8b90123456789abcdef0123456789abcdef0123456789abcdef0123',
+      sha256Digest: 'NOT_GENERATED',
       collectedAt: '2026-10-01T13:00:00Z',
-      collectedBy: 'clinical-safety-lead',
+      collectedBy: 'synthetic-fixture — no clinical safety review attached',
       uri: 'docs/safety/clinical-hazard-log-v25.json',
-      verifiedByAssessorId: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T15:00:00Z',
-      isTamperEvident: true,
+      isTamperEvident: false,
+      verificationStatus: 'UNVERIFIED',
     };
 
     this.artifacts.set(artifact1.id, artifact1);
@@ -77,8 +75,7 @@ class TraceabilityEvidenceService {
       targetId: 'src/services/localRepository.ts',
       targetType: 'CODE',
       relationship: 'REQUIREMENT_TO_DESIGN',
-      verifiedBy: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T15:00:00Z',
+      verificationStatus: 'UNVERIFIED',
     };
 
     const link2: TraceLink = {
@@ -88,8 +85,7 @@ class TraceabilityEvidenceService {
       targetId: 'test/offline-architecture.test.ts',
       targetType: 'TEST',
       relationship: 'IMPLEMENTATION_TO_TEST',
-      verifiedBy: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T15:10:00Z',
+      verificationStatus: 'UNVERIFIED',
     };
 
     const link3: TraceLink = {
@@ -99,8 +95,7 @@ class TraceabilityEvidenceService {
       targetId: 'src/services/intelligenceService.ts',
       targetType: 'CODE',
       relationship: 'REQUIREMENT_TO_DESIGN',
-      verifiedBy: 'assessor-ext-dr-amani',
-      verifiedAt: '2026-10-02T15:15:00Z',
+      verificationStatus: 'UNVERIFIED',
     };
 
     this.traceLinks.set(link1.id, link1);
@@ -140,18 +135,20 @@ class TraceabilityEvidenceService {
       collectedAt: new Date().toISOString(),
       collectedBy: data.collectedBy,
       uri: data.uri,
-      isTamperEvident: true,
+      isTamperEvident: false,
+      verificationStatus: 'UNVERIFIED',
     };
 
     this.artifacts.set(id, artifact);
     return artifact;
   }
 
-  public addTraceLink(linkData: Omit<TraceLink, 'id'>): TraceLink {
+  public addTraceLink(linkData: Omit<TraceLink, 'id' | 'verificationStatus' | 'verifiedBy' | 'verifiedAt'>): TraceLink {
     const id = `trace-${Date.now()}`;
     const link: TraceLink = {
       ...linkData,
       id,
+      verificationStatus: 'UNVERIFIED',
     };
     this.traceLinks.set(id, link);
     return link;
@@ -162,7 +159,7 @@ class TraceabilityEvidenceService {
     const coveredReqs = new Set<string>();
 
     allLinks.forEach((link) => {
-      if (link.sourceType === 'REQUIREMENT') {
+      if (link.sourceType === 'REQUIREMENT' && link.verificationStatus === 'VERIFIED') {
         coveredReqs.add(link.sourceId);
       }
     });
