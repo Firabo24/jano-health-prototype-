@@ -246,13 +246,16 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
           primaryFacilityId: currentFacility.id,
           preferredLanguage: formData.preferredLanguage,
           occupation: formData.occupation.trim() || undefined,
-          emergencyContact: formData.emergencyContactName.trim()
-            ? {
-                fullName: formData.emergencyContactName.trim(),
-                relationship: formData.emergencyContactRelationship.trim() || undefined,
-                phone: formData.emergencyContactPhone.trim() || '',
-              }
-            : undefined,
+          emergencyContact:
+            formData.emergencyContactName.trim() ||
+            formData.emergencyContactPhone.trim() ||
+            formData.emergencyContactRelationship.trim()
+              ? {
+                  fullName: formData.emergencyContactName.trim(),
+                  relationship: formData.emergencyContactRelationship.trim() || undefined,
+                  phone: formData.emergencyContactPhone.trim() || '',
+                }
+              : undefined,
           bloodGroup: formData.bloodGroup,
           pregnancyStatus: formData.pregnancyStatus,
           allergiesSummary: formData.knownAllergies.trim()
@@ -343,6 +346,9 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
 
         {/* Form Body (Scrollable) */}
         <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-xs">
+          <div role="note" className="rounded-md border border-amber-700/70 bg-amber-950/40 px-3 py-2 text-[11px] text-amber-100">
+            <strong>Prototype demo only.</strong> Do not enter real patient information. This build uses browser-local demo storage and is not approved for clinical care or live patient records.
+          </div>
           {/* STEP 1: IDENTITY */}
           {currentStep === 'identity' && (
             <div className="space-y-4">
@@ -363,7 +369,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Baraka"
+                    placeholder="e.g. Amanuel"
                     value={formData.givenName}
                     onChange={(e) => setFormData({ ...formData, givenName: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
@@ -374,7 +380,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   <label className="block text-slate-300 font-medium mb-1">Middle / Father's Name</label>
                   <input
                     type="text"
-                    placeholder="e.g. Selemani"
+                    placeholder="e.g. Worku"
                     value={formData.middleName}
                     onChange={(e) => setFormData({ ...formData, middleName: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
@@ -386,7 +392,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Mkwawa"
+                    placeholder="e.g. Bekele"
                     value={formData.familyName}
                     onChange={(e) => setFormData({ ...formData, familyName: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
