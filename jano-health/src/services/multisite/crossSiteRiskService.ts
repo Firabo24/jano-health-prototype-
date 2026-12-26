@@ -18,78 +18,7 @@ export class CrossSiteRiskService {
   private correlations: Map<string, CrossSiteIncidentCorrelation> = new Map();
   private drifts: Map<string, MultiSiteConfigurationDrift> = new Map();
 
-  constructor() {
-    this.seedBaselines();
-  }
-
-  private seedBaselines(): void {
-    const r1: ProgramRiskRegisterEntry = {
-      riskId: 'risk-prog-001',
-      programId: 'prog-multisite-east-africa',
-      hazardDomain: 'INFRASTRUCTURE_POWER',
-      title: 'Prolonged Rainy Season Solar Depletion',
-      description: 'Multiple peripheral health outposts experience intermittent battery depletion exceeding 12 hours.',
-      affectedSiteIds: ['site-addis-demo-02', 'site-ambo-demo-03'],
-      isSystemic: true,
-      systemicEvidenceNotes: 'Both sites report auxiliary battery discharge during heavy monsoon periods.',
-      severity: 'MODERATE',
-      likelihood: 'LIKELY',
-      activeControls: ['Offline local storage buffer', 'Manual generator protocol', 'Safe shutdown alerts'],
-      controlEffectiveness: 'HIGH',
-      ownerId: 'usr-safety-dr-faraji',
-      status: 'OPEN',
-    };
-
-    const r2: ProgramRiskRegisterEntry = {
-      riskId: 'risk-prog-002',
-      programId: 'prog-multisite-east-africa',
-      hazardDomain: 'CLINICAL_WORKFORCE',
-      title: 'Rotational Nurse Triage Data Variance',
-      description: 'Variations in vital sign documentation completeness between day shift and night emergency coverage.',
-      affectedSiteIds: ['site-shambu-demo-01', 'site-addis-demo-02'],
-      isSystemic: true,
-      systemicEvidenceNotes: 'Night shift documentation completeness is 12% lower across both facilities.',
-      severity: 'MINOR',
-      likelihood: 'POSSIBLE',
-      activeControls: ['Mandatory minimum vital sign prompts', 'Shift handover checklist'],
-      controlEffectiveness: 'HIGH',
-      ownerId: 'usr-safety-dr-faraji',
-      status: 'OPEN',
-    };
-
-    this.risks.set(r1.riskId, r1);
-    this.risks.set(r2.riskId, r2);
-
-    const c1: CrossSiteIncidentCorrelation = {
-      correlationId: 'corr-001',
-      programId: 'prog-multisite-east-africa',
-      incidentIds: ['inc-v23-amani-001', 'inc-v23-kilima-004'],
-      affectedSiteIds: ['site-shambu-demo-01', 'site-addis-demo-02'],
-      patternDimension: 'DEVICE_CLASS',
-      status: 'CONFIRMED_LINK' as CrossSitePatternStatus,
-      investigationSummary: 'Thermal throttling on entry-level Android tablets when operating in unventilated outpatient rooms above 35°C.',
-      confirmedLinkEvidence: 'Hardware telemetry recorded CPU throttling at both sites when ambient temperature exceeded 36°C.',
-      investigatedBy: 'usr-safety-dr-faraji',
-      updatedAt: '2026-03-01T12:00:00.000Z',
-    };
-    this.correlations.set(c1.correlationId, c1);
-
-    const d1: MultiSiteConfigurationDrift = {
-      driftId: 'drift-001',
-      programId: 'prog-multisite-east-africa',
-      siteId: 'site-ambo-demo-03',
-      component: 'TERMINOLOGY',
-      goldenBaselineVersion: 'ICD11_V2',
-      siteConfigVersion: 'ICD11_V1.9_OFFLINE',
-      classification: 'APPROVED' as ConfigDriftClassification,
-      driftDescription: 'Site running cached ICD11 v1.9 pending seasonal network sync window.',
-      isSafetyRelevant: false,
-      alertTriggered: false,
-      reviewedBy: 'usr-coord-dr-elimu',
-      reviewedAt: '2026-02-20T09:00:00.000Z',
-    };
-    this.drifts.set(d1.driftId, d1);
-  }
+  constructor() {}
 
   // --- Program Risks ---
   public async registerRisk(
