@@ -43,6 +43,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const authMode: AuthMode = import.meta.env.PROD === true || configuredAuthMode === 'production'
     ? 'production'
     : 'development';
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    // Remove legacy browser-stored demo session markers; they are never credentials.
+    localStorage.removeItem('jano_ui_session_user');
+    localStorage.removeItem('jano_ui_session_facility');
+    localStorage.removeItem('jano_ui_session_logged_out');
+  }, []);
+
   const [lastAuthError, setLastAuthError] = useState<AuthorizationError | null>(null);
   // Never infer authentication from browser storage; every page load requires a fresh adapter session.
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
