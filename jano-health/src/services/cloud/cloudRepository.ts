@@ -139,7 +139,7 @@ export class HttpCloudRepository implements ICloudRepository {
 
   public async pushEvents(request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
     const isNode = typeof window === 'undefined';
-    const allowIsolatedNodeTest = isNode && process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK === 'true' && !this.baseUrl;
+    const allowIsolatedNodeTest = isNode && process.env.NODE_ENV !== 'production' && process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK === 'true' && !this.baseUrl;
     if ((!this.securityContextConfigured || !this.authToken) && !allowIsolatedNodeTest) {
       throw new Error('AUTH_REQUIRED: Cloud sync requires an authenticated session and access token.');
     }
@@ -191,7 +191,7 @@ export class HttpCloudRepository implements ICloudRepository {
 
   public async pullEvents(sinceCursor: string, facilityId?: string): Promise<CloudSyncPullResponse> {
     const isNode = typeof window === 'undefined';
-    const allowIsolatedNodeTest = isNode && process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK === 'true' && !this.baseUrl;
+    const allowIsolatedNodeTest = isNode && process.env.NODE_ENV !== 'production' && process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK === 'true' && !this.baseUrl;
     if ((!this.securityContextConfigured || !this.authToken) && !allowIsolatedNodeTest) {
       throw new Error('AUTH_REQUIRED: Cloud sync requires an authenticated session and access token.');
     }
