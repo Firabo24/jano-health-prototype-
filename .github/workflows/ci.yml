@@ -1,12 +1,13 @@
 name: Jano Health CI
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "jano-health/**"
       - ".github/workflows/ci.yml"
   push:
-    branches: [main]
+    branches: [main, feature/official-brand-and-deep-product-correction]
     paths:
       - "jano-health/**"
       - ".github/workflows/ci.yml"
