@@ -111,6 +111,7 @@ export class HttpCloudRepository implements ICloudRepository {
   private baseUrl: string;
   private customPushHandler: ((request: CloudSyncPushRequest) => Promise<CloudSyncPushResponse>) | null = null;
   private authToken: string | null = null;
+  private securityContextConfigured = false;
   private currentUserId = 'usr-system';
   private currentFacilityId = 'fac-rural-dispensary-01';
 
@@ -126,14 +127,26 @@ export class HttpCloudRepository implements ICloudRepository {
     this.currentUserId = userId;
     this.currentFacilityId = facilityId;
     this.authToken = token || null;
+    this.securityContextConfigured = Boolean(userId && facilityId);
+  }
+
+  public clearSecurityContext(): void {
+    this.currentUserId = '';
+    this.currentFacilityId = '';
+    this.authToken = null;
+    this.securityContextConfigured = false;
   }
 
   public async pushEvents(request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
+    const isNode = typeof window === 'undefined';
+    const allowIsolatedNodeTest = isNode && process.env.NODE_ENV !== 'production' && process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK === 'true' && !this.baseUrl;
+    if ((!this.securityContextConfigured || !this.authToken) && !allowIsolatedNodeTest) {
+      throw new Error('AUTH_REQUIRED: Cloud sync requires an authenticated session and access token.');
+    }
     if (this.customPushHandler) {
       return this.customPushHandler(request);
     }
 
-    const isNode = typeof window === 'undefined';
     const effectiveBase = this.baseUrl || (isNode ? 'http://127.0.0.1:3000' : '');
 
     try {
@@ -178,6 +191,10 @@ export class HttpCloudRepository implements ICloudRepository {
 
   public async pullEvents(sinceCursor: string, facilityId?: string): Promise<CloudSyncPullResponse> {
     const isNode = typeof window === 'undefined';
+    const allowIsolatedNodeTest = isNode && process.env.NODE_ENV !== 'production' && process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK === 'true' && !this.baseUrl;
+    if ((!this.securityContextConfigured || !this.authToken) && !allowIsolatedNodeTest) {
+      throw new Error('AUTH_REQUIRED: Cloud sync requires an authenticated session and access token.');
+    }
     const effectiveBase = this.baseUrl || (isNode ? 'http://127.0.0.1:3000' : '');
 
     const params = new URLSearchParams();
@@ -248,43 +265,25 @@ export class HttpCloudRepository implements ICloudRepository {
  * - /audit_events
  */
 export class FirestoreCloudRepository implements ICloudRepository {
-  constructor(private firestoreInstance?: any) {}
+  constructor(private readonly firestoreInstance?: any) {}
 
-  public async pushEvents(request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
-    if (!this.firestoreInstance) {
-      // Return structured response acknowledging push with server timestamp
-      return {
-        status: 'acknowledged',
-        receivedAt: new Date().toISOString(),
-        processedCount: request.events.length,
-        acknowledgedEventIds: request.events.map((e) => e.eventId),
-        duplicateEventIds: [],
-        conflicts: [],
-      };
-    }
-
-    // In full Firestore deployment, uses writeBatch() on /domain_events
-    return {
-      status: 'acknowledged',
-      receivedAt: new Date().toISOString(),
-      processedCount: request.events.length,
-      acknowledgedEventIds: request.events.map((e) => e.eventId),
-      conflicts: [],
-    };
+  private unavailableReason(): Error {
+    const detail = this.firestoreInstance
+      ? 'The browser Firestore transport is not implemented; use the authenticated server-side FirestoreServerLedgerBackend.'
+      : 'No Firestore instance is configured.';
+    return new Error(`FIRESTORE_TRANSPORT_UNAVAILABLE: ${detail}`);
   }
 
-  public async pullEvents(sinceCursor: string, facilityId?: string): Promise<CloudSyncPullResponse> {
-    return {
-      facilityId: facilityId || 'all',
-      serverTimestamp: new Date().toISOString(),
-      since: sinceCursor,
-      cursor: sinceCursor || '0',
-      deltas: [],
-    };
+  public async pushEvents(_request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
+    throw this.unavailableReason();
+  }
+
+  public async pullEvents(_sinceCursor: string, _facilityId?: string): Promise<CloudSyncPullResponse> {
+    throw this.unavailableReason();
   }
 
   public async checkHealth(): Promise<{ online: boolean; latencyMs?: number; serverTime?: string }> {
-    return { online: true, latencyMs: 25, serverTime: new Date().toISOString() };
+    return { online: false };
   }
 }
 

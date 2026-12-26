@@ -69,15 +69,22 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient, onRegisterPatie
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2.5">
           <img
-            src="/jano-mark.svg"
+            src="/brand/jano-family-emblem.svg"
             alt="Jano Health family emblem"
             className="h-10 w-12 object-contain"
             width="48"
             height="32"
           />
-          <div className="hidden sm:block">
-            <p className="text-[11px] text-slate-200 tracking-wide">Care. Connected. Intelligent. Anywhere.</p>
-            <p className="text-[10px] text-slate-400 uppercase tracking-[0.16em]">Clinical Workstation</p>
+          <div className="hidden sm:flex flex-col items-start gap-0.5">
+            <img
+              src="/brand/jano-wordmark.svg"
+              alt="jano HEALTH"
+              className="h-6 w-[88px] object-contain object-left"
+              width="88"
+              height="34"
+            />
+            <p className="text-[10px] text-slate-200 tracking-wide">Care. Connected. Intelligent. Anywhere.</p>
+            <p className="text-[9px] text-slate-400 uppercase tracking-[0.16em]">Clinical Workstation</p>
           </div>
         </div>
 

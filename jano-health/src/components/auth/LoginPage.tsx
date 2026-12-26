@@ -47,8 +47,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const { setCurrentUser, setCurrentFacility, authMode } = useAuth();
 
   // Standard login form state
-  const [email, setEmail] = useState('sarah.alemu@janohealth.org');
-  const [password, setPassword] = useState('demo123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -90,17 +90,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     });
   }, [categoryFilter, searchQuery]);
 
-  const handleSelectDemoUser = (user: DemoUser) => {
-    if (authMode !== 'development') {
-      setAuthError('Demo identities are disabled outside the development environment.');
+  const handleSelectDemoUser = async (user: DemoUser) => {
+    if (authMode !== 'development' || !user.isDevelopmentOnly) {
+      setAuthError('Synthetic demo identities are available only in development mode.');
       return;
     }
-    setCurrentUser(user);
-    if (user.facilityId && DEMO_FACILITY_REGISTRY[user.facilityId]) {
-      setCurrentFacility(DEMO_FACILITY_REGISTRY[user.facilityId]);
-    }
-    if (onSuccess) {
-      onSuccess();
+    setIsSubmitting(true);
+    setAuthError(null);
+    try {
+      const session = await getAuthAdapter().signIn({
+        email: user.email,
+        password: user.developmentCredentialHint,
+      });
+      setCurrentUser(session.user);
+      if (user.facilityId && DEMO_FACILITY_REGISTRY[user.facilityId]) {
+        setCurrentFacility(DEMO_FACILITY_REGISTRY[user.facilityId]);
+      }
+      if (onSuccess) onSuccess();
+    } catch {
+      setAuthError('Unable to open this synthetic demo session. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -109,14 +119,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     setAuthError(null);
     setIsSubmitting(true);
 
-    const isProd = authMode === 'production';
-    if (isProd) {
+    if (authMode === 'production') {
       try {
-        const adapter = getAuthAdapter();
-        await adapter.signIn({ email: email.trim(), password });
-        if (onSuccess) {
-          onSuccess();
-        }
+        const session = await getAuthAdapter().signIn({ email: email.trim(), password });
+        setCurrentUser(session.user);
+        if (onSuccess) onSuccess();
       } catch (err: any) {
         setAuthError(err?.message || 'Production authentication failed. Privileged access denied.');
       } finally {
@@ -125,19 +132,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
       return;
     }
 
-    setTimeout(() => {
+    try {
+      const session = await getAuthAdapter().signIn({ email: email.trim(), password });
+      setCurrentUser(session.user);
+      if (onSuccess) onSuccess();
+    } catch {
+      setAuthError('Email or demo password is incorrect. You can also open a clearly labelled demo account below.');
+    } finally {
       setIsSubmitting(false);
-      const matched = CANONICAL_DEMO_USERS.find(
-        (u) => u.email.toLowerCase() === email.trim().toLowerCase()
-      );
-
-      const expectedPasscode = matched?.defaultPasswordHint || matched?.developmentCredentialHint;
-      if (matched && expectedPasscode && password === expectedPasscode) {
-        handleSelectDemoUser(matched);
-      } else {
-        setAuthError('Invalid demo credentials. Check the development passcode or choose a demo account below.');
-      }
-    }, 250);
+    }
   };
 
   const getRoleBadgeStyle = (role: RoleType) => {
@@ -193,11 +196,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-4 sm:p-6 lg:p-8">
+    <div className="jano-login min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-4 sm:p-6 lg:p-8">
       {/* Brand Header */}
       <div className="w-full max-w-6xl flex flex-col items-center text-center mt-4 mb-8">
         <img
-          src="/jano-primary.svg"
+          src="/brand/jano-primary-dark.svg"
           alt="Jano Health — Care. Connected. Intelligent. Anywhere."
           className="w-[min(100%,260px)] h-auto object-contain"
           width="260"

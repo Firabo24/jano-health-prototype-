@@ -38,72 +38,46 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE as AuthMode) || 'development';
+  const configuredAuthMode = import.meta.env.VITE_AUTH_MODE;
+  // A production bundle must never be downgraded to demo authentication by an environment override.
+  const authMode: AuthMode = import.meta.env.PROD === true || configuredAuthMode === 'production'
+    ? 'production'
+    : 'development';
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    // Remove legacy browser-stored demo session markers; they are never credentials.
+    localStorage.removeItem('jano_ui_session_user');
+    localStorage.removeItem('jano_ui_session_facility');
+    localStorage.removeItem('jano_ui_session_logged_out');
+  }, []);
+
   const [lastAuthError, setLastAuthError] = useState<AuthorizationError | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    // Never inherit a development demo session in production.
-    if (authMode === 'production') return false;
-    const loggedOut = typeof window !== 'undefined' ? localStorage.getItem('jano_ui_session_logged_out') : null;
-    return loggedOut !== 'true';
-  });
+  // Never infer authentication from browser storage; every page load requires a fresh adapter session.
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
-  const [currentUser, setCurrentUserState] = useState<User | DemoUser>(() => {
-    // In development mode, load last selected demo user profile for session continuity
-    const saved = authMode === 'development' && typeof window !== 'undefined'
-      ? localStorage.getItem('jano_ui_session_user')
-      : null;
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        // Restore only a known demo account; never trust arbitrary localStorage role data.
-        const matched = findDemoUser(parsed?.id);
-        if (matched) return matched;
-      } catch {
-        // Ignore malformed or stale browser state.
-      }
-    }
-    return CANONICAL_DEMO_USERS[2] || DEMO_USERS[0]; // Default: Dr. Sarah Alemu (Physician)
-  });
+  const [currentUser, setCurrentUserState] = useState<User | DemoUser>(
+    CANONICAL_DEMO_USERS[2] || DEMO_USERS[0]
+  );
 
-  const [currentFacility, setCurrentFacilityState] = useState<Facility>(() => {
-    const saved = authMode === 'development' && typeof window !== 'undefined'
-      ? localStorage.getItem('jano_ui_session_facility')
-      : null;
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const matched = DEMO_FACILITY_REGISTRY[parsed?.id];
-        const allowed = (currentUser as DemoUser).allowedFacilities;
-        if (matched && (!allowed || allowed.includes(matched.id))) return matched;
-      } catch {
-        // Ignore malformed or stale browser state.
-      }
-    }
-    return DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITY_REGISTRY['fac-uvinza-hc'] || DEMO_FACILITIES[0];
-  });
+  const [currentFacility, setCurrentFacilityState] = useState<Facility>(
+    DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITIES[0]
+  );
 
-  // Keep cloud repository security boundary in sync
-  useEffect(() => {
-    cloudRepository.setSecurityContext(currentUser.id, currentFacility.id);
-  }, [currentUser, currentFacility]);
+  // Cloud transport receives identity context only after an authenticated adapter session supplies a token.
 
-  useEffect(() => {
-    if (authMode === 'development' && typeof window !== 'undefined') {
-      localStorage.setItem('jano_ui_session_user', JSON.stringify(currentUser));
-    }
-  }, [authMode, currentUser]);
-
-  useEffect(() => {
-    if (authMode === 'development' && typeof window !== 'undefined') {
-      localStorage.setItem('jano_ui_session_facility', JSON.stringify(currentFacility));
-    }
-  }, [authMode, currentFacility]);
 
   const setCurrentUser = (user: User | DemoUser) => {
-    if (authMode === 'production') return;
+    if (authMode === 'production' && (user as DemoUser).isDevelopmentOnly) {
+      setLastAuthError(new AuthorizationError('production.identity', user.role, 'Synthetic demo identities cannot authenticate in production mode'));
+      return;
+    }
+    const session = getAuthAdapter().getCurrentSession();
+    if (!session || session.user.id !== user.id || !session.token) {
+      setLastAuthError(new AuthorizationError('authentication.session', user.role, 'A valid authentication-adapter session is required before opening the workstation'));
+      return;
+    }
     setCurrentUserState(user);
     setIsAuthenticated(true);
-    localStorage.removeItem('jano_ui_session_logged_out');
 
     // If the user is a DemoUser and has specific allowedFacilities, update facility if necessary
     const demoUser = user as DemoUser;
@@ -145,20 +119,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
+  const activateDemoIdentity = (user: DemoUser) => {
+    if (authMode !== 'development' || !user.isDevelopmentOnly) return;
+    getAuthAdapter().signIn({ email: user.email, password: user.developmentCredentialHint })
+      .then(() => setCurrentUser(user))
+      .catch(() => setLastAuthError(new AuthorizationError('development.demo_login', user.role, 'Unable to open this synthetic demo session')));
+  };
+
   const switchUserByRole = (role: RoleType) => {
-    if (authMode === 'production') return;
-    const match = CANONICAL_DEMO_USERS.find((u) => u.role === role) || DEMO_USERS.find((u) => u.role === role);
-    if (match) {
-      setCurrentUser(match);
-    }
+    if (authMode !== 'development') return;
+    const match = CANONICAL_DEMO_USERS.find((u) => u.role === role && u.isDevelopmentOnly);
+    if (match) activateDemoIdentity(match);
   };
 
   const switchUserById = (userId: string) => {
-    if (authMode === 'production') return;
-    const match = findDemoUser(userId) || CANONICAL_DEMO_USERS.find((u) => u.id === userId);
-    if (match) {
-      setCurrentUser(match);
-    }
+    if (authMode !== 'development') return;
+    const match = findDemoUser(userId);
+    if (match?.isDevelopmentOnly) activateDemoIdentity(match);
   };
 
   const can = (capabilityOrPermission: Capability | Permission | string): boolean => {
@@ -195,12 +172,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const openLoginPortal = () => {
-    setIsAuthenticated(false);
+    logout();
   };
 
   const logout = () => {
+    void getAuthAdapter().signOut();
+    cloudRepository.clearSecurityContext();
     setIsAuthenticated(false);
-    localStorage.setItem('jano_ui_session_logged_out', 'true');
     auditService.record(
       {
         actorId: currentUser.id,

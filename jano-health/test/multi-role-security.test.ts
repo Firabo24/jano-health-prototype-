@@ -10,7 +10,8 @@
  */
 
 import assert from 'node:assert';
-import { CANONICAL_DEMO_USERS } from '../src/config/demoUsers';
+import { CANONICAL_DEMO_USERS, DEMO_FACILITY_REGISTRY } from '../src/config/demoUsers';
+import { DEVELOPMENT_PRINCIPALS } from '../server/authMiddleware';
 import {
   ROLE_DEFINITIONS,
   getRoleCapabilities,
@@ -23,8 +24,9 @@ import {
   isRadiographer,
   isFacilityAdmin,
 } from '../src/domain/permissions';
-import { authenticateRequest } from '../server/authMiddleware';
+import { authenticateRequest, isProductionMode } from '../server/authMiddleware';
 import { LocalDevelopmentAuthAdapter, FirebaseAuthAdapter } from '../src/services/security/authAdapter';
+import { FirestoreCloudRepository, HttpCloudRepository } from '../src/services/cloud/cloudRepository';
 
 async function runMultiRoleSecurityTestSuite() {
   console.log('\n=============================================================');
@@ -230,6 +232,148 @@ async function runMultiRoleSecurityTestSuite() {
   process.env.NODE_ENV = 'development';
   passed++;
   console.log('  ✓ Passed Test 9: Production auth rejects dev tokens fail-closed.');
+
+  // -------------------------------------------------------------------------
+  // Test 10: Explicit demo authentication and rejection of unknown credentials
+  // -------------------------------------------------------------------------
+  console.log('Test 10: Verifying development demo authentication requires valid credentials...');
+  const originalStorageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const storedValues = new Map<string, string>([
+    ['jano_ui_session_user', JSON.stringify({ id: 'usr-sysadmin-amanuel' })],
+  ]);
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => storedValues.get(key) ?? null,
+      setItem: (key: string, value: string) => storedValues.set(key, value),
+      removeItem: (key: string) => storedValues.delete(key),
+    },
+  });
+  const demoAdapter = new LocalDevelopmentAuthAdapter();
+  assert.strictEqual(demoAdapter.getCurrentSession(), null, 'A client-stored administrator ID must not restore an authenticated session');
+  await assert.rejects(
+    () => demoAdapter.signIn({ email: 'unknown@janohealth.org', password: 'demo123' }),
+    /Invalid development demo credentials/,
+    'Unknown email must not fall back to a privileged demo identity'
+  );
+  await assert.rejects(
+    () => demoAdapter.signIn({ email: doctor.email, password: 'wrong-password' }),
+    /Invalid development demo credentials/,
+    'A known email with a wrong password must be rejected'
+  );
+  const validDemoSession = await demoAdapter.signIn({
+    email: doctor.email,
+    password: doctor.developmentCredentialHint,
+  });
+  assert.strictEqual(validDemoSession.user.id, doctor.id);
+  assert.ok(validDemoSession.token, 'Valid development session must return a scoped development token');
+  await demoAdapter.signOut();
+  assert.strictEqual(demoAdapter.getCurrentSession(), null);
+  if (originalStorageDescriptor) {
+    Object.defineProperty(globalThis, 'localStorage', originalStorageDescriptor);
+  } else {
+    delete (globalThis as any).localStorage;
+  }
+  passed++;
+  console.log('  ✓ Passed Test 10: Demo authentication requires explicit valid credentials.');
+
+  // -------------------------------------------------------------------------
+  // Test 11: Server demo principals match canonical Ethiopian facility identities
+  // -------------------------------------------------------------------------
+  console.log('Test 11: Verifying server principals match canonical demo accounts and facility scope...');
+  for (const user of CANONICAL_DEMO_USERS) {
+    const principal = DEVELOPMENT_PRINCIPALS[user.id];
+    assert.ok(principal, `Server principal missing for ${user.id}`);
+    assert.strictEqual(principal.email, user.email, `Email drift for ${user.id}`);
+    assert.ok(principal.roles.includes(user.role), `Role drift for ${user.id}`);
+    const expectedFacilities = [...(user.allowedFacilities || [user.facilityId])].sort();
+    assert.deepStrictEqual([...principal.facilityIds].sort(), expectedFacilities, `Facility scope drift for ${user.id}`);
+    for (const facilityId of expectedFacilities) {
+      assert.ok(DEMO_FACILITY_REGISTRY[facilityId], `Unknown demonstration facility ${facilityId} for ${user.id}`);
+    }
+  }
+  passed++;
+  console.log('  ✓ Passed Test 11: Server-side demo identity and facility scopes match the canonical directory.');
+
+  // -------------------------------------------------------------------------
+  // Test 12: Unimplemented browser Firestore transport must never fake success
+  // -------------------------------------------------------------------------
+  console.log('Test 12: Verifying the legacy browser Firestore transport fails closed...');
+  const firestoreTransport = new FirestoreCloudRepository();
+  await assert.rejects(
+    () => firestoreTransport.pushEvents({ deviceId: 'test-device', events: [] } as any),
+    /FIRESTORE_TRANSPORT_UNAVAILABLE/,
+    'Unconfigured Firestore transport must not acknowledge a write'
+  );
+  await assert.rejects(
+    () => firestoreTransport.pullEvents('0'),
+    /FIRESTORE_TRANSPORT_UNAVAILABLE/,
+    'Unimplemented Firestore transport must not return an empty successful pull'
+  );
+  assert.strictEqual((await firestoreTransport.checkHealth()).online, false);
+  passed++;
+  console.log('  ✓ Passed Test 12: Unimplemented Firestore transport fails closed.');
+
+  // -------------------------------------------------------------------------
+  // Test 13: Server authentication is production-default and demo auth is explicit
+  // -------------------------------------------------------------------------
+  console.log('Test 13: Verifying server authentication defaults to production unless explicitly opted in...');
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalAuthMode = process.env.VITE_AUTH_MODE;
+  const originalDemoOptIn = process.env.JANO_ALLOW_DEVELOPMENT_AUTH;
+  delete process.env.NODE_ENV;
+  delete process.env.VITE_AUTH_MODE;
+  delete process.env.JANO_ALLOW_DEVELOPMENT_AUTH;
+  assert.strictEqual(isProductionMode(), true, 'Missing environment configuration must default to production auth');
+  process.env.JANO_ALLOW_DEVELOPMENT_AUTH = 'true';
+  assert.strictEqual(isProductionMode(), false, 'Local demo auth requires the explicit server opt-in');
+  process.env.NODE_ENV = 'production';
+  assert.strictEqual(isProductionMode(), true, 'Production NODE_ENV must override the local demo opt-in');
+  if (originalNodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = originalNodeEnv;
+  if (originalAuthMode === undefined) delete process.env.VITE_AUTH_MODE; else process.env.VITE_AUTH_MODE = originalAuthMode;
+  if (originalDemoOptIn === undefined) delete process.env.JANO_ALLOW_DEVELOPMENT_AUTH; else process.env.JANO_ALLOW_DEVELOPMENT_AUTH = originalDemoOptIn;
+  passed++;
+  console.log('  ✓ Passed Test 13: Server auth defaults to production and requires explicit local demo opt-in.');
+
+  // -------------------------------------------------------------------------
+  // Test 14: HTTP cloud transport cannot use synthetic tokens outside test mode
+  // -------------------------------------------------------------------------
+  console.log('Test 14: Verifying HTTP cloud sync requires a real adapter token outside tests...');
+  const previousNodeEnvForCloud = process.env.NODE_ENV;
+  const previousTestFallback = process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK;
+  process.env.NODE_ENV = 'production';
+  process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK = 'false';
+  const httpTransport = new HttpCloudRepository();
+  await assert.rejects(
+    () => httpTransport.pushEvents({ deviceId: 'test-device', events: [] } as any),
+    /AUTH_REQUIRED/,
+    'Production Node transport must reject writes without an authenticated token'
+  );
+  await assert.rejects(
+    () => httpTransport.pullEvents('0'),
+    /AUTH_REQUIRED/,
+    'Production Node transport must reject pulls without an authenticated token'
+  );
+  if (previousNodeEnvForCloud === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = previousNodeEnvForCloud;
+  if (previousTestFallback === undefined) delete process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK;
+  else process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK = previousTestFallback;
+  passed++;
+  console.log('  ✓ Passed Test 14: HTTP cloud transport fails closed outside isolated test mode.');
+
+  // -------------------------------------------------------------------------
+  // Test 15: Production authentication must not claim configuration without a provider
+  // -------------------------------------------------------------------------
+  console.log('Test 15: Verifying production authentication remains explicitly unavailable...');
+  const firebaseAdapter = new FirebaseAuthAdapter();
+  assert.strictEqual(firebaseAdapter.isConfigured(), false, 'Placeholder Firebase configuration must not be reported as a working provider');
+  await assert.rejects(
+    () => firebaseAdapter.signIn({ email: 'clinician@example.invalid', password: 'not-a-real-password' }),
+    /PRODUCTION_AUTH_NOT_IMPLEMENTED/,
+    'Production sign-in must fail closed until a real provider is connected'
+  );
+  passed++;
+  console.log('  ✓ Passed Test 15: Production authentication does not claim an unimplemented provider is configured.');
 
   console.log('\n=============================================================');
   console.log(`ALL ${passed} MULTI-ROLE SECURITY TESTS PASSED PERFECTLY!`);

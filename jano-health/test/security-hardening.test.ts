@@ -257,7 +257,7 @@ async function runSecurityHardeningTestSuite() {
     aggregateId: aggId,
     facilityId: 'fac-rural-dispensary-01',
     baseVersion: 2,
-    payload: { phone: '+255700000001' },
+    payload: { phone: '+251900000001' },
   };
 
   const firstPush = serverLedger.processPushBatch('dev-test-device', new Date().toISOString(), [pushEvent]);
