@@ -207,8 +207,8 @@ async function runClinicalCorePatientTestSuite() {
     assert.strictEqual(regResult.patient.triageUrgency, 'not_assessed', 'Unassessed triage must not be saved as routine');
     assert.strictEqual(regResult.patient.preferredLanguage, undefined, 'Registration must not presume a preferred language');
     assert.strictEqual(isPatientInFacilityScope(regResult.patient, 'fac-rural-dispensary-01', 'receptionist'), true, 'The registration facility can access its own patient');
-    assert.strictEqual(isPatientInFacilityScope(regResult.patient, 'fac-uvinza-hc', 'receptionist'), false, 'A different facility cannot access this patient without a sharing grant');
-    assert.strictEqual(isPatientInFacilityScope(regResult.patient, 'fac-uvinza-hc', 'system_administrator'), true, 'System administrators retain authorized global visibility');
+    assert.strictEqual(isPatientInFacilityScope(regResult.patient, 'fac-shambu-demo-hc', 'receptionist'), false, 'A different facility cannot access this patient without a sharing grant');
+    assert.strictEqual(isPatientInFacilityScope(regResult.patient, 'fac-shambu-demo-hc', 'system_administrator'), true, 'System administrators retain authorized global visibility');
     assert.ok(regResult.patient.mrn, 'MRN must be generated');
     assert.strictEqual(validateMRN(regResult.patient.mrn).valid, true, 'MRN must pass checksum');
 
@@ -233,7 +233,7 @@ async function runClinicalCorePatientTestSuite() {
     const blockedFacilityTransfer = await patientService.updatePatientDemographics(
       physicianPrincipal,
       registeredPatientId,
-      { primaryFacilityId: 'fac-uvinza-hc' }
+      { primaryFacilityId: 'fac-shambu-demo-hc' }
     );
     assert.strictEqual(blockedFacilityTransfer.success, false, 'Facility assignment cannot be changed through a demographics edit');
     assert.match(blockedFacilityTransfer.error || '', /authorized transfer workflow/);
