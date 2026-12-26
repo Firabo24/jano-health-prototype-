@@ -305,7 +305,7 @@ async function runTests(): Promise<void> {
         userId: 'usr-test-subject',
         provider: 'local_development',
         roles,
-        facilityIds: ['fac-uvinza-hc'],
+        facilityIds: ['fac-shambu-demo-hc'],
         accountStatus: 'active',
       },
       body: {},
