@@ -146,17 +146,12 @@ export class RealSiteDeploymentService {
       return { success: false, reason: 'Deployment not found' };
     }
 
-    if (evidenceArtifact) {
-      dep.activityEvidenceArtifacts.push(evidenceArtifact);
-      dep.hasEmpiricalActivityEvidence = true;
-    }
-
-    // Prototype safety gate: live site lifecycle transitions are disabled until real evidence and governance controls are connected.
+    // Prototype safety gate: caller-supplied strings are not empirical site evidence.
     if (targetState !== 'PLANNED') {
-      return { success: false, reason: 'REJECTED: This prototype cannot approve, verify, activate, monitor, hand over, or close a real facility deployment. The site remains PLANNED.' };
+      return { success: false, reason: 'REJECTED: This prototype cannot approve, verify, activate, monitor, hand over, or close a real facility deployment. Independently verified site evidence and governance are not configured.' };
     }
 
-    // HARD INVARIANT: Cannot ACTIVATE without empirical activity evidence
+    // No state transition is performed by this prototype.
     if (targetState === 'ACTIVATED' && !dep.hasEmpiricalActivityEvidence) {
       return {
         success: false,
@@ -219,8 +214,8 @@ export class RealSiteDeploymentService {
     const crit = plan.criteria.find((c) => c.criterionId === criterionId);
     if (!crit) return { success: false, error: 'Criterion not found' };
 
-    if (result.status === 'PASSED' || result.status === 'CONDITIONALLY_ACCEPTED') {
-      return { success: false, error: 'SAT acceptance is disabled in this prototype. Passing criteria require independently verified evidence from a real facility.' };
+    if (result.status !== 'FAILED') {
+      return { success: false, error: 'SAT acceptance is disabled in this prototype. Criteria cannot be marked passed or conditionally accepted without independently verified real-facility evidence.' };
     }
 
     if (result.status === 'CONDITIONALLY_ACCEPTED') {
