@@ -350,7 +350,7 @@ async function runClinicalCorePatientTestSuite() {
       registeredPatientId,
       {
         preferredName: 'Mama Hana',
-        phone: '+255713998800',
+        phone: '+251713998800',
         villageTown: 'Horo Guduru Wollega Zone Town Center',
       }
     );
@@ -362,7 +362,7 @@ async function runClinicalCorePatientTestSuite() {
     // Verify in localDb
     const updatedDb = localDb.getPatientById(registeredPatientId);
     assert.strictEqual(updatedDb?.version, 2);
-    assert.strictEqual(updatedDb?.phone, '+255713998800');
+    assert.strictEqual(updatedDb?.phone, '+251713998800');
 
     passedTests++;
     console.log('  -> PASS: Demographic update versioned and persisted.');
@@ -413,7 +413,7 @@ async function runClinicalCorePatientTestSuite() {
         familyName: 'Worku-Duplicate',
         dateOfBirth: '1994-08-15',
         sex: 'female',
-        phone: '+255713998811',
+        phone: '+251713998811',
         villageTown: 'Horo Guduru Wollega Zone Outskirts',
         district: 'Horo Guduru Wollega Zone',
         registrationFacilityId: 'fac-rural-dispensary-01',

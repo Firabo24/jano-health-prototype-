@@ -34,11 +34,11 @@ import { ClinicalActorContext } from '../src/services/clinical/clinicalTransacti
 import { verifyPrescriptionSeal } from '../src/services/clinical/medicationService';
 
 // Test Actors
-const doctorKwame: ClinicalActorContext = {
-  userId: 'usr_doc_kwame',
-  userName: 'Dr. Kwame Antwi',
+const doctorSarah: ClinicalActorContext = {
+  userId: 'usr_doc_sarah',
+  userName: 'Dr. Sarah Alemu',
   userRole: 'physician',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'tablet-doc-01',
 };
 
@@ -46,7 +46,7 @@ const nurseGrace: ClinicalActorContext = {
   userId: 'usr_nur_grace',
   userName: 'Nurse Grace Darko',
   userRole: 'nurse',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'tablet-ward-01',
 };
 
@@ -54,7 +54,7 @@ const pharmacistAma: ClinicalActorContext = {
   userId: 'usr_pharm_ama',
   userName: 'Ama Serwaa, PharmD',
   userRole: 'pharmacist',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'pharmacy-dispensary-01',
 };
 
@@ -62,7 +62,7 @@ const aiAgent: ClinicalActorContext = {
   userId: 'jano-ai-assistant',
   userName: 'Jano AI Clinical Copilot',
   userRole: 'ai_assistant' as any,
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'ai-engine-local',
 };
 
@@ -90,19 +90,19 @@ async function runTests() {
   // Create a clean test patient for medication clinical trials
   const regResult = await patientService.registerPatient(
     {
-      id: doctorKwame.userId,
-      fullName: doctorKwame.userName,
-      role: doctorKwame.userRole as any,
-      facilityId: doctorKwame.facilityId,
+      id: doctorSarah.userId,
+      fullName: doctorSarah.userName,
+      role: doctorSarah.userRole as any,
+      facilityId: doctorSarah.facilityId,
     },
     {
-      givenName: 'Kofi',
+      givenName: 'Amanuel',
       familyName: 'Agyemang',
       dateOfBirth: '1985-06-15',
       sex: 'male',
       villageTown: 'Ejisu',
       district: 'Ejisu-Juaben',
-      registrationFacilityId: 'AMGH-001',
+      registrationFacilityId: 'SHM-001',
       allergiesSummary: ['Penicillin'],
     }
   );
@@ -128,12 +128,12 @@ async function runTests() {
   console.log('\nTEST 1: Offline Deterministic Medication Identifiers...');
 
   const testDate = new Date('2026-09-13T10:00:00Z');
-  const orderNum1 = generateMedicationOrderNumber('AMGH-001', 'DEV01', testDate);
-  assert(orderNum1.startsWith('MED-ORD-AMGH-20260913-'), 'Order number matches standardized format');
+  const orderNum1 = generateMedicationOrderNumber('SHM-001', 'DEV01', testDate);
+  assert(orderNum1.startsWith('MED-ORD-SHM-20260913-'), 'Order number matches standardized format');
   assert(validateMedicationOrderNumber(orderNum1), 'Order number validates against Modulo-36 Luhn-variant checksum');
 
-  const rxNum1 = generatePrescriptionNumber('AMGH-001', 'DEV01', testDate);
-  assert(rxNum1.startsWith('RX-AMGH-20260913-'), 'Prescription number matches standardized format');
+  const rxNum1 = generatePrescriptionNumber('SHM-001', 'DEV01', testDate);
+  assert(rxNum1.startsWith('RX-SHM-20260913-'), 'Prescription number matches standardized format');
   assert(validatePrescriptionNumber(rxNum1), 'Prescription number validates against Modulo-36 checksum');
 
   // Checksum tamper detection
@@ -155,7 +155,7 @@ async function runTests() {
     await medicationService.createOrderAndIssuePrescription(
       {
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         medicationDefinitionId: coartemDef!.id,
         route: 'oral',
         dose: '4 tablets',
@@ -180,7 +180,7 @@ async function runTests() {
     await medicationService.createOrderAndIssuePrescription(
       {
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         medicationDefinitionId: coartemDef!.id,
         route: 'oral',
         dose: '4 tablets',
@@ -241,7 +241,7 @@ async function runTests() {
     await medicationService.createOrderAndIssuePrescription(
       {
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         medicationDefinitionId: amoxDef!.id,
         route: 'oral',
         dose: '500',
@@ -251,7 +251,7 @@ async function runTests() {
         quantity: 21,
         indication: 'Bacterial pneumonia',
       },
-      doctorKwame
+      doctorSarah
     );
   } catch (err: any) {
     unacknowledgedBlocked = true;
@@ -267,7 +267,7 @@ async function runTests() {
   const orderResult = await medicationService.createOrderAndIssuePrescription(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       medicationDefinitionId: coartemDef!.id,
       route: 'oral',
       dose: '4 tablets',
@@ -278,7 +278,7 @@ async function runTests() {
       indication: 'Uncomplicated falciparum malaria',
       instructions: 'Take 4 tablets initially, 4 tablets after 8 hours, then 4 tablets twice daily for 2 days.',
     },
-    doctorKwame,
+    doctorSarah,
     {
       validityDays: 30,
       refills: 0,
@@ -433,7 +433,7 @@ async function runTests() {
         prescriptionId: orderResult.prescription.id,
         quantityDispensed: 24,
       },
-      doctorKwame
+      doctorSarah
     );
   } catch (err: any) {
     unauthorizedDispenseBlocked = true;
@@ -450,7 +450,7 @@ async function runTests() {
   const pcmOrderResult = await medicationService.createOrderAndIssuePrescription(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       medicationDefinitionId: paracetamolDef!.id,
       route: 'oral',
       dose: '1000',
@@ -460,14 +460,14 @@ async function runTests() {
       quantity: 20,
       indication: 'Malarial fever and headache',
     },
-    doctorKwame
+    doctorSarah
   );
 
   // Hold order
   const heldOrder = await medicationService.holdMedicationOrder(
     pcmOrderResult.order.id,
     'Hold pending liver function test results due to elevated AST/ALT',
-    doctorKwame
+    doctorSarah
   );
 
   assert(heldOrder.status === 'HELD', 'Medication order status transitioned to HELD');
@@ -477,7 +477,7 @@ async function runTests() {
   const discontinuedOrder = await medicationService.discontinueMedicationOrder(
     pcmOrderResult.order.id,
     'Fever resolved, patient discharged from care episode',
-    doctorKwame
+    doctorSarah
   );
 
   assert(discontinuedOrder.status === 'DISCONTINUED', 'Medication order status transitioned to DISCONTINUED');
@@ -492,7 +492,7 @@ async function runTests() {
   const amoxOrderResult = await medicationService.createOrderAndIssuePrescription(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       medicationDefinitionId: amoxDef!.id,
       route: 'oral',
       dose: '500',
@@ -505,16 +505,16 @@ async function runTests() {
         {
           checkType: 'ALLERGY',
           warningMessage: 'Penicillin allergy alert acknowledged',
-          clinicianId: doctorKwame.userId,
-          clinicianName: doctorKwame.userName,
-          clinicianRole: doctorKwame.userRole,
+          clinicianId: doctorSarah.userId,
+          clinicianName: doctorSarah.userName,
+          clinicianRole: doctorSarah.userRole,
           response: 'ACKNOWLEDGE_AND_CONTINUE',
           justification: 'Desensitization protocol completed under intensive observation',
           timestamp: new Date().toISOString(),
         },
       ],
     },
-    doctorKwame
+    doctorSarah
   );
 
   // Doctor amends the prescription (adjusts dosage instructions)
@@ -526,7 +526,7 @@ async function runTests() {
       durationValue: 10,
     },
     'Clinical response partial at day 3; expanding course with close monitoring',
-    doctorKwame
+    doctorSarah
   );
 
   assert(amendedRx.version === 2, 'Prescription version incremented from 1 to 2 upon amendment');
@@ -567,8 +567,8 @@ async function runTests() {
 
   assert(medAudits.length >= 5, `Tamper-evident audit ledger captured ${medAudits.length} medication lifecycle entries`);
   assert(
-    medAudits.every((a) => a.facilityId === 'AMGH-001'),
-    'All medication audit records strictly maintain facility isolation (AMGH-001)'
+    medAudits.every((a) => a.facilityId === 'SHM-001'),
+    'All medication audit records strictly maintain facility isolation (SHM-001)'
   );
 
   // Final Test Results Summary

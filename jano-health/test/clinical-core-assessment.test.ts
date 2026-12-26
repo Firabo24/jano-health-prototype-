@@ -27,39 +27,39 @@ import { localDb } from '../src/services/storage/localDatabase';
 import { eventStore } from '../src/services/events/eventStore';
 
 // Test Principals across roles and facilities
-const doctorAmgh: AuthenticatedPrincipal = {
-  id: 'usr_doc_kwame',
-  fullName: 'Dr. Kwame Antwi',
+const doctorShambu: AuthenticatedPrincipal = {
+  id: 'usr_doc_sarah',
+  fullName: 'Dr. Sarah Alemu',
   role: 'physician',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
 };
 
-const supervisorAmgh: AuthenticatedPrincipal = {
-  id: 'usr_sup_mensah',
-  fullName: 'Dr. Akua Mensah',
+const supervisorShambu: AuthenticatedPrincipal = {
+  id: 'usr_sup_lemlem',
+  fullName: 'Dr. Lemlem Fikadu',
   role: 'clinical_supervisor',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
 };
 
-const nurseAmgh: AuthenticatedPrincipal = {
+const nurseShambu: AuthenticatedPrincipal = {
   id: 'usr_nur_grace',
   fullName: 'Nurse Grace Darko',
   role: 'nurse',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
 };
 
-const receptionistAmgh: AuthenticatedPrincipal = {
-  id: 'usr_rec_kofi',
-  fullName: 'Kofi Boateng',
+const receptionistShambu: AuthenticatedPrincipal = {
+  id: 'usr_rec_hana',
+  fullName: 'Hana Worku',
   role: 'receptionist',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
 };
 
 const doctorOtherFacility: AuthenticatedPrincipal = {
   id: 'usr_doc_foreign',
   fullName: 'Dr. Elena Rostova',
   role: 'physician',
-  facilityId: 'KATH-002',
+  facilityId: 'ADD-002',
 };
 
 let passed = 0;
@@ -85,15 +85,15 @@ async function runTests() {
   localDb.clearAll();
 
   // Register baseline patient
-  const regResult = await patientService.registerPatient(doctorAmgh, {
-    givenName: 'Abena',
+  const regResult = await patientService.registerPatient(doctorShambu, {
+    givenName: 'Mekdes',
     familyName: 'Osei',
     dateOfBirth: '1992-06-15',
     sex: 'female',
-    phone: '+233201234567',
+    phone: '+251201234567',
     villageTown: 'Kumasi Central',
     district: 'Kumasi Metro',
-    registrationFacilityId: 'AMGH-001',
+    registrationFacilityId: 'SHM-001',
   });
   assert(regResult.success && !!regResult.patient, 'Baseline test patient registered successfully');
   const patient = regResult.patient!;
@@ -102,12 +102,12 @@ async function runTests() {
   const encounter = await encounterService.createEncounter(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       encounterType: 'outpatient',
-      attendingClinicianId: doctorAmgh.id,
+      attendingClinicianId: doctorShambu.id,
       chiefComplaint: 'Acute high-grade fever, chills, severe headache, and vomiting for 3 days',
     },
-    doctorAmgh
+    doctorShambu
   );
   assert(!!encounter && !!encounter.id, 'Clinical encounter initialized for V3 assessment testing');
 
@@ -139,11 +139,11 @@ async function runTests() {
     await clinicalAssessmentService.recordDiagnosis(
       {
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         diagnosisText: 'Inferred Bacterial Meningitis',
         clinicianAttested: false, // VIOLATION: Unattested diagnosis
       },
-      doctorAmgh
+      doctorShambu
     );
   } catch (err: any) {
     if (err instanceof ClinicalSafetyViolationError) {
@@ -157,7 +157,7 @@ async function runTests() {
     await clinicalAssessmentService.recordDiagnosis(
       {
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         diagnosisText: 'Severe Dehydration',
         clinicianAttested: true,
       },
@@ -165,7 +165,7 @@ async function runTests() {
         id: 'fake_user_1',
         fullName: 'Current User', // VIOLATION: Fake production placeholder
         role: 'physician',
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
       }
     );
   } catch (err: any) {
@@ -180,11 +180,11 @@ async function runTests() {
     await clinicalAssessmentService.recordDiagnosis(
       {
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         diagnosisText: 'Gastritis',
         clinicianAttested: true,
       },
-      receptionistAmgh // Receptionist lacks diagnosis.write capability
+      receptionistShambu // Receptionist lacks diagnosis.write capability
     );
   } catch (err: any) {
     if (err instanceof ClinicalAssessmentSecurityError) {
@@ -201,26 +201,26 @@ async function runTests() {
   const prob1 = await clinicalAssessmentService.createProblem(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       description: 'Essential Hypertension, Stage 1',
       clinicalDescription: 'Consistent BP readings > 140/90 mmHg over two clinic visits',
       priority: 'medium',
       onsetDate: '2024-01-15',
       sourceEncounterId: encounter.id,
     },
-    doctorAmgh
+    doctorShambu
   );
   assert(prob1.status === 'ACTIVE' && prob1.priority === 'medium', 'Problem created as ACTIVE with medium priority');
 
   const prob2 = await clinicalAssessmentService.createProblem(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       description: 'Acute Gastroenteritis with moderate dehydration',
       priority: 'high',
       onsetDate: '2026-09-05',
     },
-    doctorAmgh
+    doctorShambu
   );
   assert(prob2.status === 'ACTIVE', 'Acute problem successfully added to patient problem list');
 
@@ -228,7 +228,7 @@ async function runTests() {
   const resolvedProb2 = await clinicalAssessmentService.resolveProblem(
     prob2.id,
     { resolutionReason: 'Rehydrated successfully with oral rehydration salts and symptoms cleared' },
-    doctorAmgh
+    doctorShambu
   );
   assert(resolvedProb2.status === 'RESOLVED', 'Problem successfully updated to RESOLVED');
   assert(!!resolvedProb2.resolvedAt && !!resolvedProb2.resolutionReason, 'Problem resolution records timestamp and justification');
@@ -237,16 +237,16 @@ async function runTests() {
   const prob3 = await clinicalAssessmentService.createProblem(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       description: 'Erroneous Type 1 Diabetes',
       priority: 'low',
     },
-    doctorAmgh
+    doctorShambu
   );
   const voidedProb3 = await clinicalAssessmentService.markProblemEnteredInError(
     prob3.id,
     { errorReason: 'Recorded on wrong chart due to duplicate patient name mixup' },
-    doctorAmgh
+    doctorShambu
   );
   assert(voidedProb3.status === 'ENTERED_IN_ERROR', 'Problem successfully voided as ENTERED_IN_ERROR');
 
@@ -255,7 +255,7 @@ async function runTests() {
     await clinicalAssessmentService.resolveProblem(
       prob3.id,
       { resolutionReason: 'Trying to resolve voided problem' },
-      doctorAmgh
+      doctorShambu
     );
   } catch (err) {
     resolveVoidedFailed = true;
@@ -272,7 +272,7 @@ async function runTests() {
     {
       patientId: patient.id,
       encounterId: encounter.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       diagnosisText: 'Plasmodium falciparum malaria with severe thrombocytopenia',
       diagnosisCode: 'B50.9',
       codingSystem: 'ICD-10',
@@ -281,14 +281,14 @@ async function runTests() {
       onsetContext: 'Recent travel to peri-urban swamp area, fever spike 39.5°C',
       clinicianAttested: true,
     },
-    doctorAmgh
+    doctorShambu
   );
   assert(dx1.certainty === 'PROVISIONAL' && dx1.diagnosisType === 'PRIMARY', 'Provisional primary diagnosis recorded');
 
   // Confirm diagnosis
-  const confirmedDx1 = await clinicalAssessmentService.confirmDiagnosis(dx1.id, doctorAmgh);
+  const confirmedDx1 = await clinicalAssessmentService.confirmDiagnosis(dx1.id, doctorShambu);
   assert(confirmedDx1.certainty === 'CONFIRMED' && confirmedDx1.status === 'CONFIRMED', 'Clinician confirmed provisional diagnosis');
-  assert(confirmedDx1.confirmedById === doctorAmgh.id, 'Attesting clinician ID permanently bound to confirmed diagnosis');
+  assert(confirmedDx1.confirmedById === doctorShambu.id, 'Attesting clinician ID permanently bound to confirmed diagnosis');
 
   // Correct diagnosis with versioned amendment
   const correctedDx1 = await clinicalAssessmentService.correctDiagnosis(
@@ -298,7 +298,7 @@ async function runTests() {
       diagnosisCode: 'B50.0',
       amendmentReason: 'Serum bilirubin elevated to 42 umol/L confirming clinical jaundice complication',
     },
-    doctorAmgh
+    doctorShambu
   );
   assert((correctedDx1.version || 1) >= 2, 'Diagnosis correction increments record version');
   assert(correctedDx1.diagnosisCode === 'B50.0', 'Diagnosis updated with specific ICD-10 code B50.0');
@@ -309,16 +309,16 @@ async function runTests() {
     {
       patientId: patient.id,
       encounterId: encounter.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       diagnosisText: 'Misdiagnosed Sickle Cell Crisis',
       clinicianAttested: true,
     },
-    doctorAmgh
+    doctorShambu
   );
   const voidedDx = await clinicalAssessmentService.markDiagnosisEnteredInError(
     erroneousDx.id,
     { errorReason: 'Hemoglobin electrophoresis confirmed normal Hb AA pattern' },
-    doctorAmgh
+    doctorShambu
   );
   assert(voidedDx.status === 'ENTERED_IN_ERROR', 'Erroneous diagnosis marked as ENTERED_IN_ERROR with audit trail');
 
@@ -331,7 +331,7 @@ async function runTests() {
     {
       encounterId: encounter.id,
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       diagnosisText: 'Enteric / Typhoid Fever (Salmonella enterica)',
       diagnosisCode: 'A01.0',
       rationale: 'Persistent high remittent fever, coated tongue, step-ladder temperature chart',
@@ -339,7 +339,7 @@ async function runTests() {
       contradictoryFindings: ['Rapid diagnostic blood smear positive for Ring form trophozoites'],
       confidenceLevel: 'moderate',
     },
-    doctorAmgh
+    doctorShambu
   );
   assert(diff1.status === 'CONSIDERED' && diff1.supportingFindings?.length === 2, 'Differential consideration recorded with clinical findings');
 
@@ -347,7 +347,7 @@ async function runTests() {
   const promotionResult = await clinicalAssessmentService.promoteDifferentialToDiagnosis(
     diff1.id,
     { certainty: 'SUSPECTED', diagnosisType: 'SECONDARY' },
-    doctorAmgh
+    doctorShambu
   );
   assert(promotionResult.differential.status === 'PROMOTED_TO_WORKING', 'Differential marked as PROMOTED_TO_WORKING');
   assert(promotionResult.diagnosis.diagnosisText === diff1.diagnosisText, 'New diagnosis generated from promoted differential');
@@ -357,17 +357,17 @@ async function runTests() {
     {
       encounterId: encounter.id,
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       diagnosisText: 'Dengue Fever with warning signs',
       rationale: 'Severe retro-orbital pain and myalgia',
       confidenceLevel: 'low',
     },
-    doctorAmgh
+    doctorShambu
   );
   const deprioritized = await clinicalAssessmentService.deprioritizeDifferential(
     diff2.id,
     { deprioritizedReason: 'Tourniquet test negative, no hemorrhagic rash' },
-    doctorAmgh
+    doctorShambu
   );
   assert(deprioritized.status === 'DEPRIORITIZED', 'Differential deprioritized with clinical reason');
 
@@ -376,16 +376,16 @@ async function runTests() {
     {
       encounterId: encounter.id,
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       diagnosisText: 'Acute Viral Meningitis',
       confidenceLevel: 'low',
     },
-    doctorAmgh
+    doctorShambu
   );
   const ruledOut = await clinicalAssessmentService.ruleOutDifferential(
     diff3.id,
     'Neck supple, Kernig and Brudzinski signs negative, clear CSF on diagnostic tap',
-    doctorAmgh
+    doctorShambu
   );
   assert(ruledOut.status === 'RULED_OUT', 'Differential definitively ruled out with clinical rationale');
 
@@ -398,7 +398,7 @@ async function runTests() {
     {
       encounterId: encounter.id,
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       overallClinicalImpression: '34-year-old female presenting with severe falciparum malaria complicated by profound thrombocytopenia and borderline jaundice. Hemodynamically stable but requires parenteral antimalarial therapy.',
       clinicalReasoning: 'Microscopy 4+ ring trophozoites with parasitemia > 5%. Typhoid co-infection considered but malaria remains the primary acute driver.',
       uncertaintyComments: 'Platelet count trending down to 45 x10^9/L. Monitor closely for spontaneous bleeding manifestations.',
@@ -406,18 +406,18 @@ async function runTests() {
       activeProblemIds: [prob1.id],
       primaryDiagnosisId: confirmedDx1.id,
     },
-    doctorAmgh
+    doctorShambu
   );
   assert(draftAssessment.status === 'DRAFT', 'Holistic clinical assessment created in DRAFT status');
 
   // Cryptographic Signing with SHA-256 seal
   const signedAssessment = await clinicalAssessmentService.signClinicalAssessment(
     draftAssessment.id,
-    doctorAmgh
+    doctorShambu
   );
   assert(signedAssessment.status === 'SIGNED', 'Clinical assessment transitioned to SIGNED');
   assert(!!signedAssessment.integrityHash && signedAssessment.integrityHash.length === 64, 'Assessment sealed with 64-character SHA-256 integrity hash');
-  assert(signedAssessment.signedById === doctorAmgh.id, 'Attestation binds signing clinician identity');
+  assert(signedAssessment.signedById === doctorShambu.id, 'Attestation binds signing clinician identity');
 
   // Enforce immutability on signed assessment
   let directEditFailed = false;
@@ -427,10 +427,10 @@ async function runTests() {
         id: signedAssessment.id,
         encounterId: encounter.id,
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         overallClinicalImpression: 'Attempting unauthorized direct overwrite of signed record',
       },
-      doctorAmgh
+      doctorShambu
     );
   } catch (err: any) {
     if (err instanceof SignedAssessmentImmutabilityError) {
@@ -446,7 +446,7 @@ async function runTests() {
       amendmentReason: 'Subsequent repeat microscopy at 12 hours demonstrates 60% parasite clearance following initial IV artesunate dose',
       overallClinicalImpression: 'Improving complicated falciparum malaria showing positive therapeutic response to parenteral artesunate. Platelet counts stabilizing.',
     },
-    supervisorAmgh
+    supervisorShambu
   );
   assert(amendedAssessment.status === 'AMENDED', 'Amended assessment created with status AMENDED');
   assert(amendedAssessment.version === signedAssessment.version + 1, 'Amendment increments version number');
@@ -464,10 +464,10 @@ async function runTests() {
       {
         encounterId: encounter.id,
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         overallClinicalImpression: 'Clinician from foreign facility attempting to document without transfer',
       },
-      doctorOtherFacility // Belongs to KATH-002, encounter is at AMGH-001
+      doctorOtherFacility // Belongs to ADD-002, encounter is at SHM-001
     );
   } catch (err: any) {
     if (err instanceof ClinicalAssessmentSecurityError) {

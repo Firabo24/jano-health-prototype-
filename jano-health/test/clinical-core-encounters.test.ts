@@ -22,32 +22,32 @@ import { patientTimelineService } from '../src/services/clinical/patientTimeline
 import { localDb } from '../src/services/storage/localDatabase';
 
 // Mock test principals across multiple roles and facilities
-const doctorAmgh: AuthenticatedPrincipal = {
+const doctorShambu: AuthenticatedPrincipal = {
   id: 'usr_doc_01',
-  fullName: 'Dr. Samuel Mensah',
+  fullName: 'Dr. Elias Kebede',
   role: 'physician',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
 };
 
-const nurseAmgh: AuthenticatedPrincipal = {
+const nurseShambu: AuthenticatedPrincipal = {
   id: 'usr_nur_01',
   fullName: 'Nurse Grace Darko',
   role: 'nurse',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
 };
 
 const pharmacistAmgh: AuthenticatedPrincipal = {
   id: 'usr_pharm_01',
   fullName: 'Kwame Asante, PharmD',
   role: 'pharmacist',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
 };
 
 const doctorOtherFac: AuthenticatedPrincipal = {
   id: 'usr_doc_other',
   fullName: 'Dr. Elena Rostova',
   role: 'physician',
-  facilityId: 'KATH-002',
+  facilityId: 'ADD-002',
 };
 
 let passed = 0;
@@ -74,16 +74,16 @@ async function runTests() {
 
   // Seed a primary test patient
   const regResult = await patientService.registerPatient(
-    doctorAmgh,
+    doctorShambu,
     {
-      givenName: 'Kwabena',
+      givenName: 'Dawit',
       familyName: 'Appiah',
       dateOfBirth: '1985-04-12',
       sex: 'male',
-      phone: '+233244112233',
+      phone: '+251244112233',
       villageTown: 'Ejisu',
       district: 'Ejisu-Juaben',
-      registrationFacilityId: 'AMGH-001',
+      registrationFacilityId: 'SHM-001',
     }
   );
   assert(regResult.success && !!regResult.patient && !!regResult.patient.id, 'Test patient registered successfully for encounter testing');
@@ -92,10 +92,10 @@ async function runTests() {
   // TEST 1: Encounter Number Generation & Modulo-36 Checksum
   console.log('\nTEST 1: Encounter Number generation and checksum verification...');
   const date = new Date('2026-09-08T10:00:00Z');
-  const encNum1 = generateEncounterNumber('AMGH-001', 'tablet-node-a', date);
-  const encNum2 = generateEncounterNumber('AMGH-001', 'tablet-node-b', date);
+  const encNum1 = generateEncounterNumber('SHM-001', 'tablet-node-a', date);
+  const encNum2 = generateEncounterNumber('SHM-001', 'tablet-node-b', date);
 
-  assert(encNum1.startsWith('ENC-AMGH-20260908-'), `Encounter number has correct prefix structure: ${encNum1}`);
+  assert(encNum1.startsWith('ENC-SHM-20260908-'), `Encounter number has correct prefix structure: ${encNum1}`);
   assert(encNum1 !== encNum2, 'Encounter numbers generated on distinct tablets are globally unique');
 
   const valResult = validateEncounterNumber(encNum1);
@@ -111,13 +111,13 @@ async function runTests() {
   const encounter = await encounterService.createEncounter(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       encounterType: 'OUTPATIENT',
       chiefComplaint: 'Persistent productive cough and evening fever for 5 days',
       priority: 'urgent',
       reasonForVisit: 'Suspected respiratory tract infection',
     },
-    doctorAmgh
+    doctorShambu
   );
 
   assert(!!encounter.id, `Encounter created with unique aggregate ID: ${encounter.id}`);
@@ -133,11 +133,11 @@ async function runTests() {
     await encounterService.createEncounter(
       {
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         encounterType: 'OUTPATIENT',
         chiefComplaint: 'Unauthorized cross-facility encounter',
       },
-      doctorOtherFac // Physician at KATH-002 trying to open encounter at AMGH-001
+      doctorOtherFac // Physician at ADD-002 trying to open encounter at SHM-001
     );
   } catch (err: any) {
     crossFacBlocked = true;
@@ -149,7 +149,7 @@ async function runTests() {
     await encounterService.createEncounter(
       {
         patientId: patient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         encounterType: 'OUTPATIENT',
         chiefComplaint: 'Dispensary role attempting clinical consultation opening',
       },
@@ -163,22 +163,22 @@ async function runTests() {
   // TEST 4: Patient Status Chart Protection (DECEASED / MERGED)
   console.log('\nTEST 4: Patient status protection (blocking encounters on closed charts)...');
   const decReg = await patientService.registerPatient(
-    doctorAmgh,
+    doctorShambu,
     {
-      givenName: 'Kofi',
-      familyName: 'Antwi',
+      givenName: 'Amanuel',
+      familyName: 'Alemu',
       dateOfBirth: '1960-01-01',
       sex: 'male',
       villageTown: 'Ejisu',
       district: 'Ejisu-Juaben',
-      registrationFacilityId: 'AMGH-001',
+      registrationFacilityId: 'SHM-001',
     }
   );
   assert(decReg.success && !!decReg.patient, 'Deceased candidate registered');
   const deceasedPatient = decReg.patient!;
 
   const deceasedStatusResult = await patientService.changePatientStatus(
-    doctorAmgh,
+    doctorShambu,
     deceasedPatient.id,
     'DECEASED',
     'Cardiorespiratory arrest',
@@ -192,11 +192,11 @@ async function runTests() {
     await encounterService.createEncounter(
       {
         patientId: deceasedPatient.id,
-        facilityId: 'AMGH-001',
+        facilityId: 'SHM-001',
         encounterType: 'OUTPATIENT',
         chiefComplaint: 'Consultation attempt on deceased patient',
       },
-      doctorAmgh
+      doctorShambu
     );
   } catch (err: any) {
     deceasedBlocked = err instanceof PatientStatusViolationError;
@@ -210,7 +210,7 @@ async function runTests() {
     encounter.id,
     'COMPLETED',
     'Consultation finished, prescriptions pending',
-    doctorAmgh
+    doctorShambu
   );
   assert(completedEnc.status === 'COMPLETED', 'Encounter transitioned from IN_PROGRESS to COMPLETED');
   assert(completedEnc.version === 2, 'Encounter version incremented to 2');
@@ -220,10 +220,10 @@ async function runTests() {
     encounter.id,
     'SIGNED',
     undefined,
-    doctorAmgh
+    doctorShambu
   );
   assert(signedEnc.status === 'SIGNED', 'Encounter transitioned to SIGNED');
-  assert(signedEnc.signedById === doctorAmgh.id, 'Clinician signature recorded on finalized encounter');
+  assert(signedEnc.signedById === doctorShambu.id, 'Clinician signature recorded on finalized encounter');
   assert(signedEnc.version === 3, 'Encounter version incremented to 3');
 
   // 3. Modifying SIGNED encounter is strictly forbidden
@@ -232,7 +232,7 @@ async function runTests() {
     await encounterService.updateEncounter(
       encounter.id,
       { chiefComplaint: 'Attempted retroactive alteration of complaint' },
-      doctorAmgh
+      doctorShambu
     );
   } catch (err: any) {
     signedModificationBlocked = err instanceof EncounterLifecycleError;
@@ -244,18 +244,18 @@ async function runTests() {
   const activeEnc = await encounterService.createEncounter(
     {
       patientId: patient.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       encounterType: 'OUTPATIENT',
       chiefComplaint: 'Follow-up for chronic hypertension',
     },
-    doctorAmgh
+    doctorShambu
   );
 
   const soapNote = await clinicalNoteService.createClinicalNote(
     {
       patientId: patient.id,
       encounterId: activeEnc.id,
-      facilityId: 'AMGH-001',
+      facilityId: 'SHM-001',
       subjective: {
         chiefComplaint: 'Patient feels mild dizziness in the morning',
         historyOfPresentIllness: 'Adherent to amlodipine 5mg daily. No chest pain or palpitations.',
@@ -270,27 +270,27 @@ async function runTests() {
         treatmentPlan: 'Continue Amlodipine 5mg. Check morning and evening BP log for 2 weeks.',
       },
     },
-    doctorAmgh
+    doctorShambu
   );
 
   assert(!!soapNote.id, `SOAP note created with aggregate ID: ${soapNote.id}`);
   assert(soapNote.status === 'DRAFT', 'Initial SOAP note status is DRAFT');
-  assert(soapNote.authorId === doctorAmgh.id, 'Author identity attached');
+  assert(soapNote.authorId === doctorShambu.id, 'Author identity attached');
   assert(soapNote.subjective.includes('dizziness'), 'Flat subjective string normalized for searchability');
   assert(!!soapNote.structuredContent?.assessment?.clinicalAssessment, 'Structured SOAP object preserved intact');
 
   // TEST 7: Signed Clinical Note Immutability
   console.log('\nTEST 7: Signed note immutability enforcement...');
-  const signedNote = await clinicalNoteService.signClinicalNote(soapNote.id, doctorAmgh);
+  const signedNote = await clinicalNoteService.signClinicalNote(soapNote.id, doctorShambu);
   assert(signedNote.status === 'SIGNED', 'Clinical note successfully signed and sealed');
-  assert(signedNote.signedById === doctorAmgh.id, 'Attesting clinician recorded on note');
+  assert(signedNote.signedById === doctorShambu.id, 'Attesting clinician recorded on note');
 
   let directEditBlocked = false;
   try {
     await clinicalNoteService.updateClinicalNote(
       soapNote.id,
       { assessment: 'Silent retroactive tamper of diagnostic assessment' },
-      doctorAmgh
+      doctorShambu
     );
   } catch (err: any) {
     directEditBlocked = err instanceof SignedNoteImmutabilityError;
@@ -305,7 +305,7 @@ async function runTests() {
       amendmentReason: 'Patient reported additional allergy to ACE inhibitors during pharmacy review',
       assessment: 'Stage 1 Essential Hypertension. Note added: Avoid ACE inhibitors (cough/allergy).',
     },
-    doctorAmgh
+    doctorShambu
   );
 
   assert(amendedNote.previousVersionId === soapNote.id, 'Amended note points to previous version ID');
@@ -328,7 +328,7 @@ async function runTests() {
         systolicBp: 80,
         diastolicBp: 110, // Invalid: diastolic > systolic
       },
-      nurseAmgh
+      nurseShambu
     );
   } catch (err: any) {
     invalidBpBlocked = err instanceof VitalValidationException;
@@ -347,7 +347,7 @@ async function runTests() {
       oxygenSaturation: 88,
       respiratoryRate: 32,
     },
-    nurseAmgh
+    nurseShambu
   );
 
   assert(criticalVitals.clinicalWarnings !== undefined, 'Physiological warnings generated');

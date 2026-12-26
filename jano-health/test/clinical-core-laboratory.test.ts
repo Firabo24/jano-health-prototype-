@@ -39,27 +39,27 @@ import { eventStore } from '../src/services/events/eventStore';
 import { ClinicalActorContext } from '../src/services/clinical/clinicalTransaction';
 
 // Test Principals across clinical and laboratory roles
-const doctorAmgh: ClinicalActorContext = {
-  userId: 'usr_doc_kwame',
-  userName: 'Dr. Kwame Antwi',
+const doctorShambu: ClinicalActorContext = {
+  userId: 'usr_doc_sarah',
+  userName: 'Dr. Sarah Alemu',
   userRole: 'physician',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'tablet-doc-01',
 };
 
-const nurseAmgh: ClinicalActorContext = {
+const nurseShambu: ClinicalActorContext = {
   userId: 'usr_nur_grace',
   userName: 'Nurse Grace Darko',
   userRole: 'nurse',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'tablet-ward-01',
 };
 
 const labTechAmgh: ClinicalActorContext = {
-  userId: 'usr_lab_mensah',
-  userName: 'Kofi Mensah, MLS',
+  userId: 'usr_lab_amanuel',
+  userName: 'Amanuel Tesfaye, MLS',
   userRole: 'laboratory_staff',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'workstation-lab-01',
 };
 
@@ -67,23 +67,23 @@ const seniorLabScientistAmgh: ClinicalActorContext = {
   userId: 'usr_lab_senior_asante',
   userName: 'Ernest Asante, Lead Pathologist / MLS',
   userRole: 'laboratory_staff',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'workstation-lab-02',
 };
 
-const supervisorAmgh: ClinicalActorContext = {
+const supervisorShambu: ClinicalActorContext = {
   userId: 'usr_sup_akua',
-  userName: 'Dr. Akua Mensah',
+  userName: 'Dr. Lemlem Fikadu',
   userRole: 'clinical_supervisor',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'workstation-admin-01',
 };
 
-const receptionistAmgh: ClinicalActorContext = {
+const receptionistShambu: ClinicalActorContext = {
   userId: 'usr_rec_boateng',
   userName: 'Yaw Boateng',
   userRole: 'receptionist',
-  facilityId: 'AMGH-001',
+  facilityId: 'SHM-001',
   deviceId: 'front-desk-01',
 };
 
@@ -107,23 +107,23 @@ async function runTests() {
 
   // Setup: Register a clean test patient for the laboratory workflow
   const registrarActor: AuthenticatedPrincipal = {
-    id: doctorAmgh.userId,
-    fullName: doctorAmgh.userName,
-    role: doctorAmgh.userRole as any,
-    facilityId: doctorAmgh.facilityId,
+    id: doctorShambu.userId,
+    fullName: doctorShambu.userName,
+    role: doctorShambu.userRole as any,
+    facilityId: doctorShambu.facilityId,
   };
 
   const regResult = await patientService.registerPatient(
     registrarActor,
     {
-      givenName: 'Abena',
+      givenName: 'Mekdes',
       familyName: 'Osei',
       dateOfBirth: '1998-03-24',
       sex: 'female',
-      phone: '+233244112233',
+      phone: '+251244112233',
       villageTown: 'Ejisu',
       district: 'Ejisu-Juaben',
-      registrationFacilityId: 'AMGH-001',
+      registrationFacilityId: 'SHM-001',
     }
   );
   assert(regResult.success && !!regResult.patient && !!regResult.patient.id, 'Test patient registered successfully for laboratory workflow testing');
@@ -134,9 +134,9 @@ async function runTests() {
   // =========================================================================
   console.log('\nTEST 1: Laboratory Identifiers & Modulo-36 Checksum Validation...');
 
-  const orderNumber1 = generateLabOrderNumber('AMGH-001', 'tablet-doc-01', new Date('2026-09-09T08:00:00Z'));
+  const orderNumber1 = generateLabOrderNumber('SHM-001', 'tablet-doc-01', new Date('2026-09-09T08:00:00Z'));
   assert(
-    orderNumber1.startsWith('ORD-AMGH-20260909-'),
+    orderNumber1.startsWith('ORD-SHM-20260909-'),
     'Order number conforms to canonical structure: ORD-<FAC>-<YYYYMMDD>-<DEV>-<SEQ><CHECK>',
     `Generated: ${orderNumber1}`
   );
@@ -146,16 +146,16 @@ async function runTests() {
   const corruptedOrderNumber = orderNumber1.slice(0, -2) + (orderNumber1.slice(-2, -1) === 'A' ? 'B' : 'A') + orderNumber1.slice(-1);
   assert(!validateLabOrderNumber(corruptedOrderNumber), 'Modulo-36 checksum intercepts transcription typo in Order Number');
 
-  const accessionNumber1 = generateAccessionNumber('AMGH-001', 'workstation-lab-01', new Date('2026-09-09T08:15:00Z'));
+  const accessionNumber1 = generateAccessionNumber('SHM-001', 'workstation-lab-01', new Date('2026-09-09T08:15:00Z'));
   assert(
-    accessionNumber1.startsWith('ACC-AMGH-20260909-'),
+    accessionNumber1.startsWith('ACC-SHM-20260909-'),
     'Accession number conforms to canonical structure: ACC-<FAC>-<YYYYMMDD>-<DEV>-<SEQ><CHECK>',
     `Generated: ${accessionNumber1}`
   );
   assert(validateAccessionNumber(accessionNumber1), 'Accession number validates cleanly with Modulo-36 Luhn checksum');
 
   // Test collision resistance across distinct device signatures
-  const accessionFromTablet = generateAccessionNumber('AMGH-001', 'tablet-ward-01', new Date('2026-09-09T08:15:00Z'));
+  const accessionFromTablet = generateAccessionNumber('SHM-001', 'tablet-ward-01', new Date('2026-09-09T08:15:00Z'));
   assert(accessionNumber1 !== accessionFromTablet, 'Accession numbers generated on distinct devices are globally unique without server coordination');
 
   // =========================================================================
@@ -173,7 +173,7 @@ async function runTests() {
       clinicalIndication: 'Fever (39.2C), rigors, severe headaches for 3 days',
       instructions: 'Urgent slide review for Ring Forms',
     },
-    doctorAmgh
+    doctorShambu
   );
 
   assert(!!labOrder && !!labOrder.id, 'Laboratory order created successfully with aggregate ID');
@@ -190,7 +190,7 @@ async function runTests() {
         patientId: patient.id,
         testName: 'Biochemistry Panel',
       },
-      receptionistAmgh
+      receptionistShambu
     );
   } catch (err: any) {
     if (err.message.includes('not authorized') || err.message.includes('Security Exception')) {
@@ -207,7 +207,7 @@ async function runTests() {
         patientId: '',
         testName: 'Stool Microscopy',
       },
-      doctorAmgh
+      doctorShambu
     );
   } catch {
     missingPatientBlocked = true;
@@ -227,12 +227,12 @@ async function runTests() {
       collectionSite: 'Left antecubital fossa venipuncture',
       condition: 'Adequate volume, 4 mL EDTA tube, no visible hemolysis',
     },
-    nurseAmgh
+    nurseShambu
   );
 
   assert(!!specimen && !!specimen.id, 'Specimen collection record created with aggregate ID');
   assert(specimen.status === 'COLLECTED', 'Specimen status is strictly COLLECTED');
-  assert(specimen.collectedById === nurseAmgh.userId, 'Specimen bound to collecting nurse identity');
+  assert(specimen.collectedById === nurseShambu.userId, 'Specimen bound to collecting nurse identity');
   assert(specimen.orderId === labOrder.id, 'Specimen bound to original laboratory order ID');
 
   // Check that the order status updated to sample_collected / ACCEPTED
@@ -256,7 +256,7 @@ async function runTests() {
       category: 'biochemistry',
       priority: 'routine',
     },
-    doctorAmgh
+    doctorShambu
   );
 
   const specimenToReject = await laboratoryWorkflowService.collectSpecimen(
@@ -265,7 +265,7 @@ async function runTests() {
       patientId: patient.id,
       specimenType: 'WHOLE_BLOOD',
     },
-    nurseAmgh
+    nurseShambu
   );
 
   // Laboratory Scientist rejects clotted/hemolyzed specimen
@@ -388,7 +388,7 @@ async function runTests() {
       {
         resultId: hbResult.id,
       },
-      nurseAmgh
+      nurseShambu
     );
   } catch (err: any) {
     if (err.message.includes('not authorized') || err.message.includes('Security Exception')) {
@@ -478,7 +478,7 @@ async function runTests() {
   console.log('\nTEST 9: Critical Panic Alerting & Attested Clinician Acknowledgment...');
 
   // Unacknowledged critical results can be queried by clinician
-  const unackCriticalResults = await laboratoryWorkflowService.getUnacknowledgedCriticalResults('AMGH-001');
+  const unackCriticalResults = await laboratoryWorkflowService.getUnacknowledgedCriticalResults('SHM-001');
   assert(
     unackCriticalResults.some((r) => r.id === malariaResult.id),
     'Critical malaria result appears in the facility unacknowledged panic queue'
@@ -490,16 +490,16 @@ async function runTests() {
       resultId: malariaResult.id,
       clinicalActionTaken: 'Physician notified at bedside. IV Artesunate initiated immediately; blood glucose and hematocrit monitoring scheduled Q4H.',
     },
-    doctorAmgh
+    doctorShambu
   );
 
   assert(acknowledgedResult.criticalAcknowledged === true, 'Critical alert marked as acknowledged');
   assert(
-    acknowledgedResult.criticalAcknowledgedById === doctorAmgh.userId,
+    acknowledgedResult.criticalAcknowledgedById === doctorShambu.userId,
     'Acknowledgment bound to attending physician ID'
   );
   assert(
-    acknowledgedResult.criticalAcknowledgedByName === doctorAmgh.userName,
+    acknowledgedResult.criticalAcknowledgedByName === doctorShambu.userName,
     'Physician display name recorded'
   );
   assert(
@@ -515,7 +515,7 @@ async function runTests() {
         resultId: malariaResult.id,
         clinicalActionTaken: '   ',
       },
-      doctorAmgh
+      doctorShambu
     );
   } catch {
     emptyActionBlocked = true;
@@ -548,8 +548,8 @@ async function runTests() {
   const criticalAckAudit = labAudits.find((l) => l.action.includes('CRITICAL_RESULT_ACKNOWLEDGED'));
   assert(!!criticalAckAudit, 'Critical panic alert acknowledgment has distinct audit ledger entry');
   assert(
-    criticalAckAudit?.facilityId === 'AMGH-001',
-    'Audit record correctly maintains facility tenancy (AMGH-001)'
+    criticalAckAudit?.facilityId === 'SHM-001',
+    'Audit record correctly maintains facility tenancy (SHM-001)'
   );
 
   // Final Summary
