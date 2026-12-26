@@ -419,7 +419,7 @@ export class LocalRepository implements ILocalRepository {
     const q = query.trim().toLowerCase();
     let list = Array.from(this.cache.patients.values());
     if (facilityId) {
-      list = list.filter((p) => p.primaryFacilityId === facilityId);
+      list = list.filter((p) => p.primaryFacilityId === facilityId || p.registrationFacilityId === facilityId);
     }
     if (!q) return list;
     return list.filter(
