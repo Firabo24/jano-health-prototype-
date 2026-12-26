@@ -407,7 +407,7 @@ export class LocalRepository implements ILocalRepository {
     await this.ensureInitialized();
     const all = Array.from(this.cache.patients.values());
     if (!facilityId) return all;
-    return all.filter((p) => p.primaryFacilityId === facilityId || p.registrationFacilityId === facilityId);
+    return all.filter((p) => p.primaryFacilityId === facilityId);
   }
 
   public async getPatients(facilityId?: string): Promise<Patient[]> {
@@ -419,7 +419,7 @@ export class LocalRepository implements ILocalRepository {
     const q = query.trim().toLowerCase();
     let list = Array.from(this.cache.patients.values());
     if (facilityId) {
-      list = list.filter((p) => p.primaryFacilityId === facilityId || p.registrationFacilityId === facilityId);
+      list = list.filter((p) => p.primaryFacilityId === facilityId);
     }
     if (!q) return list;
     return list.filter(

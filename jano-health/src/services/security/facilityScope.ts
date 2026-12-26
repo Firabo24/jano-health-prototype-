@@ -11,7 +11,7 @@ export const isPatientInFacilityScope = (
   role: RoleType
 ): boolean => {
   if (role === 'system_administrator') return true;
-  return patient.primaryFacilityId === facilityId || patient.registrationFacilityId === facilityId;
+  return patient.primaryFacilityId === facilityId;
 };
 
 export const filterPatientsForFacility = (
