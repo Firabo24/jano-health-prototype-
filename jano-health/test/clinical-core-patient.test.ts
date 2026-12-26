@@ -38,28 +38,28 @@ async function runClinicalCorePatientTestSuite() {
   // Setup Principals
   const receptionistPrincipal: AuthenticatedPrincipal = {
     id: 'usr-rec-001',
-    fullName: 'Juma Mwamburi',
+    fullName: 'Rahel Mekonnen',
     role: 'receptionist',
     facilityId: 'fac-rural-dispensary-01',
   };
 
   const physicianPrincipal: AuthenticatedPrincipal = {
     id: 'usr-doc-002',
-    fullName: 'Dr. Amina Touré',
+    fullName: 'Dr. Sarah Alemu',
     role: 'physician',
     facilityId: 'fac-rural-dispensary-01',
   };
 
   const pharmacyTechPrincipal: AuthenticatedPrincipal = {
     id: 'usr-pharm-003',
-    fullName: 'Baraka Kiprotich',
+    fullName: 'Elias Gebre',
     role: 'pharmacist',
     facilityId: 'fac-rural-dispensary-01',
   };
 
   const facilityAdminPrincipal: AuthenticatedPrincipal = {
     id: 'usr-admin-004',
-    fullName: 'Grace Mchome',
+    fullName: 'Meron Bekele',
     role: 'facility_administrator',
     facilityId: 'fac-rural-dispensary-01',
   };
@@ -93,24 +93,24 @@ async function runClinicalCorePatientTestSuite() {
     // Exact National ID match
     const exactMatch = evaluateDuplicates(
       {
-        givenName: 'Hamisi',
-        familyName: 'Bakari',
+        givenName: 'Abebe',
+        familyName: 'Worku',
         dateOfBirth: '1988-04-12',
-        nationalId: '19880412-12345-00001-20',
-        phone: '+255712345678',
-        villageTown: 'Kigoma',
+        nationalId: 'SYNTHETIC-ETH-ID-001',
+        phone: '+251911234567',
+        villageTown: 'Shambu',
       },
       [
         {
           id: 'pat-existing-01',
           mrn: 'KIG-1000-A1B-9',
-          firstName: 'Hamis',
-          lastName: 'Bakary',
+          firstName: 'Abebe',
+          lastName: 'Worku',
           dateOfBirth: '1988-04-12',
-          nationalId: '19880412-12345-00001-20',
-          phone: '+255712345678',
-          villageTown: 'Kigoma',
-          district: 'Kigoma',
+          nationalId: 'SYNTHETIC-ETH-ID-001',
+          phone: '+251911234567',
+          villageTown: 'Shambu',
+          district: 'Horo Guduru Wollega Zone',
           primaryFacilityId: 'fac-rural-dispensary-01',
           triageUrgency: 'routine',
           version: 1,
@@ -125,25 +125,25 @@ async function runClinicalCorePatientTestSuite() {
     assert.strictEqual(exactMatch[0].overallScore, 100, 'Identical National ID must produce 100% score');
     assert.strictEqual(exactMatch[0].confidence, 'HIGH', 'Score of 100 must be HIGH confidence');
 
-    // Fuzzy name similarity: "Zainab" vs "Zaynab"
+    // Fuzzy name similarity: "Selamawit" vs "Selamawit"
     const fuzzyCandidates = evaluateDuplicates(
       {
-        givenName: 'Zaynab',
-        familyName: 'Mkwaua',
+        givenName: 'Selamawit',
+        familyName: 'Tadesa',
         dateOfBirth: '1995-11-20',
-        phone: '+255755112233',
-        villageTown: 'Ujiji',
+        phone: '+251922334455',
+        villageTown: 'Shambu',
       },
       [
         {
           id: 'pat-existing-02',
           mrn: 'KIG-1001-A1B-8',
-          firstName: 'Zainab',
-          lastName: 'Mkwawa',
+          firstName: 'Selamawit',
+          lastName: 'Tadesse',
           dateOfBirth: '1995-11-20',
-          phone: '+255755112233',
-          villageTown: 'Ujiji',
-          district: 'Kigoma',
+          phone: '+251922334455',
+          villageTown: 'Shambu',
+          district: 'Horo Guduru Wollega Zone',
           primaryFacilityId: 'fac-rural-dispensary-01',
           triageUrgency: 'routine',
           version: 1,
@@ -163,30 +163,48 @@ async function runClinicalCorePatientTestSuite() {
 
   // TEST 3: Authoritative Registration Pipeline (Authorized Receptionist)
   console.log('TEST 3: Registering new patient through authoritative domain pipeline...');
+
+  // Raw national IDs must be rejected until a verified Fayda adapter is configured.
+  const blockedNationalId = await patientService.registerPatient(receptionistPrincipal, {
+    givenName: 'Mekdes',
+    familyName: 'Bekele',
+    dateOfBirth: '',
+    dateOfBirthPrecision: 'UNKNOWN',
+    sex: 'unknown',
+    villageTown: 'Shambu',
+    district: 'Horo Guduru Wollega Zone',
+    country: 'Ethiopia',
+    nationalId: 'SYNTHETIC-RAW-TEST-ID',
+    registrationFacilityId: 'fac-rural-dispensary-01',
+  });
+  assert.strictEqual(blockedNationalId.success, false, 'Raw national ID must be rejected while Fayda is unconfigured');
+  assert.match(blockedNationalId.error || '', /National ID collection is disabled/);
+
   let registeredPatientId = '';
   let registeredPatientMrn = '';
   {
     const regResult = await patientService.registerPatient(receptionistPrincipal, {
-      givenName: 'Neema',
-      familyName: 'Mwita',
+      givenName: 'Hana',
+      familyName: 'Worku',
       dateOfBirth: '1994-08-15',
       dateOfBirthPrecision: 'EXACT',
       sex: 'female',
-      phone: '+255713998877',
-      villageTown: 'Kasulu Rural',
-      district: 'Kasulu',
-      region: 'Kigoma',
-      country: 'Tanzania',
+      phone: '+251933445566',
+      villageTown: 'Shambu',
+      district: 'Horo Guduru Wollega Zone',
+      region: 'Oromia',
+      country: 'Ethiopia',
       bloodGroup: 'B+',
-      allergiesSummary: ['Penicillin'],
-      triageUrgency: 'routine',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
 
     assert.strictEqual(regResult.success, true, `Registration failed: ${regResult.error}`);
     assert.ok(regResult.patient, 'Patient must be returned');
-    assert.strictEqual(regResult.patient.givenName, 'Neema');
-    assert.strictEqual(regResult.patient.familyName, 'Mwita');
+    assert.strictEqual(regResult.patient.givenName, 'Hana');
+    assert.strictEqual(regResult.patient.familyName, 'Worku');
+    assert.deepStrictEqual(regResult.patient.allergiesSummary, ['Unknown / not yet assessed'], 'Blank allergy status must remain unknown');
+    assert.strictEqual(regResult.patient.triageUrgency, 'not_assessed', 'Unassessed triage must not be saved as routine');
+    assert.strictEqual(regResult.patient.preferredLanguage, undefined, 'Registration must not presume a preferred language');
     assert.ok(regResult.patient.mrn, 'MRN must be generated');
     assert.strictEqual(validateMRN(regResult.patient.mrn).valid, true, 'MRN must pass checksum');
 
@@ -197,6 +215,16 @@ async function runClinicalCorePatientTestSuite() {
     const fromDb = localDb.getPatientById(registeredPatientId);
     assert.ok(fromDb, 'Patient must be persisted in local database');
     assert.strictEqual(fromDb.version, 1, 'Initial version must be 1');
+    assert.strictEqual(fromDb.nationalId, undefined, 'Raw national IDs must never be persisted on the patient aggregate');
+    assert.strictEqual(fromDb.nationalIdentifier, undefined, 'Legacy raw national ID alias must remain empty');
+
+    const blockedNationalIdUpdate = await patientService.updatePatientDemographics(
+      physicianPrincipal,
+      registeredPatientId,
+      { nationalId: 'SYNTHETIC-RAW-UPDATE-ID' }
+    );
+    assert.strictEqual(blockedNationalIdUpdate.success, false, 'Demographics updates must reject raw national IDs');
+    assert.match(blockedNationalIdUpdate.error || '', /National ID updates are disabled/);
 
     // Verify domain event emitted
     const events = await eventStore.getEventsForAggregate('Patient', registeredPatientId);
@@ -221,8 +249,8 @@ async function runClinicalCorePatientTestSuite() {
       familyName: 'Omari',
       dateOfBirth: '2000-01-01',
       sex: 'male',
-      villageTown: 'Kigoma',
-      district: 'Kigoma',
+      villageTown: 'Shambu',
+      district: 'Horo Guduru Wollega Zone',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
 
@@ -258,13 +286,13 @@ async function runClinicalCorePatientTestSuite() {
   {
     // Attempt duplicate registration with identical details
     const dupAttempt = await patientService.registerPatient(receptionistPrincipal, {
-      givenName: 'Neema',
-      familyName: 'Mwita',
+      givenName: 'Hana',
+      familyName: 'Worku',
       dateOfBirth: '1994-08-15',
       sex: 'female',
-      phone: '+255713998877',
-      villageTown: 'Kasulu Rural',
-      district: 'Kasulu',
+      phone: '+251933445566',
+      villageTown: 'Shambu',
+      district: 'Horo Guduru Wollega Zone',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
 
@@ -276,13 +304,13 @@ async function runClinicalCorePatientTestSuite() {
     const overrideNoJustification = await patientService.registerPatient(
       receptionistPrincipal,
       {
-        givenName: 'Neema',
-        familyName: 'Mwita',
+        givenName: 'Hana',
+        familyName: 'Worku',
         dateOfBirth: '1994-08-15',
         sex: 'female',
-        phone: '+255713998877',
-        villageTown: 'Kasulu Rural',
-        district: 'Kasulu',
+        phone: '+251933445566',
+        villageTown: 'Shambu',
+        district: 'Horo Guduru Wollega Zone',
         registrationFacilityId: 'fac-rural-dispensary-01',
       },
       { allowDuplicateOverride: true, duplicateOverrideReason: '' }
@@ -301,14 +329,14 @@ async function runClinicalCorePatientTestSuite() {
       physicianPrincipal,
       registeredPatientId,
       {
-        preferredName: 'Mama Neema',
+        preferredName: 'Mama Hana',
         phone: '+255713998800',
-        villageTown: 'Kasulu Town Center',
+        villageTown: 'Horo Guduru Wollega Zone Town Center',
       }
     );
 
     assert.strictEqual(updateResult.success, true, `Update failed: ${updateResult.error}`);
-    assert.strictEqual(updateResult.patient?.preferredName, 'Mama Neema');
+    assert.strictEqual(updateResult.patient?.preferredName, 'Mama Hana');
     assert.strictEqual(updateResult.patient?.version, 2, 'Patient record version must increment to 2');
 
     // Verify in localDb
@@ -329,8 +357,8 @@ async function runClinicalCorePatientTestSuite() {
       familyName: 'Majaliwa',
       dateOfBirth: '1970-05-12',
       sex: 'male',
-      villageTown: 'Kigoma Port',
-      district: 'Kigoma',
+      villageTown: 'Shambu Port',
+      district: 'Horo Guduru Wollega Zone',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
     assert.strictEqual(pat2.success, true);
@@ -361,13 +389,13 @@ async function runClinicalCorePatientTestSuite() {
     const dupPatient = await patientService.registerPatient(
       receptionistPrincipal,
       {
-        givenName: 'Neema',
-        familyName: 'Mwita-Duplicate',
+        givenName: 'Hana',
+        familyName: 'Worku-Duplicate',
         dateOfBirth: '1994-08-15',
         sex: 'female',
         phone: '+255713998811',
-        villageTown: 'Kasulu Outskirts',
-        district: 'Kasulu',
+        villageTown: 'Horo Guduru Wollega Zone Outskirts',
+        district: 'Horo Guduru Wollega Zone',
         registrationFacilityId: 'fac-rural-dispensary-01',
       },
       { allowDuplicateOverride: true, duplicateOverrideReason: 'Temporary outreach registration to be merged' }

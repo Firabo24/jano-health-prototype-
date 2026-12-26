@@ -41,37 +41,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE as AuthMode) || 'development';
   const [lastAuthError, setLastAuthError] = useState<AuthorizationError | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    // Retain logged-out flag across page reloads if explicitly signed out
-    const loggedOut = localStorage.getItem('jano_ui_session_logged_out');
+    // Never inherit a development demo session in production.
+    if (authMode === 'production') return false;
+    const loggedOut = typeof window !== 'undefined' ? localStorage.getItem('jano_ui_session_logged_out') : null;
     return loggedOut !== 'true';
   });
 
   const [currentUser, setCurrentUserState] = useState<User | DemoUser>(() => {
     // In development mode, load last selected demo user profile for session continuity
-    const saved = localStorage.getItem('jano_ui_session_user');
+    const saved = authMode === 'development' && typeof window !== 'undefined'
+      ? localStorage.getItem('jano_ui_session_user')
+      : null;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        const matched = findDemoUser(parsed.id) || parsed;
-        return matched;
+        // Restore only a known demo account; never trust arbitrary localStorage role data.
+        const matched = findDemoUser(parsed?.id);
+        if (matched) return matched;
       } catch {
-        // fallback
+        // Ignore malformed or stale browser state.
       }
     }
     return CANONICAL_DEMO_USERS[2] || DEMO_USERS[0]; // Default: Dr. Sarah Alemu (Physician)
   });
 
   const [currentFacility, setCurrentFacilityState] = useState<Facility>(() => {
-    const saved = localStorage.getItem('jano_ui_session_facility');
+    const saved = authMode === 'development' && typeof window !== 'undefined'
+      ? localStorage.getItem('jano_ui_session_facility')
+      : null;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        return DEMO_FACILITY_REGISTRY[parsed.id] || parsed;
+        const matched = DEMO_FACILITY_REGISTRY[parsed?.id];
+        const allowed = (currentUser as DemoUser).allowedFacilities;
+        if (matched && (!allowed || allowed.includes(matched.id))) return matched;
       } catch {
-        // fallback
+        // Ignore malformed or stale browser state.
       }
     }
-    return DEMO_FACILITIES[0]; // Uvinza Primary Health Centre
+    return DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITY_REGISTRY['fac-uvinza-hc'] || DEMO_FACILITIES[0];
   });
 
   // Keep cloud repository security boundary in sync
@@ -80,14 +88,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [currentUser, currentFacility]);
 
   useEffect(() => {
-    localStorage.setItem('jano_ui_session_user', JSON.stringify(currentUser));
-  }, [currentUser]);
+    if (authMode === 'development' && typeof window !== 'undefined') {
+      localStorage.setItem('jano_ui_session_user', JSON.stringify(currentUser));
+    }
+  }, [authMode, currentUser]);
 
   useEffect(() => {
-    localStorage.setItem('jano_ui_session_facility', JSON.stringify(currentFacility));
-  }, [currentFacility]);
+    if (authMode === 'development' && typeof window !== 'undefined') {
+      localStorage.setItem('jano_ui_session_facility', JSON.stringify(currentFacility));
+    }
+  }, [authMode, currentFacility]);
 
   const setCurrentUser = (user: User | DemoUser) => {
+    if (authMode === 'production') return;
     setCurrentUserState(user);
     setIsAuthenticated(true);
     localStorage.removeItem('jano_ui_session_logged_out');
@@ -114,6 +127,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const setCurrentFacility = (facility: Facility) => {
+    const demoUser = currentUser as DemoUser;
+    const allowedFacilityIds = demoUser.allowedFacilities || [currentUser.facilityId];
+    if (currentUser.role !== 'system_administrator' && !allowedFacilityIds.includes(facility.id)) return;
     setCurrentFacilityState(facility);
     auditService.record(
       {
@@ -130,6 +146,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchUserByRole = (role: RoleType) => {
+    if (authMode === 'production') return;
     const match = CANONICAL_DEMO_USERS.find((u) => u.role === role) || DEMO_USERS.find((u) => u.role === role);
     if (match) {
       setCurrentUser(match);
@@ -137,6 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchUserById = (userId: string) => {
+    if (authMode === 'production') return;
     const match = findDemoUser(userId) || CANONICAL_DEMO_USERS.find((u) => u.id === userId);
     if (match) {
       setCurrentUser(match);
@@ -202,6 +220,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       [...DEMO_FACILITIES, ...Object.values(DEMO_FACILITY_REGISTRY)].map((f) => [f.id, f])
     ).values()
   ).filter((f) => !f.id.endsWith('-01') || ['fac-rural-dispensary-01', 'fac-district-hospital-01', 'fac-mobile-outreach-01'].includes(f.id));
+  const demoUser = currentUser as DemoUser;
+  const permittedFacilityIds = demoUser.allowedFacilities || [currentUser.facilityId];
+  const scopedFacilities = currentUser.role === 'system_administrator'
+    ? facilitiesList
+    : facilitiesList.filter((facility) => permittedFacilityIds.includes(facility.id));
 
   return (
     <AuthContext.Provider
@@ -209,7 +232,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentUser,
         currentFacility,
         availableUsers: CANONICAL_DEMO_USERS,
-        availableFacilities: facilitiesList.length > 0 ? facilitiesList : DEMO_FACILITIES,
+        availableFacilities: scopedFacilities.length > 0 ? scopedFacilities : [DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITIES[0]],
         authMode,
         authProviderName: getAuthAdapter().providerName,
         isAuthenticated,

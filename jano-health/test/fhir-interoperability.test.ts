@@ -52,17 +52,17 @@ async function runFHIRInteroperabilityTestSuite() {
   // Seed sample patient
   const testPatient: Patient = {
     id: 'pat_fhir_test_01',
-    mrn: 'MRN-KIG-2026-0001',
-    nationalId: 'NID-TZ-987654321',
-    firstName: 'Zuberi',
-    lastName: 'Mpemba',
+    mrn: 'MRN-SHM-2026-0001',
+    nationalId: 'SYNTHETIC-ETH-ID-987654321',
+    firstName: 'Amanuel',
+    lastName: 'Tesfaye',
     dateOfBirth: '1988-04-12',
     gender: 'male',
     sex: 'male',
-    phone: '+255712345678',
-    address: 'Uvinza Ward, House 42',
-    villageTown: 'Uvinza',
-    district: 'Kigoma',
+    phone: '+251911234567',
+    address: 'Shambu, Horo Guduru Wollega Zone',
+    villageTown: 'Shambu',
+    district: 'Horo Guduru Wollega Zone',
     primaryFacilityId: 'fac-uvinza-hc',
     registrationFacilityId: 'fac-uvinza-hc',
     patientStatus: 'ACTIVE',
@@ -210,10 +210,10 @@ async function runFHIRInteroperabilityTestSuite() {
     identifier: [
       {
         system: `${JANO_SYSTEM_BASE}/identifier/national-id`,
-        value: 'NID-TZ-987654321',
+        value: 'SYNTHETIC-ETH-ID-987654321',
       },
     ],
-    name: [{ family: 'Mpemba', given: ['Zuberi'] }],
+    name: [{ family: 'Tesfaye', given: ['Amanuel'] }],
     birthDate: '1988-04-12',
     gender: 'male',
   };
@@ -229,13 +229,13 @@ async function runFHIRInteroperabilityTestSuite() {
     identifier: [
       {
         system: `${JANO_SYSTEM_BASE}/identifier/national-id`,
-        value: 'NID-TZ-DIFFERENT-000',
+        value: 'SYNTHETIC-ETH-ID-DIFFERENT-000',
       },
     ],
-    name: [{ family: 'Mpemba', given: ['Zuberi'] }],
+    name: [{ family: 'Tesfaye', given: ['Amanuel'] }],
     birthDate: '1988-04-12',
     gender: 'male',
-    telecom: [{ system: 'phone', value: '+255799999999' }],
+    telecom: [{ system: 'phone', value: '+251900000000' }],
   };
   const ambiguousReconcile = await fhirIdentityMap.reconcilePatient(incomingAmbiguousPat, testPatient.primaryFacilityId);
   assert.strictEqual(ambiguousReconcile.status, 'IDENTITY_CONFLICT');
@@ -453,7 +453,7 @@ async function runFHIRInteroperabilityTestSuite() {
 
   const searchRes = await fhirExchangeService.searchResources(
     'Patient',
-    { name: 'Zuberi' },
+    { name: 'Amanuel' },
     'usr-doc-01',
     'physician',
     'fac-uvinza-hc'

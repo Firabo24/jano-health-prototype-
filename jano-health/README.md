@@ -46,4 +46,8 @@ No live Fayda, Ministry of Health, hospital, or national exchange connection is 
 
 ## Brand
 
-Matte black and warm gold, using the Jano J-mark supplied with the app. **Care. Connected. Intelligent. Anywhere.**
+The application uses the owner-approved Jano Health family identity: mother in a headwrap, father with textured hair, newborn centered between them, and the flowing gold embrace. Use the supplied family-emblem artwork for compact placements and the complete supplied primary lockup for brand signatures. Do not substitute a monogram, redraw the family symbol, or retype the custom `jano` wordmark.
+
+Approved digital palette: Onyx Black `#0A0A0A`, Charcoal `#1F1F1F`, Antique Gold `#C6A15B`, Champagne Gold `#D8BC78`, Warm Ivory `#F4EFE5`, and Warm Sand `#E8DCC6`. Interface typography uses Inter; the logo lettering remains artwork.
+
+Official tagline: **Care. Connected. Intelligent. Anywhere.** The SVG files in this repository are supplied raster-trace artwork, not a manually approved production vector master. Preserve that limitation in any external or print handoff.

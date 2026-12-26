@@ -596,6 +596,20 @@ async function runTestSuite() {
   const defaultId = new DefaultNationalIdentityAdapter();
   assert(defaultId.status === 'NOT_CONFIGURED', 'CRITICAL: Default National Identity adapter is strictly NOT_CONFIGURED');
 
+  nationalIdentityService.setAdapter(defaultId);
+  let unconfiguredIdentityBlocked = false;
+  try {
+    await nationalIdentityService.requestVerification({
+      patientId: 'pat-unconfigured-identity',
+      rawNationalId: 'DO-NOT-PERSIST-THIS',
+      demographicClaims: {},
+      actorId: 'usr-interop-abinet',
+    });
+  } catch {
+    unconfiguredIdentityBlocked = true;
+  }
+  assert(unconfiguredIdentityBlocked, 'Unconfigured Fayda must not create a verification request or a failed identity record');
+
   const sandboxId = new SandboxNationalIdentityAdapter();
   nationalIdentityService.setAdapter(sandboxId);
 
@@ -608,6 +622,9 @@ async function runTestSuite() {
   });
 
   assert(validVerification.response.status === 'VERIFIED', 'Valid identity verification returns VERIFIED');
+  assert(validVerification.reference.identitySystem === 'SYNTHETIC_SANDBOX', 'Sandbox results must never be labelled as a real Fayda verification');
+  assert(validVerification.reference.provenance.verificationMethod === 'SANDBOX_SIMULATION', 'Sandbox verification provenance must be explicit');
+  assert(!validVerification.reference.expiresAt, 'Never invent an identity credential expiry');
   assert(validVerification.reference.maskedIdentityNumber === '******1234', 'INVARIANT: Raw identity number is masked (******1234)');
   assert(!validVerification.reference.maskedIdentityNumber.includes('ETH-ID'), 'Raw identity string NEVER stored in plain text');
 
@@ -621,6 +638,7 @@ async function runTestSuite() {
 
   assert(timeoutVerification.response.status === 'UNAVAILABLE', 'INVARIANT VERIFIED: Gateway timeout returns UNAVAILABLE');
   assert(timeoutVerification.response.status !== 'FAILED', 'CRITICAL: UNAVAILABLE is strictly distinct from FAILED');
+  assert(timeoutVerification.request.status === 'PENDING', 'An unavailable identity service remains pending, not a completed failure');
 
   // ----------------------------------------------------
   // 19. Public Health Disease Surveillance (Signal ≠ Outbreak)
