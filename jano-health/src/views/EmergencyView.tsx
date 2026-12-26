@@ -79,7 +79,7 @@ export const EmergencyView: React.FC<EmergencyViewProps> = ({ onSelectPatient })
   const [reassessments, setReassessments] = useState<EmergencyReassessment[]>(() =>
     localDb.getEmergencyReassessments().filter((item) => visibleEmergencyCaseIds.has(item.emergencyCaseId))
   );
-  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
 
   const [filter, setFilter] = useState<'ALL_ACTIVE' | 'RESUSCITATION' | 'URGENT' | 'AMBULATORY' | 'RESOLVED'>('ALL_ACTIVE');
   const [showNewEmergency, setShowNewEmergency] = useState(false);

@@ -22,8 +22,8 @@ interface ClinicalViewProps {
 }
 
 export const ClinicalView: React.FC<ClinicalViewProps> = ({ onSelectPatient }) => {
-  const { currentFacility, currentUser } = useAuth();
-  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+  const { currentFacility, currentUser, can } = useAuth();
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
   const patientIds = new Set(patients.map((patient) => patient.id));
   const clinicalNotes = localDb.getClinicalNotes().filter((note) => patientIds.has(note.patientId));
   const vitals = localDb.getVitals().filter((vital) => patientIds.has(vital.patientId));

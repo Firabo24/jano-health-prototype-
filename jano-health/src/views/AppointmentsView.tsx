@@ -26,7 +26,7 @@ interface AppointmentsViewProps {
 export const AppointmentsView: React.FC<AppointmentsViewProps> = ({ onSelectPatient }) => {
   const { currentUser, currentFacility, can } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>(() => localDb.getAppointments().filter((a) => currentUser.role === 'system_administrator' || a.facilityId === currentFacility.id));
-  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
 
   useEffect(() => {
     setAppointments(localDb.getAppointments().filter((a) => currentUser.role === 'system_administrator' || a.facilityId === currentFacility.id));

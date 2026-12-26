@@ -27,7 +27,7 @@ interface EncountersViewProps {
 export const EncountersView: React.FC<EncountersViewProps> = ({ onSelectPatient }) => {
   const { currentUser, currentFacility, can } = useAuth();
   const [encounters, setEncounters] = useState<Encounter[]>(() => localDb.getEncounters().filter((encounter) => currentUser.role === 'system_administrator' || encounter.facilityId === currentFacility.id));
-  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
 
   useEffect(() => {
     setEncounters(localDb.getEncounters().filter((encounter) => currentUser.role === 'system_administrator' || encounter.facilityId === currentFacility.id));

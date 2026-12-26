@@ -19,8 +19,8 @@ import { useAuth } from '../services/security/authContext';
 import { filterPatientsForFacility } from '../services/security/facilityScope';
 
 export const ReportsView: React.FC = () => {
-  const { currentFacility, currentUser } = useAuth();
-  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+  const { currentFacility, currentUser, can } = useAuth();
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
   const patientIds = new Set(patients.map((patient) => patient.id));
   const diagnoses = localDb.getDiagnoses().filter((diagnosis) => patientIds.has(diagnosis.patientId));
   const labOrders = localDb.getLabOrders().filter((order) => currentUser.role === 'system_administrator' || order.facilityId === currentFacility.id);
