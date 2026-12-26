@@ -2,11 +2,10 @@
  * Jano Health — Traceability Matrix & Evidence Artifacts Service
  * Post-Core Track 2
  *
- * Governs bidirectional requirement traceability links, tamper-evident SHA-256 digests,
- * and empirical test observation linkage.
+ * Governs bidirectional requirement traceability links and records whether evidence has actually been verified.
  *
  * HARD INVARIANTS:
- * - Evidence artifacts must maintain tamper-evident SHA-256 digests.
+ * - Caller-supplied digest strings are never treated as verified or tamper-evident.
  * - Traceability matrix must identify orphaned requirements that lack verification evidence.
  * - Claims of conformity require direct trace links to automated tests or empirical observation logs.
  */
@@ -47,7 +46,7 @@ class TraceabilityEvidenceService {
       sha256Digest: 'NOT_GENERATED',
       collectedAt: '2026-10-01T12:00:00Z',
       collectedBy: 'synthetic-fixture — no CI artifact attached',
-      uri: 'test/v25-scale-readiness-commercial-operations.test.ts',
+      uri: 'NOT_ATTACHED — synthetic evidence fixture only',
       isTamperEvident: false,
       verificationStatus: 'UNVERIFIED',
     };
@@ -60,7 +59,7 @@ class TraceabilityEvidenceService {
       sha256Digest: 'NOT_GENERATED',
       collectedAt: '2026-10-01T13:00:00Z',
       collectedBy: 'synthetic-fixture — no clinical safety review attached',
-      uri: 'docs/safety/clinical-hazard-log-v25.json',
+      uri: 'NOT_ATTACHED — no clinical safety review artifact exists',
       isTamperEvident: false,
       verificationStatus: 'UNVERIFIED',
     };
