@@ -50,7 +50,7 @@ export class PilotGoLiveGateService {
         category: 'INFRASTRUCTURE',
         description: 'Device RAM, local storage, and intranet offline LAN topology verified',
         passed: independentlyVerified && !!assessment?.infrastructure.ramStorageClassOk && !!assessment?.infrastructure.localNetworkOk,
-        evidenceRef: assessment ? `assessment-${assessment.assessmentId}` : 'MISSING',
+        evidenceRef: assessment ? 'SYNTHETIC_ONLY — no independent facility evidence' : 'MISSING',
       },
       {
         category: 'AUTHENTICATION_RBAC',
@@ -98,13 +98,13 @@ export class PilotGoLiveGateService {
         category: 'WORKFORCE_TRAINING',
         description: 'Staff initial pilot training completion verified at >= 80% threshold',
         passed: independentlyVerified && !!assessment && assessment.workforce.trainingCompletionRate >= 80,
-        evidenceRef: assessment ? `training-rate-${assessment.workforce.trainingCompletionRate}%` : 'MISSING',
+        evidenceRef: assessment ? 'SYNTHETIC_ONLY — training records not independently verified' : 'MISSING',
       },
       {
         category: 'COMPETENCY_ASSESSMENT',
         description: 'Staff objective clinical workflow competency independently confirmed at >= 80%',
         passed: independentlyVerified && !!assessment && assessment.workforce.competencyVerifiedRate >= 80,
-        evidenceRef: assessment ? `competency-rate-${assessment.workforce.competencyVerifiedRate}%` : 'MISSING',
+        evidenceRef: assessment ? 'SYNTHETIC_ONLY — competency records not independently verified' : 'MISSING',
       },
       {
         category: 'SUPPORT_AND_ESCALATION',
