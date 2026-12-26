@@ -6,13 +6,13 @@ Jano Health is an offline-first healthcare infrastructure prototype. This reposi
 
 ## Run locally
 
-Prerequisites: Node.js (LTS recommended) and npm.
+Prerequisites: Bun (recommended) or Node.js LTS with npm.
 
 ```bash
 cd jano-health
-npm install
+bun install --frozen-lockfile
 cp .env.example .env
-npm run dev
+bun run dev
 ```
 
 On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
@@ -22,9 +22,9 @@ The development server is started by `tsx server.ts`. Configure only the environ
 ## Useful project commands
 
 ```bash
-npm run lint
-npm test
-npm run build
+bun run lint
+bun run test
+bun run build
 ```
 
 The test command runs the project's existing offline, security, clinical-core, interoperability, identity, and recovery suites. A passing unit or integration test suite is not clinical validation, regulatory approval, or authorization for live patient care.
@@ -36,6 +36,18 @@ The development fixtures use explicitly synthetic Ethiopian example facilities a
 Jano-local patient identifiers are not Fayda identifiers. Fayda is the designated national identity anchor for an Ethiopian production workflow, but the default adapter in this repository remains `NOT_CONFIGURED`. The registration screen therefore disables national-ID entry and labels the integration status; it does not collect or claim to verify Fayda numbers. Do not enable real Fayda collection until an authorized integration, secure handling, privacy review, and appropriate approval are in place.
 
 No live Fayda, Ministry of Health, hospital, or national exchange connection is claimed by these demo fixtures. A configured adapter is not the same as approved production access.
+
+## Prototype security boundary
+
+This repository is a software prototype, not a deployable clinical system. Do not enter real patient data or use it to make clinical decisions.
+
+- The demo uses browser-local persistence (localStorage / IndexedDB) and does not yet provide an approved, production-grade encryption-at-rest and key-management boundary for protected health information.
+- The production authentication adapter is a fail-closed stub. Development demo identities are synthetic and are not proof of a real user's identity.
+- Role and facility checks in the client and local domain services are defense-in-depth for the prototype; they do not replace server-side authorization, tenant isolation, secure hosting, or an independently reviewed security architecture.
+- Fayda, Ministry of Health, hospital, and national exchange adapters remain unconfigured. No identity verification or government connection is live.
+- Clinical workflows, AI outputs, and generated records have not undergone clinical validation, regulatory approval, or operational safety assessment.
+
+A production deployment requires, at minimum, an approved identity and access system, server-enforced facility and consent policies, encrypted storage and transport with managed keys, privacy/security threat modelling, audit and incident-response controls, data governance, and clinical validation.
 
 ## Product boundaries
 
