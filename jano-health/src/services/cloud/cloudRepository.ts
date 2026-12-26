@@ -264,43 +264,25 @@ export class HttpCloudRepository implements ICloudRepository {
  * - /audit_events
  */
 export class FirestoreCloudRepository implements ICloudRepository {
-  constructor(private firestoreInstance?: any) {}
+  constructor(private readonly firestoreInstance?: any) {}
 
-  public async pushEvents(request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
-    if (!this.firestoreInstance) {
-      // Return structured response acknowledging push with server timestamp
-      return {
-        status: 'acknowledged',
-        receivedAt: new Date().toISOString(),
-        processedCount: request.events.length,
-        acknowledgedEventIds: request.events.map((e) => e.eventId),
-        duplicateEventIds: [],
-        conflicts: [],
-      };
-    }
-
-    // In full Firestore deployment, uses writeBatch() on /domain_events
-    return {
-      status: 'acknowledged',
-      receivedAt: new Date().toISOString(),
-      processedCount: request.events.length,
-      acknowledgedEventIds: request.events.map((e) => e.eventId),
-      conflicts: [],
-    };
+  private unavailableReason(): Error {
+    const detail = this.firestoreInstance
+      ? 'The browser Firestore transport is not implemented; use the authenticated server-side FirestoreServerLedgerBackend.'
+      : 'No Firestore instance is configured.';
+    return new Error(`FIRESTORE_TRANSPORT_UNAVAILABLE: ${detail}`);
   }
 
-  public async pullEvents(sinceCursor: string, facilityId?: string): Promise<CloudSyncPullResponse> {
-    return {
-      facilityId: facilityId || 'all',
-      serverTimestamp: new Date().toISOString(),
-      since: sinceCursor,
-      cursor: sinceCursor || '0',
-      deltas: [],
-    };
+  public async pushEvents(_request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
+    throw this.unavailableReason();
+  }
+
+  public async pullEvents(_sinceCursor: string, _facilityId?: string): Promise<CloudSyncPullResponse> {
+    throw this.unavailableReason();
   }
 
   public async checkHealth(): Promise<{ online: boolean; latencyMs?: number; serverTime?: string }> {
-    return { online: true, latencyMs: 25, serverTime: new Date().toISOString() };
+    return { online: false };
   }
 }
 
