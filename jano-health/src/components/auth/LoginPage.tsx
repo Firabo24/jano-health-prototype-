@@ -200,7 +200,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
       {/* Brand Header */}
       <div className="w-full max-w-6xl flex flex-col items-center text-center mt-4 mb-8">
         <img
-          src="/jano-primary.svg"
+          src="/brand/jano-primary-dark.svg"
           alt="Jano Health — Care. Connected. Intelligent. Anywhere."
           className="w-[min(100%,260px)] h-auto object-contain"
           width="260"
