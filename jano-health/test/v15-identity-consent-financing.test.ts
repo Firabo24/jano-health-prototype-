@@ -190,7 +190,7 @@ async function runTestSuite() {
   const emergencyAccess = await consentPolicyEngine.requestEmergencyAccess({
     actorId: 'usr-dr-emergency',
     actorRole: 'physician',
-    actorName: 'Dr. Kwame Mensah',
+    actorName: 'Dr. Samuel Bekele',
     facilityId: 'fac-amgh',
     patientId,
     emergencyReason: 'Acute traumatic hypovolemic shock requiring immediate blood typing',
