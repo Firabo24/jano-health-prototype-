@@ -211,9 +211,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
         {authMode === 'production' ? (
           <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-semibold uppercase tracking-wider font-mono">Production authentication is unavailable</span>
+            <span className="font-semibold uppercase tracking-wider font-mono">Production identity verification</span>
             <span className="text-slate-400">|</span>
-            <span className="text-slate-300">Access remains blocked until a verified identity provider is configured.</span>
+            <span className="text-slate-300">Sign in with an individually provisioned Jano staff account.</span>
           </div>
         ) : (
           <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
@@ -225,16 +225,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
         )}
       </div>
 
-      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Standard Credentials Login (4 Cols) */}
-        <div className="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-5">
+      <div className={`w-full max-w-6xl grid grid-cols-1 gap-6 items-start ${authMode === 'production' ? 'lg:grid-cols-1' : 'lg:grid-cols-12'}`}>
+        {/* Left Column: Standard Credentials Login */}
+        <div className={`bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-5 ${authMode === 'production' ? 'lg:col-span-1' : 'lg:col-span-4'}`}>
           <div>
             <h2 className="text-base font-semibold text-white flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-teal-400" />
               Standard Clinician Login
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Sign in with your clinical credentials or test against existing accounts.
+              {authMode === 'production'
+                ? 'Use the work email and password issued for your Jano Health account.'
+                : 'Sign in with your clinical credentials or use a clearly labelled synthetic demo account.'}
             </p>
           </div>
 
@@ -259,7 +261,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Access Passcode / Key</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Password</label>
               <input
                 type="password"
                 required
@@ -291,7 +293,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
           </div>
         </div>
 
-        {/* Right Column: Development / Demo Accounts Directory (8 Cols) */}
+        {authMode === 'development' && (
+        /* Synthetic identities are not rendered in production at all. */
         <div className="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -465,6 +468,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

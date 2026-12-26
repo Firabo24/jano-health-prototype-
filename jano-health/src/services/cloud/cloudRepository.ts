@@ -111,6 +111,7 @@ export class HttpCloudRepository implements ICloudRepository {
   private baseUrl: string;
   private customPushHandler: ((request: CloudSyncPushRequest) => Promise<CloudSyncPushResponse>) | null = null;
   private authToken: string | null = null;
+  private authTokenProvider: (() => Promise<string | null>) | null = null;
   private securityContextConfigured = false;
   private currentUserId = 'usr-system';
   private currentFacilityId = 'fac-rural-dispensary-01';
@@ -121,6 +122,23 @@ export class HttpCloudRepository implements ICloudRepository {
 
   public setCustomPushHandler(handler: ((request: CloudSyncPushRequest) => Promise<CloudSyncPushResponse>) | null): void {
     this.customPushHandler = handler;
+  }
+
+  public setAuthTokenProvider(provider: (() => Promise<string | null>) | null): void {
+    this.authTokenProvider = provider;
+  }
+
+  private async resolveAuthToken(): Promise<string | null> {
+    if (this.authTokenProvider) {
+      try {
+        this.authToken = await this.authTokenProvider();
+        return this.authToken;
+      } catch {
+        this.authToken = null;
+        return null;
+      }
+    }
+    return this.authToken;
   }
 
   public setSecurityContext(userId: string, facilityId: string, token?: string): void {
@@ -140,7 +158,7 @@ export class HttpCloudRepository implements ICloudRepository {
   public async pushEvents(request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
     const isNode = typeof window === 'undefined';
     const allowIsolatedNodeTest = isNode && process.env.NODE_ENV !== 'production' && process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK === 'true' && !this.baseUrl;
-    if ((!this.securityContextConfigured || !this.authToken) && !allowIsolatedNodeTest) {
+    if ((!this.securityContextConfigured || (!this.authToken && !this.authTokenProvider)) && !allowIsolatedNodeTest) {
       throw new Error('AUTH_REQUIRED: Cloud sync requires an authenticated session and access token.');
     }
     if (this.customPushHandler) {
@@ -150,7 +168,11 @@ export class HttpCloudRepository implements ICloudRepository {
     const effectiveBase = this.baseUrl || (isNode ? 'http://127.0.0.1:3000' : '');
 
     try {
-      const effectiveToken = this.authToken || `dev-offline-token-${this.currentUserId}`;
+      const freshToken = await this.resolveAuthToken();
+      if (!freshToken && !allowIsolatedNodeTest) {
+        throw new Error('AUTH_REQUIRED: The authenticated session token is unavailable or expired.');
+      }
+      const effectiveToken = freshToken || `dev-offline-token-${this.currentUserId}`;
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         'X-Client-Device-Id': request.deviceId,
@@ -192,7 +214,7 @@ export class HttpCloudRepository implements ICloudRepository {
   public async pullEvents(sinceCursor: string, facilityId?: string): Promise<CloudSyncPullResponse> {
     const isNode = typeof window === 'undefined';
     const allowIsolatedNodeTest = isNode && process.env.NODE_ENV !== 'production' && process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK === 'true' && !this.baseUrl;
-    if ((!this.securityContextConfigured || !this.authToken) && !allowIsolatedNodeTest) {
+    if ((!this.securityContextConfigured || (!this.authToken && !this.authTokenProvider)) && !allowIsolatedNodeTest) {
       throw new Error('AUTH_REQUIRED: Cloud sync requires an authenticated session and access token.');
     }
     const effectiveBase = this.baseUrl || (isNode ? 'http://127.0.0.1:3000' : '');
@@ -201,7 +223,11 @@ export class HttpCloudRepository implements ICloudRepository {
     if (sinceCursor) params.set('since', sinceCursor);
     if (facilityId) params.set('facilityId', facilityId);
 
-    const effectiveToken = this.authToken || `dev-offline-token-${this.currentUserId}`;
+    const freshToken = await this.resolveAuthToken();
+    if (!freshToken && !allowIsolatedNodeTest) {
+      throw new Error('AUTH_REQUIRED: The authenticated session token is unavailable or expired.');
+    }
+    const effectiveToken = freshToken || `dev-offline-token-${this.currentUserId}`;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'X-User-Id': this.currentUserId,

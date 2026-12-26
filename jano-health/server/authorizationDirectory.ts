@@ -545,6 +545,27 @@ export class AuthorizationDirectory {
     return mem.capabilities.includes('sync:cross_facility');
   }
 
+  public async getActiveFacilitiesForTenant(tenantId: string): Promise<DirectoryFacility[]> {
+    if (!tenantId || !tenantId.trim()) return [];
+    try {
+      const db = await this.getDb();
+      const snap = await db.collection('directory_facilities')
+        .where('tenantId', '==', tenantId.trim())
+        .get();
+      const facilities: DirectoryFacility[] = [];
+      snap.forEach((doc: any) => {
+        const facility = doc.data() as DirectoryFacility;
+        if (facility.status === 'active' && facility.tenantId === tenantId.trim()) {
+          facilities.push(facility);
+        }
+      });
+      return facilities;
+    } catch (err: any) {
+      console.error('[AuthorizationDirectory] getActiveFacilitiesForTenant failed:', err?.message);
+      return [];
+    }
+  }
+
   public async resolvePermittedFacilityIds(uid: string, tenantId: string): Promise<string[]> {
     if (!uid || !tenantId) return [];
     const isCross = await this.hasCrossFacilityCapability(uid, tenantId);

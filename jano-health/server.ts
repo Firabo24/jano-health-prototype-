@@ -21,6 +21,8 @@ import {
   isProductionMode,
 } from './server/authMiddleware';
 import { getDirectoryProvisioningService } from './server/directoryProvisioning';
+import { getAuthorizationDirectory } from './server/authorizationDirectory';
+import type { Facility, User } from './src/domain/types';
 import { resolveServerPort } from './server/portConfig';
 import { evaluateServerReadiness, guardCloudRunSyncPersistence } from './server/readiness';
 import {
@@ -218,6 +220,111 @@ const portResolution = resolveServerPort(process.env.PORT);
 const PORT = portResolution.port;
 
 app.use(express.json({ limit: '10mb' }));
+
+/**
+ * Returns a minimal Jano profile for the current Firebase identity.
+ * Roles, tenant membership and facility access come only from the server directory.
+ */
+app.get('/api/auth/session', authenticateRequest, async (req: Request, res: Response) => {
+  try {
+    const principal = req.authenticatedPrincipal;
+    if (!principal || principal.provider !== 'firebase_auth' || !principal.tenantId || !principal.primaryRole) {
+      res.status(401).json({ error: 'UNAUTHENTICATED', message: 'A verified production identity is required.' });
+      return;
+    }
+
+    const authDirectory = getAuthorizationDirectory();
+    const account = await authDirectory.getAccount(principal.userId);
+    if (!account || account.accountStatus !== 'active') {
+      res.status(403).json({ error: 'UNAUTHORIZED_PRINCIPAL', message: 'The Jano account is not active.' });
+      return;
+    }
+
+    const candidateFacilities = principal.facilityIds.includes('*')
+      ? await authDirectory.getActiveFacilitiesForTenant(principal.tenantId)
+      : (await Promise.all(principal.facilityIds.map((id) => authDirectory.getFacility(id))))
+          .filter((facility) => Boolean(facility));
+
+    const supportedFacilityTypes = new Set([
+      'hospital', 'health_center', 'rural_clinic', 'mobile_unit', 'district_hospital',
+    ]);
+    const authorizedFacilities: Facility[] = [];
+
+    for (const candidate of candidateFacilities) {
+      if (!candidate) continue;
+      const access = await authDirectory.validateFacilityAccess(
+        principal.userId,
+        principal.tenantId,
+        candidate.facilityId
+      );
+      if (!access.authorized || !access.facility || access.facility.status !== 'active') continue;
+
+      const metadata = access.facility.facilityMetadata || {};
+      const name = metadata.name || metadata.displayName;
+      const type = metadata.type;
+      if (typeof name !== 'string' || !name.trim() || typeof type !== 'string' || !supportedFacilityTypes.has(type)) {
+        continue;
+      }
+
+      authorizedFacilities.push({
+        id: access.facility.facilityId,
+        name: name.trim(),
+        code: typeof metadata.code === 'string' && metadata.code.trim()
+          ? metadata.code.trim()
+          : access.facility.facilityId,
+        type: type as Facility['type'],
+        region: typeof metadata.region === 'string' ? metadata.region : '',
+        district: typeof metadata.district === 'string' ? metadata.district : '',
+        offlineCapable: metadata.offlineCapable === true,
+        contactNumber: typeof metadata.contactNumber === 'string' ? metadata.contactNumber : '',
+        departments: Array.isArray(metadata.departments)
+          ? metadata.departments.filter((item): item is string => typeof item === 'string')
+          : [],
+      });
+    }
+
+    if (authorizedFacilities.length === 0) {
+      res.status(403).json({
+        error: 'FACILITY_PROFILE_INCOMPLETE',
+        message: 'No active, authorized facility has complete display metadata in the Jano directory.',
+      });
+      return;
+    }
+
+    authorizedFacilities.sort((a, b) => a.name.localeCompare(b.name));
+    const accountMetadata = account.metadata || {};
+    const preferredFacilityId = typeof accountMetadata.primaryFacilityId === 'string'
+      ? accountMetadata.primaryFacilityId
+      : '';
+    const facility = authorizedFacilities.find((item) => item.id === preferredFacilityId)
+      || authorizedFacilities[0]!;
+    const email = principal.email || '';
+    const user: User = {
+      id: principal.userId,
+      email,
+      fullName: principal.displayName || email,
+      role: principal.primaryRole,
+      facilityId: facility.id,
+      isActive: true,
+      createdAt: typeof account.createdAt === 'string' ? account.createdAt : '',
+    };
+
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.json({
+      user,
+      facility,
+      facilities: authorizedFacilities,
+      roles: principal.roles,
+      tenantId: principal.tenantId,
+    });
+  } catch (error: any) {
+    console.error('[Auth Session] Failed to build Jano profile:', error?.message);
+    res.status(503).json({
+      error: 'AUTH_PROFILE_UNAVAILABLE',
+      message: 'Jano could not verify the authorization profile. Access remains blocked.',
+    });
+  }
+});
 
 export interface StructuredClinicalOutput {
   summary: string;
