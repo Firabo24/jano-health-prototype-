@@ -23,6 +23,9 @@ assert.match(primary, /Jano Health primary logo/i, 'The primary lockup asset mus
 assert.ok(login.includes('src="/brand/jano-primary-dark.svg"'), 'Login must use the complete approved primary lockup.');
 assert.ok(header.includes('src="/brand/jano-family-emblem.svg"'), 'Header must use the approved family emblem.');
 assert.ok(header.includes('src="/brand/jano-wordmark.svg"'), 'Header must use the approved custom Jano wordmark.');
+assert.ok(indexHtml.includes('href="/brand/jano-family-emblem.svg"'), 'Favicon must use the approved family emblem.');
+assert.ok(tokens.includes('.jano-workspace {') && tokens.includes('color-scheme: light;'), 'Clinical workspace must use the warm ivory light treatment.');
+assert.ok(tokens.includes('.jano-login {') && tokens.includes('background: #0a0a0a;'), 'Sign-in surface must retain the Onyx Black treatment.');
 assert.match(wordmark, /Jano Health wordmark/i, 'The custom Jano wordmark artwork must be present.');
 for (const token of ['#0A0A0A', '#1F1F1F', '#C6A15B', '#D8BC78', '#F4EFE5', '#E8DCC6']) assert.ok(tokens.includes(token), 'Missing approved brand token ' + token);
 assert.ok(demoHtml.includes('src="/assets/jano-mark.svg"'), 'Investor demo must use the approved family emblem.');
