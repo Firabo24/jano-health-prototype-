@@ -140,7 +140,7 @@ export class FirebaseAuthAdapter implements IAuthAdapter {
   private getAuthInstance(): Auth {
     if (this.authInstance) return this.authInstance;
     if (!this.isConfigured()) {
-      throw new Error('PRODUCTION_AUTH_NOT_CONFIGURED: Firebase web configuration is missing. Contact the Jano deployment administrator.');
+      throw new Error('PRODUCTION_AUTH_NOT_CONFIGURED: Production authentication fails closed because Firebase web configuration is missing. Contact the Jano deployment administrator.');
     }
     const config = this.getFirebaseConfig();
     const existingApp = getApps().find((app) => app.name === FIREBASE_APP_NAME);
