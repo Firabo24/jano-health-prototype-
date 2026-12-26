@@ -124,11 +124,13 @@ export class FirebaseAuthAdapter implements IAuthAdapter {
   private observerVersion = 0;
 
   private getFirebaseConfig() {
+    // Vite provides import.meta.env in browser builds; Node-based tests do not.
+    const environment = (import.meta as ImportMeta & { env?: ImportMetaEnv }).env || ({} as ImportMetaEnv);
     return {
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
-      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
-      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
-      appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
+      apiKey: environment.VITE_FIREBASE_API_KEY || '',
+      authDomain: environment.VITE_FIREBASE_AUTH_DOMAIN || '',
+      projectId: environment.VITE_FIREBASE_PROJECT_ID || '',
+      appId: environment.VITE_FIREBASE_APP_ID || '',
     };
   }
 
