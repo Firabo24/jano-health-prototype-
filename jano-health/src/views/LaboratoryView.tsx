@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import {
   LaboratoryOrder,
+  Patient,
   LaboratorySpecimen,
   LaboratoryResult,
   SpecimenRejectionReason,
@@ -49,7 +50,6 @@ import {
 import { localRepository } from '../services/storage/localRepository';
 import { laboratoryWorkflowService } from '../services/clinical/laboratoryWorkflowService';
 import { useAuth } from '../services/security/authContext';
-import { filterPatientsForFacility } from '../services/security/facilityScope';
 
 interface LaboratoryViewProps {
   onSelectPatient: (patientId: string) => void;
