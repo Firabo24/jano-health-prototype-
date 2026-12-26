@@ -1,22 +1,22 @@
 /**
  * Jano Health — Post-Core Track 2
- * EXTERNAL ASSURANCE, INTEROPERABILITY CONFORMANCE & CERTIFICATION READINESS
+ * INTERNAL ASSURANCE READINESS, EVIDENCE PROVENANCE & FUTURE CONFORMANCE
  *
  * Types, models, lifecycles, and invariants for:
  * 1. Assurance Program & Assurance Scope (12 distinct scopes)
  * 2. External Assessor Model & Independence Governance
- * 3. Traceability Matrix & Tamper-Evident Evidence Artifacts
+ * 3. Traceability Matrix & Evidence Verification State
  * 4. Assessor Findings, Non-Conformity Management & Verified Closure
  * 5. Interoperability Conformance Testing (FHIR R4, HL7 v2, DICOM, openEHR, DHIS2)
  * 6. AI Assurance, Algorithmic Transparency & Human-In-The-Loop Enforcement
  * 7. Cybersecurity Independent Assessment & Vulnerability Disclosure
  * 8. Privacy Impact Assessment, Data Sovereignty & Medical-Legal Retention
  * 9. Regulatory & Commercial Claim Truth Control (Anti-Fabrication)
- * 10. Cryptographically Sealed Independent Audit Dossier
+ * 10. Independent Audit Dossier Readiness — Disabled Until Verified
  */
 
 export const TRACK2_STATUTORY_DISCLAIMER =
-  'Jano Health Technical and Clinical Evidence Register: Prepared for independent conformity assessment. ' +
+  'Jano Health Technical and Clinical Evidence Register: Intended for future independent conformity assessment. ' +
   'No external clearance, CE mark, FDA clearance, ISO certification, or governmental authorization is claimed ' +
   'or implied without an officially executed and accredited third-party certificate.';
 
