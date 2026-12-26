@@ -392,7 +392,7 @@ async function runProvisioningTests(): Promise<void> {
   // 2.1 Provision a second tenant
   const tenant2Result = await provisioningService.provisionTenant(rootAdminOp, {
     tenantId: 'tenant-prod-tz-health',
-    reason: 'Onboarding Tanzania Health Authority',
+    reason: 'Onboarding Ethiopia Health Authority',
   });
   assert(tenant2Result.success === true, '2.1 Global admin provisions tenant');
   assert(tenant2Result.data?.tenantId === 'tenant-prod-tz-health', 'Second tenant active');
@@ -499,15 +499,15 @@ async function runProvisioningTests(): Promise<void> {
     accountStatus: 'active',
   };
 
-  // 4.1 Tenant admin attempts to provision facility in EA-MOH tenant
+  // 4.1 Tenant admin attempts to provision facility in ET-MOH tenant
   const crossTenantFac = await provisioningService.provisionFacility(tzAdminOp, {
     facilityId: 'fac-illegal-cross-01',
-    tenantId: 'tenant-prod-ea-moh', // Target is EA-MOH, operator is TZ!
+    tenantId: 'tenant-prod-ea-moh', // Target is ET-MOH, operator is TZ!
   });
   assert(crossTenantFac.success === false, '4.1 Tenant admin cannot provision facility in other tenant');
   assert(crossTenantFac.error === 'CROSS_TENANT_PROVISIONING_FORBIDDEN', 'Reports CROSS_TENANT_PROVISIONING_FORBIDDEN');
 
-  // 4.2 Tenant admin attempts to assign membership in EA-MOH tenant
+  // 4.2 Tenant admin attempts to assign membership in ET-MOH tenant
   const crossTenantMem = await provisioningService.createTenantMembership(tzAdminOp, {
     uid: 'usr-tz-physician-01',
     tenantId: 'tenant-prod-ea-moh',
@@ -518,15 +518,15 @@ async function runProvisioningTests(): Promise<void> {
   assert(crossTenantMem.error === 'CROSS_TENANT_PROVISIONING_FORBIDDEN', 'Reports CROSS_TENANT_PROVISIONING_FORBIDDEN');
 
   // 4.3 Facility membership targeting facility owned by different tenant
-  // Provision a facility in EA-MOH tenant
+  // Provision a facility in ET-MOH tenant
   await provisioningService.provisionFacility(rootAdminOp, {
-    facilityId: 'fac-ea-kigoma-01',
+    facilityId: 'fac-et-oromia-01',
     tenantId: 'tenant-prod-ea-moh',
   });
   const facTenantMismatch = await provisioningService.createFacilityMembership(rootAdminOp, {
     uid: 'usr-tz-physician-01',
     tenantId: 'tenant-prod-tz-health', // User's tenant is TZ
-    facilityId: 'fac-ea-kigoma-01', // Facility belongs to EA-MOH!
+    facilityId: 'fac-et-oromia-01', // Facility belongs to ET-MOH!
     capabilities: ['sync:facility'],
   });
   assert(facTenantMismatch.success === false, '4.3 Facility membership cross-tenant mismatch rejected');
@@ -566,7 +566,7 @@ async function runProvisioningTests(): Promise<void> {
   const facWithoutTenant = await provisioningService.createFacilityMembership(rootAdminOp, {
     uid: 'usr-no-tenant-mem-yet',
     tenantId: 'tenant-prod-ea-moh',
-    facilityId: 'fac-ea-kigoma-01',
+    facilityId: 'fac-et-oromia-01',
     capabilities: ['sync:facility'],
   });
   assert(facWithoutTenant.success === false, '5.4 Facility membership without tenant membership rejected');
@@ -806,7 +806,7 @@ async function runProvisioningTests(): Promise<void> {
 
   // 10.2 Cross-tenant inspection by tenant admin rejected
   const crossTenantInspect = await provisioningService.inspectDirectory(tzAdminOp, {
-    tenantId: 'tenant-prod-ea-moh', // Target is EA-MOH, operator is TZ!
+    tenantId: 'tenant-prod-ea-moh', // Target is ET-MOH, operator is TZ!
   });
   assert(crossTenantInspect.success === false, '10.2 Tenant admin cross-tenant inspection rejected');
   assert(crossTenantInspect.error === 'CROSS_TENANT_INSPECTION_FORBIDDEN', 'Reports CROSS_TENANT_INSPECTION_FORBIDDEN');
