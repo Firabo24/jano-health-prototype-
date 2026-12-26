@@ -16,6 +16,7 @@ import { registerServerAuthenticatedPrincipal } from './trustedPrincipal';
 import { getAuthorizationDirectory } from './authorizationDirectory';
 import { ROLE_DEFINITIONS } from '../src/domain/permissions';
 import type { RoleType } from '../src/domain/types';
+import { JANO_FIREBASE_PROJECT_ID } from '../src/services/security/firebaseConfig';
 
 export interface AuthenticatedPrincipal {
   userId: string;
@@ -78,12 +79,12 @@ export function getFirebaseAdminApp(): App | null {
   firebaseInitAttempted = true;
 
   try {
-    const expectedProjectId = process.env.FIREBASE_PROJECT_ID;
+    const expectedProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || JANO_FIREBASE_PROJECT_ID;
     const existingApps = getApps();
     if (existingApps && existingApps.length > 0) {
-      const matchingApp = expectedProjectId
-        ? existingApps.find((candidate) => candidate.options.projectId === expectedProjectId)
-        : existingApps[0];
+      const matchingApp = existingApps.find(
+        (candidate) => candidate.options.projectId === expectedProjectId
+      );
       if (!matchingApp) {
         firebaseInitError = 'An initialized Firebase Admin app does not match FIREBASE_PROJECT_ID.';
         console.error('[Firebase Admin] Project identity mismatch.');
@@ -100,9 +101,9 @@ export function getFirebaseAdminApp(): App | null {
     if (saEnv) {
       try {
         const parsed = JSON.parse(saEnv);
-        const expectedProjectId = process.env.FIREBASE_PROJECT_ID;
-        if (expectedProjectId && parsed.project_id && expectedProjectId !== parsed.project_id) {
-          firebaseInitError = 'FIREBASE_PROJECT_ID does not match the service-account project_id.';
+        const expectedProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || JANO_FIREBASE_PROJECT_ID;
+        if (parsed.project_id !== expectedProjectId) {
+          firebaseInitError = 'Firebase service-account project_id does not match the configured Jano Firebase project.';
           console.error('[Firebase Admin] Service-account project identity mismatch.');
           return null;
         }
@@ -119,9 +120,15 @@ export function getFirebaseAdminApp(): App | null {
     } else if (configEnv) {
       try {
         const parsed = JSON.parse(configEnv);
+        const configProjectId = parsed.projectId || parsed.project_id;
+        if (configProjectId && configProjectId !== expectedProjectId) {
+          firebaseInitError = 'FIREBASE_CONFIG project ID does not match the configured Jano Firebase project.';
+          console.error('[Firebase Admin] FIREBASE_CONFIG project identity mismatch.');
+          return null;
+        }
         firebaseAdminApp = initializeApp({
           credential: applicationDefault(),
-          projectId: parsed.projectId || parsed.project_id || process.env.FIREBASE_PROJECT_ID,
+          projectId: expectedProjectId,
         });
         return firebaseAdminApp;
       } catch (parseErr: any) {
@@ -133,7 +140,7 @@ export function getFirebaseAdminApp(): App | null {
       try {
         firebaseAdminApp = initializeApp({
           credential: applicationDefault(),
-          projectId: process.env.FIREBASE_PROJECT_ID,
+          projectId: expectedProjectId,
         });
         return firebaseAdminApp;
       } catch (appErr: any) {

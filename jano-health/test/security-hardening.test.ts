@@ -7,7 +7,7 @@
  * 3. Non-retryable AI error handling (API key / permission / safety rejection fails immediately)
  * 4. Deprecated sampling removal (no temperature, top_p, top_k in configuration)
  * 5. Structured AI output validation (summary, clinicalConsiderations, redFlags, contraindications, recommendedActions, evidenceSources)
- * 6. Production auth fail-closed (FirebaseAuthAdapter strictly throws in production when unconfigured)
+ * 6. Firebase web authentication is pinned to the selected Jano project with explicit environment overrides
  * 7. Development auth separation (LocalDevelopmentAuthAdapter is isolated from production)
  * 8. Never trust client x-user-id (server requires valid authorization credential; header alone rejected)
  * 9. Facility auth fail-closed (unknown users or users without facility memberships strictly denied with 403)
@@ -29,7 +29,8 @@ import {
   authenticateRequest,
   isProductionMode,
 } from '../server/authMiddleware';
-import { FirebaseAuthAdapter, LocalDevelopmentAuthAdapter } from '../src/services/security/authAdapter';
+import { LocalDevelopmentAuthAdapter } from '../src/services/security/authAdapter';
+import { resolveJanoFirebaseWebConfig } from '../src/services/security/firebaseConfig';
 import { generateAIRequestId, isValidIdentifier } from '../src/domain/identifiers';
 import { janoAI } from '../src/services/ai/janoAIService';
 import { auditRepository } from '../src/services/audit/auditRepository';
@@ -117,25 +118,27 @@ async function runSecurityHardeningTestSuite() {
   console.log('  ✓ Passed Test 5: Structured output schema and validation verified.');
 
   // ----------------------------------------------------
-  // Test 6: Production auth fail-closed
+  // Test 6: Firebase project configuration
   // ----------------------------------------------------
-  console.log('Test 6: Verifying production auth adapter fails closed when unconfigured...');
-  const prodAuth = new FirebaseAuthAdapter();
-  let caughtProdError = false;
-  try {
-    await prodAuth.signIn({ email: 'test@example.com', password: 'secret' });
-  } catch (err: any) {
-    caughtProdError = true;
-    assert.ok(
-      err.message.includes('PRODUCTION_AUTH_FAIL_CLOSED') ||
-        err.message.includes('fail closed') ||
-        err.message.includes('production'),
-      'Production auth error message must indicate fail-closed constraint'
-    );
-  }
-  assert.ok(caughtProdError, 'FirebaseAuthAdapter must fail closed when unconfigured');
+  console.log('Test 6: Verifying Jano Firebase web configuration and environment overrides...');
+  const firebaseConfig = resolveJanoFirebaseWebConfig();
+  assert.strictEqual(firebaseConfig.projectId, 'my-jano-mvp', 'Default Firebase project must be my-jano-mvp');
+  assert.strictEqual(firebaseConfig.authDomain, 'my-jano-mvp.firebaseapp.com', 'Firebase Auth domain must match the Jano project');
+  assert.strictEqual(firebaseConfig.storageBucket, 'my-jano-mvp.firebasestorage.app', 'Firebase Storage bucket must match the Jano project');
+  assert.strictEqual(firebaseConfig.messagingSenderId, '520045908966', 'Firebase sender ID must match the registered Web App');
+  assert.strictEqual(firebaseConfig.appId, '1:520045908966:web:aa2a8eccd7746aeb9ebc27', 'Firebase app ID must match the registered Web App');
+  assert.strictEqual(firebaseConfig.measurementId, 'G-2RVCS2DVVW', 'Firebase measurement ID must match the registered Web App');
+
+  const stagingConfig = resolveJanoFirebaseWebConfig({
+    VITE_FIREBASE_PROJECT_ID: 'my-jano-staging',
+    VITE_FIREBASE_AUTH_DOMAIN: 'my-jano-staging.firebaseapp.com',
+  });
+  assert.strictEqual(stagingConfig.projectId, 'my-jano-staging', 'Explicit staging project override must be honored');
+  assert.strictEqual(stagingConfig.authDomain, 'my-jano-staging.firebaseapp.com', 'Explicit staging auth domain override must be honored');
+  assert.strictEqual(stagingConfig.appId, firebaseConfig.appId, 'Unspecified Web App values should retain the selected default');
+
   passed++;
-  console.log('  ✓ Passed Test 6: Production authentication strictly fails closed.');
+  console.log('  ✓ Passed Test 6: Firebase web configuration is project-bound and supports explicit staging overrides.');
 
   // ----------------------------------------------------
   // Test 7: Development auth separation
