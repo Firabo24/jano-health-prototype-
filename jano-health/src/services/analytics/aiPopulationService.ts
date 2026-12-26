@@ -79,7 +79,7 @@ export class AIPopulationIntelligenceService {
     } else if (params.capability === 'supply.forecast.explain') {
       narrative = `Amoxicillin consumption velocity increased by 14% over prior month due to seasonal respiratory presentations. Projected stock depletion is estimated in 22 days at current utilization without replenishment.`;
     } else if (params.capability === 'referral.network.summary') {
-      narrative = `Referral throughput between Uvinza Health Center and Kigoma Referral Hospital achieved 92% completion rate. Average acceptance latency is 3.8 hours, meeting district performance targets.`;
+      narrative = `Referral throughput between Shambu Health Center and Addis Ababa Referral Hospital achieved 92% completion rate. Average acceptance latency is 3.8 hours, meeting district performance targets.`;
     } else {
       narrative = `Population & Health Intelligence Brief for ${params.facilityId} during ${params.reportingPeriod}. Primary operational metrics demonstrate stable outpatient utilization with robust reporting completeness.`;
     }
