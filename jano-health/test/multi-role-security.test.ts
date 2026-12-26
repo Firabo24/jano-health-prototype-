@@ -24,7 +24,7 @@ import {
   isRadiographer,
   isFacilityAdmin,
 } from '../src/domain/permissions';
-import { authenticateRequest } from '../server/authMiddleware';
+import { authenticateRequest, isProductionMode } from '../server/authMiddleware';
 import { LocalDevelopmentAuthAdapter, FirebaseAuthAdapter } from '../src/services/security/authAdapter';
 import { FirestoreCloudRepository } from '../src/services/cloud/cloudRepository';
 
@@ -92,6 +92,27 @@ async function runMultiRoleSecurityTestSuite() {
   assert.strictEqual((await firestoreTransport.checkHealth()).online, false);
   passed++;
   console.log('  ✓ Passed Test 12: Unimplemented Firestore transport fails closed.');
+
+  // -------------------------------------------------------------------------
+  // Test 13: Server authentication is production-default and demo auth is explicit
+  // -------------------------------------------------------------------------
+  console.log('Test 13: Verifying server authentication defaults to production unless explicitly opted in...');
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalAuthMode = process.env.VITE_AUTH_MODE;
+  const originalDemoOptIn = process.env.JANO_ALLOW_DEVELOPMENT_AUTH;
+  delete process.env.NODE_ENV;
+  delete process.env.VITE_AUTH_MODE;
+  delete process.env.JANO_ALLOW_DEVELOPMENT_AUTH;
+  assert.strictEqual(isProductionMode(), true, 'Missing environment configuration must default to production auth');
+  process.env.JANO_ALLOW_DEVELOPMENT_AUTH = 'true';
+  assert.strictEqual(isProductionMode(), false, 'Local demo auth requires the explicit server opt-in');
+  process.env.NODE_ENV = 'production';
+  assert.strictEqual(isProductionMode(), true, 'Production NODE_ENV must override the local demo opt-in');
+  if (originalNodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = originalNodeEnv;
+  if (originalAuthMode === undefined) delete process.env.VITE_AUTH_MODE; else process.env.VITE_AUTH_MODE = originalAuthMode;
+  if (originalDemoOptIn === undefined) delete process.env.JANO_ALLOW_DEVELOPMENT_AUTH; else process.env.JANO_ALLOW_DEVELOPMENT_AUTH = originalDemoOptIn;
+  passed++;
+  console.log('  ✓ Passed Test 13: Server auth defaults to production and requires explicit local demo opt-in.');
 
   console.log('\n=============================================================');
   console.log('JANO HEALTH - MULTI-ROLE SECURITY & IDENTITY BOUNDARY TESTS');
