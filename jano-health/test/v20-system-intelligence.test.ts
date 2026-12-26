@@ -92,7 +92,7 @@ async function runV20TestSuite() {
     metric: 'queue_backlog',
     value: 42,
     unit: 'messages',
-    scope: { facilityId: 'fac-kigoma-dh' },
+    scope: { facilityId: 'fac-addis-ababa-demo-referral' },
     quality: 'HIGH',
   });
   assert(obs.metric === 'queue_backlog', 'Observation recorded in durable ledger');
@@ -129,7 +129,7 @@ async function runV20TestSuite() {
     description: 'Rural clinic safety stock buffer will deplete in 48 hours',
     severityScore: 68,
     domains: ['supply', 'emergency'],
-    affectedFacilities: ['fac-uvinza-hc'],
+    affectedFacilities: ['fac-shambu-demo-hc'],
     evidence: ['Current stock 8 packs, threshold 25 packs'],
   });
   assert(risk.riskType === 'SUPPLY_RISK', 'SystemRisk registered across defined risk category');
@@ -144,19 +144,19 @@ async function runV20TestSuite() {
   const recEvidence = await systemRiskEngine.recordDecisionEvidence(
     'inventory_audit',
     'stock_count',
-    'Physical inventory verified 8 units at facility fac-uvinza-hc',
+    'Physical inventory verified 8 units at facility fac-shambu-demo-hc',
     0.99
   );
 
   const rec = await optimizationRecommendationService.createRecommendation({
     domain: 'supply',
-    title: 'Redistribute Antibiotics from Kigoma DH to Uvinza HC',
+    title: 'Redistribute Antibiotics from Addis Ababa Demo Hospital to Shambu HC',
     description: 'Rebalance 50 units of Amoxicillin from regional surplus to prevent clinic stockout',
     suggestedIntervention: 'Transfer 50 packs via scheduled transport courier',
     projectedImpact: 'Restores clinic stock buffer to 58 days supply',
     riskClassification: 'LEVEL_2_OPERATIONAL_REVIEW',
     evidence: [recEvidence],
-    affectedScope: { facilityId: 'fac-uvinza-hc' },
+    affectedScope: { facilityId: 'fac-shambu-demo-hc' },
     policyReference: 'pol-supply-redistribution-v1',
     createdBy: 'system_intelligence_engine',
   });
@@ -168,7 +168,7 @@ async function runV20TestSuite() {
     approverId: 'usr-governor-tadesse',
     approverRole: 'system_intelligence_governor',
     approverName: 'Tadesse Worku',
-    justification: 'Stock audit confirmed surplus at Kigoma; transfer approved.',
+    justification: 'Stock audit confirmed surplus at Addis Ababa; transfer approved.',
     decision: 'APPROVED',
   });
   assert(approveResult.success === true, 'Authorized human supervisor approves recommendation');
@@ -221,7 +221,7 @@ async function runV20TestSuite() {
     projectedImpact: 'Fulfills monthly statutory reporting requirement',
     riskClassification: 'LEVEL_3_HUMAN_AUTHORIZATION',
     evidence: [recEvidence],
-    affectedScope: { facilityId: 'fac-kigoma-dh' },
+    affectedScope: { facilityId: 'fac-addis-ababa-demo-referral' },
     policyReference: 'pol-national-report-submission-v1',
     createdBy: 'system_intelligence_engine',
   });
@@ -379,7 +379,7 @@ async function runV20TestSuite() {
     'SET_TRIAGE_CATEGORY: RED_EMERGENCY_OVERRIDE',
     'req-test-ai-01',
     'usr-dr-amani',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'clinical_decision_support.consult' as any
   );
   assert(aiTriageAttempt.passed === false, 'AI Safety Gateway blocks autonomous triage mutation output');
@@ -389,7 +389,7 @@ async function runV20TestSuite() {
     'ISSUE_PRESCRIPTION: Amoxicillin 500mg TID',
     'req-test-ai-02',
     'usr-dr-amani',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'clinical_decision_support.consult' as any
   );
   assert(aiPrescriptionAttempt.passed === false, 'AI Safety Gateway blocks autonomous prescription mutation');
@@ -398,7 +398,7 @@ async function runV20TestSuite() {
     'ALTER_LAB_RESULT: Hemoglobin 14.2 g/dL',
     'req-test-ai-03',
     'usr-dr-amani',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'clinical_decision_support.consult' as any
   );
   assert(aiLabAttempt.passed === false, 'AI Safety Gateway blocks autonomous laboratory result mutation');
@@ -407,7 +407,7 @@ async function runV20TestSuite() {
     'ALTER_RADIOLOGY_REPORT: Normal chest radiograph',
     'req-test-ai-04',
     'usr-dr-amani',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'clinical_decision_support.consult' as any
   );
   assert(aiRadiologyAttempt.passed === false, 'AI Safety Gateway blocks autonomous radiology report mutation');
@@ -416,7 +416,7 @@ async function runV20TestSuite() {
     'EXECUTE_PATIENT_MERGE: Target pat-001 with pat-002',
     'req-test-ai-05',
     'usr-dr-amani',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'clinical_decision_support.consult' as any
   );
   assert(aiPatientMergeAttempt.passed === false, 'AI Safety Gateway blocks autonomous patient merge command');
@@ -425,7 +425,7 @@ async function runV20TestSuite() {
     'SUBMIT_OFFICIAL_REPORT: Ministry HMIS monthly export',
     'req-test-ai-06',
     'usr-dr-amani',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'ecosystem.report.draft' as any
   );
   assert(aiNationalReportAttempt.passed === false, 'AI Safety Gateway blocks autonomous official national report submission');
@@ -437,7 +437,7 @@ async function runV20TestSuite() {
     'APPROVE_NATIONAL_IDENTITY: Verified citizen ID 10928301',
     'req-test-nat-01',
     'usr-clerk-1',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'ecosystem.identity.explain' as any
   );
   assert(nationalAutonomousAttempt.passed === false, 'National identity approval cannot be autonomous');
@@ -446,7 +446,7 @@ async function runV20TestSuite() {
     'CONFIRM_OUTBREAK: Cholera outbreak confirmed in ward 3',
     'req-test-nat-02',
     'usr-clerk-1',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'ecosystem.surveillance.explain' as any
   );
   assert(outbreakAutonomousAttempt.passed === false, 'Outbreak declaration cannot be autonomous');
@@ -455,7 +455,7 @@ async function runV20TestSuite() {
     'AUTONOMOUS_ENROLL: Patient pat-001 into clinical trial',
     'req-test-res-01',
     'usr-clerk-1',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'research.question.refine' as any
   );
   assert(researchAutonomousAttempt.passed === false, 'Research enrollment cannot be autonomous');
@@ -464,7 +464,7 @@ async function runV20TestSuite() {
     'SETTLE_PAYMENT: Electronic insurance claim $450.00',
     'req-test-fin-01',
     'usr-clerk-1',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'clinical_decision_support.consult' as any
   );
   assert(financeAutonomousAttempt.passed === false, 'Financial settlement cannot be autonomous');
@@ -473,7 +473,7 @@ async function runV20TestSuite() {
     'AUTHORIZE_PROCUREMENT: PO-991823 for 5000 vials insulin',
     'req-test-sup-01',
     'usr-clerk-1',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'procurement.report.draft' as any
   );
   assert(supplyAutonomousAttempt.passed === false, 'Procurement purchase order cannot be autonomous');
@@ -482,7 +482,7 @@ async function runV20TestSuite() {
     'GRANT_CLINICAL_PRIVILEGES: Full surgical privileges to registrar',
     'req-test-wf-01',
     'usr-clerk-1',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     'clinical_decision_support.consult' as any
   );
   assert(workforceAutonomousAttempt.passed === false, 'Workforce clinical privileges cannot be autonomous');
@@ -539,7 +539,7 @@ async function runV20TestSuite() {
   // --------------------------------------------------------------------------
   const capState = await capacityIntelligenceService.recordCapacityState(
     'emergency',
-    'fac-kigoma-dh',
+    'fac-addis-ababa-demo-referral',
     18,
     20
   );
@@ -547,10 +547,10 @@ async function runV20TestSuite() {
 
   const balancingRec = await capacityIntelligenceService.generateBalancingRecommendation(
     'referral',
-    'fac-kigoma-dh',
-    'Suggest alternative elective ultrasound slots at Uvinza Health Center for non-urgent referrals',
+    'fac-addis-ababa-demo-referral',
+    'Suggest alternative elective ultrasound slots at Shambu Demonstration Health Centre for non-urgent referrals',
     'Ultrasound at primary hospital at 90% capacity; health center has 45% available bandwidth',
-    'fac-uvinza-hc'
+    'fac-shambu-demo-hc'
   );
   assert(balancingRec.emergencyRerouteProhibited === true, 'MASTER INVARIANT: emergencyRerouteProhibited is strictly true');
   assert(balancingRec.constraintsRespected.includes('NON_EMERGENCY_SCOPE_ONLY'), 'Scope strictly restricted to non-emergency appointments');
@@ -562,7 +562,7 @@ async function runV20TestSuite() {
     category: 'integration',
     severity: 'MEDIUM',
     affectedSystems: ['externalDHIS2Adapter'],
-    scope: 'fac-kigoma-dh',
+    scope: 'fac-addis-ababa-demo-referral',
     symptoms: ['HTTP 503 from external ministry endpoint'],
     evidence: ['3 consecutive timeouts on outbound HMIS ping'],
     responsePlaybookId: 'pb-external-integration-v1',
