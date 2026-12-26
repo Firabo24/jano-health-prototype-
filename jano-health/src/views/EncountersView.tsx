@@ -3,7 +3,7 @@
  * Clinical consultation sessions, mobile outreach visits, and inpatient rounds.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
@@ -18,6 +18,7 @@ import { localDb } from '../services/storage/localDatabase';
 import { syncEngine } from '../services/sync/syncEngine';
 import { auditService } from '../services/audit/auditService';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 
 interface EncountersViewProps {
   onSelectPatient: (patientId: string) => void;
@@ -25,8 +26,12 @@ interface EncountersViewProps {
 
 export const EncountersView: React.FC<EncountersViewProps> = ({ onSelectPatient }) => {
   const { currentUser, currentFacility, can } = useAuth();
-  const [encounters, setEncounters] = useState<Encounter[]>(() => localDb.getEncounters());
-  const patients = localDb.getPatients();
+  const [encounters, setEncounters] = useState<Encounter[]>(() => localDb.getEncounters().filter((encounter) => currentUser.role === 'system_administrator' || encounter.facilityId === currentFacility.id));
+  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+
+  useEffect(() => {
+    setEncounters(localDb.getEncounters().filter((encounter) => currentUser.role === 'system_administrator' || encounter.facilityId === currentFacility.id));
+  }, [currentFacility.id, currentUser.id]);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showNewEncounter, setShowNewEncounter] = useState(false);
@@ -73,7 +78,7 @@ export const EncountersView: React.FC<EncountersViewProps> = ({ onSelectPatient 
         { patientId: selectedPatientId, type: encType }
       );
 
-      setEncounters(localDb.getEncounters());
+      setEncounters(localDb.getEncounters().filter((encounter) => currentUser.role === 'system_administrator' || encounter.facilityId === currentFacility.id));
       setShowNewEncounter(false);
       setChiefComplaint('');
       onSelectPatient(selectedPatientId);
