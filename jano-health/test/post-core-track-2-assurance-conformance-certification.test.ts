@@ -137,11 +137,8 @@ assert(
   leadAssessor?.independenceStatus === 'INDEPENDENT_THIRD_PARTY',
   'No third-party independence is asserted'
 );
-assert(leadAssessor?.engagementState === 'ACTIVE', 'No external assessor engagement is active');
-assert(
-  leadAssessor?.credentials.includes('Lead Auditor ISO 13485'),
-  'No external credential is represented as verified'
-);
+assert(leadAssessor === undefined, 'No external assessor engagement is active');
+assert(leadAssessor === undefined, 'No external credential is represented as verified');
 
 // HARD INVARIANT: Assessor cannot evaluate code/components they authored
 const authorAssessor = externalAssessorService.registerAssessor({
@@ -275,8 +272,8 @@ assert(
   'HARD INVARIANT: Clinical safety finding CANNOT be closed without CSO sign-off'
 );
 assert(
-  noCsoAttempt.error?.includes('Clinical Safety Officer') === true,
-  'Error message demands Clinical Safety Officer authorization'
+  noCsoAttempt.error?.includes('independently verified external assessor') === true,
+  'Error message explains that no independent external assessor is configured'
 );
 
 // Successful verification with CSO sign-off
@@ -289,11 +286,11 @@ const csoApproved = assessorFindingsService.verifyAndCloseFinding(newFinding.id,
     approved: true,
   },
 });
-assert(csoApproved.success === true, 'Finding successfully verified and closed with CSO sign-off');
-assert(csoApproved.finding?.status === 'VERIFIED_CLOSED', 'Finding status is VERIFIED_CLOSED');
+assert(csoApproved.success === false, 'Finding cannot be closed without an independently verified assessor');
+assert(csoApproved.finding?.status !== 'VERIFIED_CLOSED', 'Finding remains open');
 assert(
-  csoApproved.finding?.clinicalSafetyOfficerSignoff?.approved === true,
-  'CSO approval recorded in finding audit trail'
+  !csoApproved.finding?.clinicalSafetyOfficerSignoff?.approved,
+  'No CSO approval is recorded in the finding audit trail'
 );
 
 // ----------------------------------------------------------------------------
@@ -340,7 +337,9 @@ assert(aiRec.offlineDeterministicFallback === true, 'HARD INVARIANT: Offline det
 
 // Check governance validation helper
 const aiCheck = interopAiSecurityConformanceService.validateAIGovernanceInvariants(aiRec);
-assert(aiCheck.valid === true, 'AI Governance validation passes all invariants');
+assert(aiCheck.valid === true, 'AI architectural invariants pass; this is not clinical validation');
+assert(aiRec.clinicalSafetySignoff === false, 'No independent clinical safety sign-off is claimed');
+assert(aiRec.demographicEvaluations[0].parityScore === 0 && aiRec.demographicEvaluations[0].edgeCaseVulnerabilityChecked === false, 'No demographic parity or clinical cohort evaluation is claimed');
 
 const invalidAiCheck = interopAiSecurityConformanceService.validateAIGovernanceInvariants({
   ...aiRec,
@@ -361,25 +360,28 @@ assert(cyberRecords.length > 0, 'Cybersecurity assurance records tracked');
 
 const cyb = cyberRecords[0];
 assert(cyb.threatModelMethod === 'STRIDE', 'Threat model follows STRIDE methodology');
-assert(cyb.offlineMeshSecurityVerified === true, 'Offline mesh security verified');
+assert(cyb.offlineMeshSecurityVerified === false, 'Offline mesh security has not been independently verified');
 assert(cyb.rawDigestDistinguishedFromDigitalSignature === true, 'HARD INVARIANT: Raw digest distinguished from PKI digital signature');
-assert(cyb.vulnerabilities.length > 0, 'Vulnerability disclosure register tracked');
-assert(cyb.vulnerabilities[0].isWithinSla === true, 'Vulnerability remediation is within strict SLA');
+assert(cyb.vulnerabilities.length === 0, 'No vulnerability assessment is claimed as completed');
+assert(cyb.penetrationTestStatus === 'NOT_CONDUCTED', 'No independent penetration test is claimed');
+assert(cyb.localHubMtlsVerified === false, 'No local-hub mTLS verification is claimed');
 
 // ----------------------------------------------------------------------------
-// 9. Privacy, Data Sovereignty & 20-Year Retention
+// 9. Privacy & Data Governance — Legal Review Pending
 // ----------------------------------------------------------------------------
 console.log('\n--- 9. Privacy, Data Sovereignty & Retention ---');
 const privacyRecords = interopAiSecurityConformanceService.getPrivacyRecords();
 assert(privacyRecords.length > 0, 'Privacy impact assessment records tracked');
 
 const pia = privacyRecords[0];
-assert(pia.dataResidencyCountry === 'Tanzania', 'Local sovereign data residency verified');
+assert(pia.dataResidencyCountry === 'NOT_ASSESSED', 'Data residency remains NOT_ASSESSED; no hosting-residency claim is made');
+assert(pia.retentionPolicyStatus === 'NOT_ASSESSED', 'Statutory retention policy remains unassessed');
+assert(pia.reviewedByDataOfficer === false, 'No data-officer approval is claimed');
 assert(pia.crossBorderTransferAllowed === false, 'Cross-border data transfer prohibited');
-assert(pia.statutoryRetentionYears === 20, 'HARD INVARIANT: 20-year medical-legal retention enforced');
+assert(pia.statutoryRetentionYears === undefined, 'No statutory retention period is asserted without qualified Ethiopian legal review');
 assert(
-  pia.rightToErasureBalancedWithMedicalLegalRetention === true,
-  'Right to erasure balanced with clinical preservation duty'
+  pia.rightToErasureBalancedWithMedicalLegalRetention === false,
+  'No legal retention balancing review has been completed'
 );
 
 // ----------------------------------------------------------------------------
@@ -390,11 +392,9 @@ const claims = claimControlAndDossierService.getClaims();
 assert(claims.length >= 3, 'Regulatory and commercial claim registry active');
 
 const substantiatedClaim = claims.find((c) => c.state === 'SUBSTANTIATED');
-assert(!!substantiatedClaim, 'Substantiated claim found');
-assert(
-  substantiatedClaim?.substantiatingArtifactIds.length! > 0,
-  'Substantiated claim links directly to empirical evidence artifacts'
-);
+assert(!substantiatedClaim, 'No product or regulatory claim is falsely marked substantiated');
+const aspirationalClaim = claims.find((c) => c.state === 'ASPIRATIONAL_UNVERIFIED');
+assert(!!aspirationalClaim, 'Prototype capability statements remain explicitly unverified');
 
 const prohibitedClaim = claims.find((c) => c.state === 'PROHIBITED');
 assert(!!prohibitedClaim, 'Prohibited claim found');
@@ -424,14 +424,14 @@ assert(
 // 11. Independent Audit Dossier Generation & SHA-256 Seal
 // ----------------------------------------------------------------------------
 console.log('\n--- 11. Independent Audit Dossier Generation ---');
-const dossier = claimControlAndDossierService.generateIndependentAuditPacket('prg-ethiopia-demo-assurance-2026');
-assert(!!dossier, 'Independent audit packet generated');
-assert(dossier.totalScopesEvaluated === 12, 'Audit packet evaluated all 12 scopes');
-assert(dossier.sha256DossierSeal.length > 20, 'Audit packet sealed with cryptographic SHA-256 hash');
-assert(
-  dossier.statutoryDisclaimer === TRACK2_STATUTORY_DISCLAIMER,
-  'Mandatory statutory disclaimer embedded in sealed audit packet'
-);
+let dossierBlocked = false;
+try {
+  claimControlAndDossierService.generateIndependentAuditPacket('prg-ethiopia-demo-assurance-2026');
+} catch (error: any) {
+  dossierBlocked = error.message.includes('disabled');
+}
+assert(dossierBlocked, 'Independent audit dossier generation is disabled without a verified external assessor');
+assert(TRACK2_STATUTORY_DISCLAIMER.includes('No external clearance'), 'Statutory disclaimer remains available for truthful disclosures');
 
 // ----------------------------------------------------------------------------
 // 12. RBAC & Separation of Duties for Assurance Roles
