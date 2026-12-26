@@ -52,16 +52,16 @@ async function runOfflineArchitectureTestSuite() {
   const totalScenarios = 15;
 
   const clinicianContext: ClinicalActorContext = {
-    userId: 'usr-clinician-dr-amin',
-    userName: 'Dr. Amina Touré',
+    userId: 'usr-clinician-dr-sarah',
+    userName: 'Dr. Sarah Alemu',
     userRole: 'physician',
     facilityId: 'fac-rural-dispensary-01',
     deviceId: 'dev-station-alpha',
   };
 
   const receptionistContext: ClinicalActorContext = {
-    userId: 'usr-receptionist-john',
-    userName: 'John Doe',
+    userId: 'usr-receptionist-hana',
+    userName: 'Hana Worku',
     userRole: 'receptionist',
     facilityId: 'fac-rural-dispensary-01',
     deviceId: 'dev-station-frontdesk',
@@ -78,13 +78,13 @@ async function runOfflineArchitectureTestSuite() {
     const patient1 = await clinicalWorkflowService.registerPatient(
       {
         mrn: 'JH-2026-ONLINE-001',
-        firstName: 'Kofi',
-        lastName: 'Mensah',
+        firstName: 'Amanuel',
+        lastName: 'Tesfaye',
         dateOfBirth: '1988-04-12',
         gender: 'male',
         bloodGroup: 'O+',
-        villageTown: 'Adansi Rural',
-        district: 'Eastern Outpost',
+        villageTown: 'Shambu',
+        district: 'Horo Guduru Wollega Zone',
         primaryFacilityId: 'fac-rural-dispensary-01',
         triageUrgency: 'routine',
       },
@@ -114,13 +114,13 @@ async function runOfflineArchitectureTestSuite() {
     const patient2 = await clinicalWorkflowService.registerPatient(
       {
         mrn: 'JH-2026-OFFLINE-002',
-        firstName: 'Fatima',
-        lastName: 'Zahra',
+        firstName: 'Mekdes',
+        lastName: 'Bekele',
         dateOfBirth: '1992-09-21',
         gender: 'female',
         bloodGroup: 'B+',
-        villageTown: 'Wadi West Village',
-        district: 'Northern District',
+        villageTown: 'Ambo',
+        district: 'West Shewa Zone',
         primaryFacilityId: 'fac-rural-dispensary-01',
         triageUrgency: 'urgent',
       },
@@ -130,7 +130,7 @@ async function runOfflineArchitectureTestSuite() {
     // Verify patient is saved locally without network
     const storedP2 = await localRepository.getPatient(patient2.id);
     assert.ok(storedP2, 'Patient must be persisted locally while offline');
-    assert.strictEqual(storedP2?.firstName, 'Fatima');
+    assert.strictEqual(storedP2?.firstName, 'Mekdes');
 
     // Verify queued in SyncQueue
     const pendingEvents = await syncQueue.peekPending(50);
@@ -147,12 +147,12 @@ async function runOfflineArchitectureTestSuite() {
     console.log('Scenario 3: Modify patient while offline...');
     const updatedP2 = await clinicalWorkflowService.updatePatient(
       patient2.id,
-      { phone: '+233-55-123-4567', triageUrgency: 'routine' },
+      { phone: '+251-911-123-4567', triageUrgency: 'routine' },
       clinicianContext
     );
 
     assert.strictEqual(updatedP2.version, 2, 'Aggregate version must increment to 2');
-    assert.strictEqual(updatedP2.phone, '+233-55-123-4567');
+    assert.strictEqual(updatedP2.phone, '+251-911-123-4567');
 
     const eventsAfterUpdate = await eventStore.getEventsForAggregate('Patient', patient2.id);
     assert.strictEqual(eventsAfterUpdate.length, 2, 'Event store must contain 2 events for patient');
@@ -363,7 +363,7 @@ async function runOfflineArchitectureTestSuite() {
       timestamp: new Date().toISOString(),
       sequence: 2,
       version: 2,
-      payload: { phone: '+233-55-999-0000', villageTown: 'Local Bedside Revision' },
+      payload: { phone: '+251-922-333-4455', villageTown: 'Local Bedside Revision' },
       metadata: {
         deviceId: clinicianContext.deviceId,
         appVersion: '1.0.0',
@@ -379,7 +379,7 @@ async function runOfflineArchitectureTestSuite() {
       id: patient1.id,
       version: 4,
       phone: '+233-20-444-1111',
-      villageTown: 'Central Hospital Dispatch',
+      villageTown: 'Addis Ababa Demonstration Referral Hospital',
     };
 
     const conflict = await conflictResolver.detectConflict(localConflictEvent, remoteServerState);

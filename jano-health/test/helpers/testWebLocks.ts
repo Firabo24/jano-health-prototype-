@@ -35,14 +35,27 @@ export class TestWebLocksMock {
 
 export function installTestWebLocksMock(): void {
   if (typeof navigator !== 'undefined') {
-    (navigator as any).locks = new TestWebLocksMock();
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: new TestWebLocksMock(),
+    });
   } else {
-    (globalThis as any).navigator = { locks: new TestWebLocksMock() };
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      writable: true,
+      value: { locks: new TestWebLocksMock() },
+    });
   }
 }
 
 export function removeTestWebLocksMock(): void {
   if (typeof navigator !== 'undefined') {
-    (navigator as any).locks = undefined;
+    try {
+      delete (navigator as any).locks;
+    } catch {
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+    }
   }
 }
