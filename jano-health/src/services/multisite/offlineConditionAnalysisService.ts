@@ -16,8 +16,8 @@ export class OfflineConditionAnalysisService {
 
   private seedBaselines(): void {
     const o1: OfflineConditionAnalysis = {
-      analysisId: 'off-analysis-site-amani-01',
-      siteId: 'site-amani-01',
+      analysisId: 'off-analysis-site-shambu-demo-01',
+      siteId: 'site-shambu-demo-01',
       periodStart: '2026-02-01T00:00:00.000Z',
       periodEnd: '2026-02-28T23:59:59.000Z',
       totalOfflineHours: 142.5,
@@ -32,8 +32,8 @@ export class OfflineConditionAnalysisService {
     };
 
     const o2: OfflineConditionAnalysis = {
-      analysisId: 'off-analysis-site-kilima-02',
-      siteId: 'site-kilima-02',
+      analysisId: 'off-analysis-site-addis-demo-02',
+      siteId: 'site-addis-demo-02',
       periodStart: '2026-02-01T00:00:00.000Z',
       periodEnd: '2026-02-28T23:59:59.000Z',
       totalOfflineHours: 298.0,
