@@ -44,14 +44,14 @@ export class ExternalSystemRegistry {
   private seedDefaultPartners(): void {
     // 1. National Health Information Exchange (Ethiopia / demonstration HIE)
     this.registerPartner({
-      systemId: 'sys-tz-moh-hie',
-      organizationName: 'Ministry of Health - National Health Information Exchange',
+      systemId: 'sys-ethiopia-demo-hie',
+      organizationName: 'Ethiopia Demonstration Health Information Exchange',
       endpointUrl: 'https://ethiopia-hie.example.invalid/fhir/r5',
       fhirVersion: '5.0.0',
       trustStatus: 'VERIFIED',
       allowedResources: ['Patient', 'Encounter', 'Condition', 'Observation', 'ServiceRequest', 'MedicationRequest', 'Bundle'],
       allowedDirections: ['INBOUND', 'OUTBOUND'],
-      facilityScopes: ['*'],
+      facilityScopes: ['fac-shambu-demo-hc', 'fac-addis-ababa-demo-referral', 'fac-ambo-demo-clinic', 'fac-oromia-mobile-outreach-02'],
       authenticationType: 'OAUTH2_SMART',
       jurisdiction: 'Ethiopia',
       active: true,
@@ -76,16 +76,16 @@ export class ExternalSystemRegistry {
 
     // 3. National Disease Surveillance / Epidemic Monitor (WHO/CDC Africa)
     this.registerPartner({
-      systemId: 'sys-africa-cdc-surveillance',
-      organizationName: 'Africa CDC Integrated Disease Surveillance System',
-      endpointUrl: 'https://surveillance.africacdc.org/fhir/r5',
+      systemId: 'sys-ethiopia-public-health-demo',
+      organizationName: 'Ethiopia Demonstration Public Health Surveillance Node',
+      endpointUrl: 'https://public-health-demo.example.invalid/fhir/r5',
       fhirVersion: '5.0.0',
       trustStatus: 'VERIFIED',
       allowedResources: ['Observation', 'Condition', 'Bundle'],
       allowedDirections: ['OUTBOUND'],
-      facilityScopes: ['*'],
+      facilityScopes: ['fac-shambu-demo-hc', 'fac-addis-ababa-demo-referral', 'fac-ambo-demo-clinic', 'fac-oromia-mobile-outreach-02'],
       authenticationType: 'API_KEY',
-      jurisdiction: 'Pan-African',
+      jurisdiction: 'Ethiopia',
       active: true,
       registeredAt: '2026-03-01T00:00:00Z',
     });
