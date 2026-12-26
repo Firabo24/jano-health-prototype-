@@ -38,13 +38,13 @@ export const SynchronizationView: React.FC = () => {
   useEffect(() => {
     return syncEngine.subscribe((stats) => {
       setSyncStats(stats);
-      setQueue(localDb.getSyncQueue());
+      setQueue(loadVisibleQueue());
     });
   }, []);
 
   const handleManualSync = async () => {
     await syncEngine.triggerSync();
-    setQueue(localDb.getSyncQueue());
+    setQueue(loadVisibleQueue());
   };
 
   const handleToggleOffline = () => {
@@ -57,11 +57,11 @@ export const SynchronizationView: React.FC = () => {
     setClearError('');
     try {
       await localDb.clearSyncedEvents();
-      setQueue(localDb.getSyncQueue());
+      setQueue(loadVisibleQueue());
     } catch (err: any) {
       console.error('[SynchronizationView] Failed to clear synced events:', err);
       setClearError(`Failed to clear synced events: ${err?.message || String(err)}`);
-      setQueue(localDb.getSyncQueue());
+      setQueue(loadVisibleQueue());
       setTimeout(() => setClearError(''), 6000);
     } finally {
       setIsClearing(false);
@@ -71,7 +71,7 @@ export const SynchronizationView: React.FC = () => {
   const handleResolveConflict = (eventId: string, strategy: 'client_wins' | 'server_wins') => {
     syncEngine.resolveConflict(eventId, strategy);
     setActiveConflict(null);
-    setQueue(localDb.getSyncQueue());
+    setQueue(loadVisibleQueue());
   };
 
   const filteredQueue = queue.filter((item) => {
