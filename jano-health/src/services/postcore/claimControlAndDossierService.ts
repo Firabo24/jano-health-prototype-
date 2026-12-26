@@ -8,7 +8,7 @@
  * HARD INVARIANTS:
  * - Commercial or regulatory claims cannot be SUBSTANTIATED without verifiable empirical artifacts.
  * - Claims of official statutory certification (e.g. "FDA Cleared", "CE Marked") without accredited certificate are marked PROHIBITED.
- * - Audit dossiers are cryptographically sealed with SHA-256 hash digests and statutory disclaimers.
+ * - Independent audit dossiers remain disabled until a verified external assessor and cryptographic signing service are configured.
  */
 
 import {
