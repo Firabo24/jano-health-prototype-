@@ -50,7 +50,7 @@ const regressionSuites = [
 
 const env = {
   ...process.env,
-  NODE_ENV: process.env.NODE_ENV || 'test',
+  NODE_ENV: 'test',
   // Explicitly allow the synthetic local principal set inside the isolated test process only.
   JANO_ALLOW_DEVELOPMENT_AUTH: 'true',
 };
