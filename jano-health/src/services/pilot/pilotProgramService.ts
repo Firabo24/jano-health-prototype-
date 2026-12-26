@@ -32,17 +32,17 @@ export class PilotProgramService {
    * Initializes or retrieves the primary baseline pilot program
    */
   public async initializeBaselineProgram(): Promise<PilotProgram> {
-    const existing = await idbEngine.get<PilotProgram>('pilotPrograms', 'prog-tz-pilot-v23');
+    const existing = await idbEngine.get<PilotProgram>('pilotPrograms', 'prog-jano-ethiopia-demo-v23');
     if (existing) return existing;
 
     const baselineProgram: PilotProgram = {
       programId: 'prog-tz-pilot-v23',
-      name: 'Lake Zone Regional Pilot Program (Tanzania)',
-      sponsor: 'Ministry of Health & Regional Health Directorate',
-      protocolVersion: '23.0.0-PILOT-PROT-1',
-      governingSafetyOfficer: 'Dr. Amani (Lead Clinical Safety Officer)',
-      targetFacilities: ['fac-amgh', 'fac-kigoma-dist', 'fac-kasulu-disp'],
-      status: 'ACTIVE',
+      name: 'Jano Ethiopia Pilot Readiness Simulation — Synthetic Only',
+      sponsor: 'Jano Health prototype team — no external sponsor or pilot agreement',
+      protocolVersion: '23.0.0-DEMO-ONLY',
+      governingSafetyOfficer: 'Not appointed — no live pilot or clinical safety delegation',
+      targetFacilities: ['fac-shambu-demo-hc', 'fac-addis-ababa-demo-referral', 'fac-ambo-demo-clinic'],
+      status: 'PLANNED',
       createdAt: new Date().toISOString(),
       lastReviewedAt: new Date().toISOString(),
     };
@@ -104,10 +104,10 @@ export class PilotProgramService {
       const prog = await this.initializeBaselineProgram();
       const primarySite = await this.registerPilotSite(
         prog.programId,
-        'fac-amgh',
-        'Amani Memorial General Hospital',
-        'Sister Grace (Pilot Operations Lead)',
-        'Dr. Amani (Clinical Safety Officer)'
+        'fac-shambu-demo-hc',
+        'Shambu Demonstration Health Centre',
+        'Not assigned — planning fixture only',
+        'Not appointed — no live pilot'
       );
       return [primarySite];
     }
@@ -134,6 +134,12 @@ export class PilotProgramService {
     }
 
     const livePhases: PilotLifecyclePhase[] = ['LIMITED_GO_LIVE', 'CONTROLLED_LIVE', 'MONITORED_OPERATION'];
+    if (livePhases.includes(targetPhase)) {
+      const program = await idbEngine.get<PilotProgram>('pilotPrograms', site.programId);
+      if (!program || program.status !== 'ACTIVE') {
+        throw new Error('GO-LIVE GATE BLOCKED: Pilot program is PLANNED only. No live pilot is authorized in this prototype.');
+      }
+    }
     if (livePhases.includes(targetPhase) && !goLiveGatePassed) {
       throw new Error(
         `GO-LIVE GATE BLOCKED: Site ${siteId} cannot transition to ${targetPhase} without passing mandatory Go-Live gate.`
@@ -194,17 +200,17 @@ export class PilotProgramService {
     if (!site.isSuspended) throw new Error(`Site ${siteId} is not currently suspended.`);
 
     const transition: PilotPhaseTransition = {
-      phase: 'MONITORED_OPERATION',
+      phase: 'PLANNING',
       enteredAt: new Date().toISOString(),
       authorizedBy,
-      rationale: `Site resumed: ${rationale}`,
+      rationale: `Site returned to PLANNING only; live operations remain disabled: ${rationale}`,
     };
 
     const updated: PilotSite = {
       ...site,
       isSuspended: false,
       suspendedReason: undefined,
-      currentPhase: 'MONITORED_OPERATION',
+      currentPhase: 'PLANNING',
       phaseHistory: [...site.phaseHistory, transition],
       lastEvaluatedAt: new Date().toISOString(),
     };
