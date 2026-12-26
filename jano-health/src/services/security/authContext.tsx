@@ -39,10 +39,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const configuredAuthMode = import.meta.env.VITE_AUTH_MODE;
-  const defaultAuthMode: AuthMode = import.meta.env.DEV ? 'development' : 'production';
-  const authMode: AuthMode = configuredAuthMode === 'development' || configuredAuthMode === 'production'
-    ? configuredAuthMode
-    : defaultAuthMode;
+  // A production bundle must never be downgraded to demo authentication by an environment override.
+  const authMode: AuthMode = import.meta.env.PROD === true || configuredAuthMode === 'production'
+    ? 'production'
+    : 'development';
   const [lastAuthError, setLastAuthError] = useState<AuthorizationError | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     if (authMode !== 'development' || typeof window === 'undefined') return false;
