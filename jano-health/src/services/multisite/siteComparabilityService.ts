@@ -15,120 +15,10 @@ export class SiteComparabilityService {
   private profiles: Map<string, SiteProfileDimensions> = new Map();
   private assessments: Map<string, ComparabilityAssessment> = new Map();
 
-  constructor() {
-    this.seedProfiles();
-  }
-
-  private seedProfiles(): void {
-    const p1: SiteProfileDimensions = {
-      siteId: 'site-shambu-demo-01',
-      infrastructure: {
-        hardwareClass: 'STANDARD_CLINIC',
-        ramStorageClass: '4GB_ADEQUATE',
-        networkTopology: 'LOCAL_MESH',
-        powerReliability: 'PARTIAL_BACKUP_SOLAR',
-        internetAvailability: 'INTERMITTENT_WINDOW',
-        deviceCount: 6,
-      },
-      clinicalEnvironment: {
-        facilityType: 'HEALTH_CENTER',
-        patientVolumePerDay: 45,
-        departments: ['OPD', 'MATERNITY', 'LAB', 'PHARMACY', 'EMERGENCY'],
-        staffingFTE: 8,
-        workflowMaturity: 'HYBRID',
-      },
-      software: {
-        janoVersion: '24.0.0',
-        databaseVersion: 24,
-        enabledModules: ['PATIENTS', 'ENCOUNTERS', 'LAB', 'PHARMACY', 'EMERGENCY'],
-        aiCapabilities: ['CLINICAL_DECISION_SUPPORT'],
-        terminologyVersion: 'ICD11_V2',
-        configurationVersion: '1.2.0',
-      },
-      operationalConditions: {
-        trainingMaturityScore: 85,
-        supportCoverageHours: 12,
-        changeFrequency: 'STABLE',
-        downtimeMinutesMonthly: 15,
-        implementationPhase: 'CONTROLLED_LIVE',
-      },
-    };
-
-    const p2: SiteProfileDimensions = {
-      siteId: 'site-addis-demo-02',
-      infrastructure: {
-        hardwareClass: 'LOW_RESOURCE',
-        ramStorageClass: '2GB_LIMITED',
-        networkTopology: 'STANDALONE_OFFLINE',
-        powerReliability: 'UNSTABLE_DAILY_OUTAGE',
-        internetAvailability: 'OFFLINE_90_PERCENT',
-        deviceCount: 2,
-      },
-      clinicalEnvironment: {
-        facilityType: 'DISPENSARY',
-        patientVolumePerDay: 20,
-        departments: ['OPD', 'PHARMACY'],
-        staffingFTE: 3,
-        workflowMaturity: 'BASIC_PAPER_TRANSITION',
-      },
-      software: {
-        janoVersion: '24.0.0',
-        databaseVersion: 24,
-        enabledModules: ['PATIENTS', 'ENCOUNTERS', 'PHARMACY'],
-        aiCapabilities: ['CLINICAL_DECISION_SUPPORT'],
-        terminologyVersion: 'ICD11_V2',
-        configurationVersion: '1.2.0',
-      },
-      operationalConditions: {
-        trainingMaturityScore: 70,
-        supportCoverageHours: 8,
-        changeFrequency: 'STABLE',
-        downtimeMinutesMonthly: 40,
-        implementationPhase: 'LIMITED_GO_LIVE',
-      },
-    };
-
-    const p3: SiteProfileDimensions = {
-      siteId: 'site-ambo-demo-03',
-      infrastructure: {
-        hardwareClass: 'ROBUST_SERVER',
-        ramStorageClass: '8GB_PLUS',
-        networkTopology: 'HYBRID_WAN',
-        powerReliability: 'STABLE_GRID',
-        internetAvailability: 'CONTINUOUS_BROADBAND',
-        deviceCount: 25,
-      },
-      clinicalEnvironment: {
-        facilityType: 'DISTRICT_HOSPITAL',
-        patientVolumePerDay: 250,
-        departments: ['OPD', 'INPATIENT', 'SURGERY', 'LAB', 'RADIOLOGY', 'PHARMACY', 'EMERGENCY'],
-        staffingFTE: 45,
-        workflowMaturity: 'EXPERIENCED_DIGITAL',
-      },
-      software: {
-        janoVersion: '23.0.0', // Different version for testing drift / incompatibility
-        databaseVersion: 23,
-        enabledModules: ['PATIENTS', 'ENCOUNTERS', 'LAB', 'RADIOLOGY', 'PHARMACY', 'EMERGENCY'],
-        aiCapabilities: ['CLINICAL_DECISION_SUPPORT', 'RADIOLOGY_ASSIST'],
-        terminologyVersion: 'ICD11_V1',
-        configurationVersion: '1.0.0',
-      },
-      operationalConditions: {
-        trainingMaturityScore: 90,
-        supportCoverageHours: 24,
-        changeFrequency: 'MODERATE',
-        downtimeMinutesMonthly: 5,
-        implementationPhase: 'TRAINING',
-      },
-    };
-
-    this.profiles.set(p1.siteId, p1);
-    this.profiles.set(p2.siteId, p2);
-    this.profiles.set(p3.siteId, p3);
-  }
+  constructor() {}
 
   public registerProfile(profile: SiteProfileDimensions): void {
-    this.profiles.set(profile.siteId, profile);
+    this.profiles.set(profile.siteId, { ...profile, evidenceProvenance: 'SYNTHETIC' });
   }
 
   public getProfile(siteId: string): SiteProfileDimensions | null {
@@ -147,7 +37,7 @@ export class SiteComparabilityService {
     const base = this.profiles.get(baseSiteId);
     const target = this.profiles.get(targetSiteId);
 
-    if (!base || !target) {
+    if (!base || !target || base.evidenceProvenance !== 'INDEPENDENTLY_VERIFIED' || target.evidenceProvenance !== 'INDEPENDENTLY_VERIFIED') {
       const assessment: ComparabilityAssessment = {
         assessmentId: `cmp-${baseSiteId}-${targetSiteId}`,
         programId,
@@ -159,7 +49,7 @@ export class SiteComparabilityService {
         clinicalSimilarity: 0,
         softwareSimilarity: 0,
         operationalSimilarity: 0,
-        incompatibilityReasons: ['Profile missing for one or both sites; comparability evaluation cannot proceed'],
+        incompatibilityReasons: ['No independently verified site profiles are available. Synthetic or missing profiles cannot support cross-site comparability claims.'],
         assessedBy: assessorId,
         assessedAt: new Date().toISOString(),
         methodologyVersion: '24.1.0-STANDARDIZED',
