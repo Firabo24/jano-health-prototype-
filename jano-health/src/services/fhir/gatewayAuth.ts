@@ -29,8 +29,8 @@ export class GatewayAuthProvider {
   private static instance: GatewayAuthProvider;
   private expectedAudience = 'https://jano.health/fhir/r5';
   private trustedIssuers = new Set<string>([
-    'https://hie.moh.go.tz/oauth2',
-    'https://kigoma-rr-hosp.org/auth',
+    'https://ethiopia-hie.example.invalid/oauth2',
+    'https://addis-demo-referral.example.invalid/auth',
     'https://auth.janohealth.org',
     'https://surveillance.africacdc.org/auth',
   ]);
@@ -59,9 +59,9 @@ export class GatewayAuthProvider {
       },
     ],
     [
-      'sec_live_kigoma_rrh_node_44102',
+      'sec_demo_addis_referral_fixture_only_44102',
       {
-        systemId: 'sys-kigoma-referral-node',
+        systemId: 'sys-addis-referral-node',
         scopes: [
           'fhir.patient.read',
           'fhir.patient.write',
@@ -72,7 +72,7 @@ export class GatewayAuthProvider {
           'fhir.referral.read',
           'fhir.referral.write',
         ],
-        facilityIds: ['fac-kigoma-dh', 'fac-uvinza-hc', 'fac-nguruka-clinic'],
+        facilityIds: ['fac-addis-ababa-demo-referral', 'fac-shambu-demo-hc', 'fac-ambo-demo-clinic'],
       },
     ],
     [
@@ -312,7 +312,7 @@ export class GatewayAuthProvider {
     const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
     const nowSec = Math.floor(Date.now() / 1000);
     const claims: ExternalTokenClaims = {
-      iss: customIssuer || 'https://hie.moh.go.tz/oauth2',
+      iss: customIssuer || 'https://ethiopia-hie.example.invalid/oauth2',
       sub: systemId,
       aud: customAudience || this.expectedAudience,
       exp: nowSec + expiresInSec,
