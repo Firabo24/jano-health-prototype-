@@ -319,7 +319,7 @@ async function runStage1SecurityTests() {
         facilityIds: ['fac-shambu-demo-hc'], // only authorized for uvinza
       },
       body: {
-        facilityId: 'fac-addis-ababa-demo-referral', // requesting access to kigoma
+        facilityId: 'fac-addis-ababa-demo-referral', // requesting access to Addis Ababa
       },
       headers: {},
     };
