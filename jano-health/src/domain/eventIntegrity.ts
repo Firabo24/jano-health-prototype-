@@ -59,89 +59,92 @@ export function canonicalJson(value: any): string {
 }
 
 /**
- * Pure TypeScript deterministic SHA-256 implementation.
- * Self-contained so it works synchronously in browser, Node, and test runners
- * without async Web Crypto API dependencies.
+ * Pure TypeScript SHA-256 implementation over UTF-8 bytes.
+ * Supports Amharic, Afaan Oromoo, and other Unicode text synchronously in browser, Node, and test runners.
  */
-export function sha256(ascii: string): string {
-  function rightRotate(value: number, amount: number): number {
-    return (value >>> amount) | (value << (32 - amount));
-  }
+export function sha256(input: string): string {
+  const bytes = Array.from(new TextEncoder().encode(input));
+  const bitLength = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0x00);
 
-  const mathPow = Math.pow;
-  const maxWord = mathPow(2, 32);
-  let i = 0;
-  let j = 0;
-  let result = '';
+  const highBits = Math.floor(bitLength / 0x100000000) >>> 0;
+  const lowBits = bitLength >>> 0;
+  bytes.push(
+    (highBits >>> 24) & 0xff, (highBits >>> 16) & 0xff,
+    (highBits >>> 8) & 0xff, highBits & 0xff,
+    (lowBits >>> 24) & 0xff, (lowBits >>> 16) & 0xff,
+    (lowBits >>> 8) & 0xff, lowBits & 0xff
+  );
 
-  const words: number[] = [];
-  const asciiBitLength = ascii.length * 8;
-
-  const hash: number[] = [];
-  const k: number[] = [];
+  const rotateRight = (value: number, amount: number): number =>
+    ((value >>> amount) | (value << (32 - amount))) >>> 0;
+  const maxWord = 0x100000000;
+  const initialHash: number[] = [];
+  const roundConstants: number[] = [];
+  const composites: Record<number, boolean> = {};
   let primeCounter = 0;
 
-  const isComposite: Record<number, boolean> = {};
   for (let candidate = 2; primeCounter < 64; candidate++) {
-    if (!isComposite[candidate]) {
-      for (i = 0; i < 313; i += candidate) {
-        isComposite[i] = true;
+    if (!composites[candidate]) {
+      for (let multiple = candidate * 2; multiple < 313; multiple += candidate) {
+        composites[multiple] = true;
       }
-      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
-      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      if (primeCounter < 8) {
+        initialHash[primeCounter] = (Math.sqrt(candidate) * maxWord) >>> 0;
+      }
+      roundConstants[primeCounter] = (Math.cbrt(candidate) * maxWord) >>> 0;
+      primeCounter++;
     }
   }
 
-  ascii += '\x80';
-  while ((ascii.length % 64) !== 56) ascii += '\x00';
-  for (i = 0; i < ascii.length; i++) {
-    j = ascii.charCodeAt(i);
-    if (j >> 8) return ''; // UTF-16 characters out of 8-bit range
-    words[i >> 2] |= j << (((3 - i) % 4) * 8);
-  }
-  words[words.length] = (asciiBitLength / maxWord) | 0;
-  words[words.length] = asciiBitLength;
-
-  for (j = 0; j < words.length; ) {
-    const w = words.slice(j, (j += 16));
-    const oldHash = hash.slice(0);
-
-    for (i = 0; i < 64; i++) {
-      const w15 = w[i - 15];
-      const w2 = w[i - 2];
-      const s0 = i >= 16 ? rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3) : 0;
-      const s1 = i >= 16 ? rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10) : 0;
-      const sub = i < 16 ? w[i] : ((w[i - 16] + s0 + w[i - 7] + s1) | 0);
-
-      const s0_maj = rightRotate(hash[0], 2) ^ rightRotate(hash[0], 13) ^ rightRotate(hash[0], 22);
-      const maj = (hash[0] & hash[1]) ^ (hash[0] & hash[2]) ^ (hash[1] & hash[2]);
-      const t2 = (s0_maj + maj) | 0;
-      const s1_ch = rightRotate(hash[4], 6) ^ rightRotate(hash[4], 11) ^ rightRotate(hash[4], 25);
-      const ch = (hash[4] & hash[5]) ^ (~hash[4] & hash[6]);
-      const t1 = (hash[7] + s1_ch + ch + k[i] + (w[i] = sub)) | 0;
-
-      hash[7] = hash[6];
-      hash[6] = hash[5];
-      hash[5] = hash[4];
-      hash[4] = (hash[3] + t1) | 0;
-      hash[3] = hash[2];
-      hash[2] = hash[1];
-      hash[1] = hash[0];
-      hash[0] = (t1 + t2) | 0;
+  const hash = initialHash.slice(0, 8);
+  for (let offset = 0; offset < bytes.length; offset += 64) {
+    const words = new Array<number>(64);
+    for (let i = 0; i < 16; i++) {
+      const j = offset + i * 4;
+      words[i] = (
+        (bytes[j] << 24) |
+        (bytes[j + 1] << 16) |
+        (bytes[j + 2] << 8) |
+        bytes[j + 3]
+      ) >>> 0;
     }
 
-    for (i = 0; i < 8; i++) {
-      hash[i] = (hash[i] + oldHash[i]) | 0;
+    for (let i = 16; i < 64; i++) {
+      const x = words[i - 15];
+      const y = words[i - 2];
+      const s0 = rotateRight(x, 7) ^ rotateRight(x, 18) ^ (x >>> 3);
+      const s1 = rotateRight(y, 17) ^ rotateRight(y, 19) ^ (y >>> 10);
+      words[i] = (words[i - 16] + s0 + words[i - 7] + s1) >>> 0;
     }
+
+    let a = hash[0], b = hash[1], c = hash[2], d = hash[3];
+    let e = hash[4], f = hash[5], g = hash[6], h = hash[7];
+
+    for (let i = 0; i < 64; i++) {
+      const sum1 = rotateRight(e, 6) ^ rotateRight(e, 11) ^ rotateRight(e, 25);
+      const choice = (e & f) ^ (~e & g);
+      const temp1 = (h + sum1 + choice + roundConstants[i] + words[i]) >>> 0;
+      const sum0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
+      const majority = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (sum0 + majority) >>> 0;
+
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+
+    hash[0] = (hash[0] + a) >>> 0;
+    hash[1] = (hash[1] + b) >>> 0;
+    hash[2] = (hash[2] + c) >>> 0;
+    hash[3] = (hash[3] + d) >>> 0;
+    hash[4] = (hash[4] + e) >>> 0;
+    hash[5] = (hash[5] + f) >>> 0;
+    hash[6] = (hash[6] + g) >>> 0;
+    hash[7] = (hash[7] + h) >>> 0;
   }
 
-  for (i = 0; i < 8; i++) {
-    for (let byte = 3; byte >= 0; byte--) {
-      const b = (hash[i] >> (byte * 8)) & 255;
-      result += (b < 16 ? '0' : '') + b.toString(16);
-    }
-  }
-  return result;
+  return hash.map((word) => word.toString(16).padStart(8, '0')).join('');
 }
 
 /**
