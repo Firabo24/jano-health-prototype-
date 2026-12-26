@@ -242,10 +242,10 @@ export class PatientService {
       alternatePhone: input.alternatePhone?.trim() || undefined,
       email: input.email?.trim() || undefined,
       address: input.address?.trim() || undefined,
-      villageTown: input.villageTown?.trim() || 'Unspecified Village',
+      villageTown: input.villageTown?.trim() || undefined,
       city: input.city?.trim() || undefined,
-      district: input.district?.trim() || 'District Center',
-      region: input.region?.trim() || 'Region 1',
+      district: input.district?.trim() || undefined,
+      region: input.region?.trim() || undefined,
       country: input.country?.trim() || 'Ethiopia',
 
       // Emergency Contact
