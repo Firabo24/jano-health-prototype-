@@ -36,11 +36,11 @@ export class QualityManagementService {
       title: 'Zero Data Loss During Prolonged Offline Clinic Shifts',
       workflowScope: 'Offline Triage & Medication Dispense',
       targetMetric: '100% durable local persistence across power cycles',
-      currentObservedMetric: '100% verified across 48-hour offline stress tests',
-      status: 'ACHIEVED',
-      owner: 'David Mrosso, QMS Lead',
+      currentObservedMetric: 'NOT ASSESSED — no real facility evidence or clinical validation is available.',
+      status: 'AT_RISK',
+      owner: 'Not assigned — prototype QMS fixture',
       reviewDate: '2026-09-20T10:00:00Z',
-      evidenceSummary: 'All IndexedDB write transactions committed with auto-increment sequence integrity.',
+      evidenceSummary: 'Local software regression tests only. No real facility, clinical, or 48-hour offline field evidence has been collected.',
     };
     this.objectives.set(obj1.objectiveId, obj1);
 
@@ -50,10 +50,9 @@ export class QualityManagementService {
       title: 'Q3 Internal Software Quality & Offline Architecture Review',
       auditScope: 'Rugged device deployment procedures & offline-first sync consistency',
       scheduledDate: '2026-08-15T09:00:00Z',
-      completedDate: '2026-08-18T16:00:00Z',
-      auditorId: 'auditor-internal-peer-01',
+      auditorId: 'NOT_ASSIGNED',
       auditorType: 'INTERNAL_QUALITY_TEAM',
-      status: 'COMPLETED',
+      status: 'PLANNED',
       regulatoryCertificationClaimed: false, // Mandatory invariant
       findings: [
         {
@@ -65,10 +64,10 @@ export class QualityManagementService {
           identifiedBy: 'auditor-internal-peer-01',
           identifiedAt: '2026-08-16T11:30:00Z',
           assignedCapaId: 'capa-2026-004-clock-drift',
-          status: 'VERIFIED',
+          status: 'OPEN',
         },
       ],
-      summaryReport: 'Internal audit confirmed strong compliance with fail-closed rules and offline persistence.',
+      summaryReport: 'Planned internal review only. No formal quality audit or real-site verification has been completed.',
     };
     this.audits.set(audit1.auditId, audit1);
 
@@ -83,26 +82,23 @@ export class QualityManagementService {
         {
           actionId: 'ca-01',
           description: 'Implement local BLE mesh time-consensus protocol between co-located rugged tablets.',
-          assignedTo: 'Eng. Sarah Kweka',
+          assignedTo: 'Not assigned — prototype fixture',
           dueDate: '2026-08-30T17:00:00Z',
-          completedAt: '2026-08-28T14:00:00Z',
+          
         },
       ],
       preventiveActions: [
         {
           actionId: 'pa-01',
           description: 'Add automated clock-drift sanity checks in device bootloader health diagnostics.',
-          assignedTo: 'Firmware Team Lead',
+          assignedTo: 'Not assigned — prototype fixture',
           dueDate: '2026-09-05T17:00:00Z',
-          completedAt: '2026-09-04T11:00:00Z',
+          
         },
       ],
-      state: 'CLOSED',
-      effectivenessVerificationCriteria: 'Device clock variance across 10-device mesh remains under 250ms over 14 days offline.',
-      effectivenessEmpiricalEvidence: 'Empirical mesh log HASH_7a9f verified clock delta variance <80ms over 14 continuous days.',
-      isEffectivenessVerified: true,
-      qualityManagerSignOff: 'David Mrosso, QMS Lead',
-      closedAt: '2026-09-10T12:00:00Z',
+      state: 'INITIATED',
+      effectivenessVerificationCriteria: 'Not defined — no real device fleet or baseline has been measured.',
+      isEffectivenessVerified: false,
     };
     this.capas.set(capa1.capaId, capa1);
   }
@@ -156,17 +152,12 @@ export class QualityManagementService {
     const capa = this.capas.get(capaId);
     if (!capa) return { success: false, reason: 'CAPA not found' };
 
-    if (empiricalEvidence) {
-      capa.effectivenessEmpiricalEvidence = empiricalEvidence;
-      capa.isEffectivenessVerified = true;
-    }
-
-    // HARD INVARIANT: Cannot CLOSE without verified empirical evidence of effectiveness
+    // Prototype safety gate: free-text supplied by a caller is not verified effectiveness evidence.
     if (targetState === 'CLOSED') {
       if (!capa.isEffectivenessVerified || !capa.effectivenessEmpiricalEvidence) {
         return {
           success: false,
-          reason: 'REJECTED: CAPA cannot be closed without empirical verification of effectiveness.',
+          reason: 'REJECTED: CAPA closure is disabled in this prototype. Independently verified effectiveness evidence is not configured.',
         };
       }
       capa.closedAt = new Date().toISOString();
