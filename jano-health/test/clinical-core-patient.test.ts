@@ -18,6 +18,7 @@ import assert from 'node:assert';
 import { generateMRN, validateMRN, deriveDeviceSignature } from '../src/domain/mrn';
 import { evaluateDuplicates } from '../src/services/clinical/duplicateDetection';
 import { patientService, AuthenticatedPrincipal } from '../src/services/clinical/patientService';
+import { isPatientInFacilityScope } from '../src/services/security/facilityScope';
 import { patientTimelineService } from '../src/services/clinical/patientTimeline';
 import { localDb } from '../src/services/storage/localDatabase';
 import { localRepository } from '../src/services/storage/localRepository';

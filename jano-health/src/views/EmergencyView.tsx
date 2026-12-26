@@ -10,7 +10,7 @@
  * 6. Deterministic collision-resistant emergency identifiers (EMR-[FACILITY]-[YYYYMMDD]-[DEV]-[SEQ][CHECK]).
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Activity,
   AlertOctagon,

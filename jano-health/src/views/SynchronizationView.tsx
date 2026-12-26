@@ -30,7 +30,7 @@ export const SynchronizationView: React.FC = () => {
   const { currentFacility, currentUser } = useAuth();
   const [syncStats, setSyncStats] = useState<SyncStats>(syncEngine.getStats());
   const loadVisibleQueue = useCallback(
-    () => localDb.getSyncQueue().filter((event) => currentUser.role === 'system_administrator' || event.facilityId === currentFacility.id),
+    () => localDb.getSyncQueue().filter((event) => currentUser.role === 'system_administrator' || event.payload.facilityId === currentFacility.id),
     [currentFacility.id, currentUser.id, currentUser.role]
   );
   const [queue, setQueue] = useState<SyncEvent[]>(loadVisibleQueue);
