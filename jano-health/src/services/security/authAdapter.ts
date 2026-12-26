@@ -11,7 +11,7 @@
  */
 
 import { User, RoleType } from '../../domain/types';
-import { CANONICAL_DEMO_USERS, findDemoUser } from '../../config/demoUsers';
+import { CANONICAL_DEMO_USERS } from '../../config/demoUsers';
 
 export interface AuthCredentials {
   email: string;
