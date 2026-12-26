@@ -61,7 +61,7 @@ async function runStage3253Tests() {
   };
 
   const physicianActor: ClinicalActorContext = {
-    userId: 'usr-doc-kwame',
+    userId: 'usr-doc-elias',
     userName: 'Dr. Elias Kebede',
     userRole: 'physician' as any,
     facilityId: testFacility,
