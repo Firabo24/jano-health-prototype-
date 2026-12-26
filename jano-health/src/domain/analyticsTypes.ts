@@ -578,6 +578,7 @@ export type ReportApprovalStatus =
   | 'REJECTED';
 
 export interface PublicHealthReportPackage {
+  evidenceProvenance?: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
   packageId: string;
   title: string;
   reportingPeriod: string;
@@ -611,6 +612,7 @@ export interface PublicHealthReportPackage {
 }
 
 export interface IntelligenceReport {
+  evidenceProvenance?: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
   reportId: string;
   title: string;
   reportingPeriod: string;
