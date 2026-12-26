@@ -33,16 +33,41 @@ export class TestWebLocksMock {
   }
 }
 
+let previousLocksDescriptor: PropertyDescriptor | undefined;
+let mockInstalled = false;
+
 export function installTestWebLocksMock(): void {
   if (typeof navigator !== 'undefined') {
-    (navigator as any).locks = new TestWebLocksMock();
+    if (!mockInstalled) {
+      previousLocksDescriptor = Object.getOwnPropertyDescriptor(navigator, 'locks');
+    }
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: new TestWebLocksMock(),
+    });
+    mockInstalled = true;
   } else {
-    (globalThis as any).navigator = { locks: new TestWebLocksMock() };
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: { locks: new TestWebLocksMock() },
+    });
+    mockInstalled = true;
   }
 }
 
 export function removeTestWebLocksMock(): void {
+  if (!mockInstalled) return;
   if (typeof navigator !== 'undefined') {
-    (navigator as any).locks = undefined;
+    if (previousLocksDescriptor) {
+      Object.defineProperty(navigator, 'locks', previousLocksDescriptor);
+    } else {
+      delete (navigator as any).locks;
+    }
   }
+  mockInstalled = false;
+  previousLocksDescriptor = undefined;
 }
