@@ -517,7 +517,7 @@ export interface EmergencyContact {
 
 export type PatientStatus = 'ACTIVE' | 'INACTIVE' | 'DECEASED' | 'MERGED';
 export type DateOfBirthPrecision = 'EXACT' | 'MONTH_YEAR' | 'YEAR_ONLY' | 'UNKNOWN';
-export type Sex = 'female' | 'male' | 'other';
+export type Sex = 'female' | 'male' | 'other' | 'unknown';
 export type PatientSyncStatus = 'LOCAL_ONLY' | 'PENDING_SYNC' | 'SYNCED' | 'SYNC_CONFLICT' | 'SYNC_FAILED';
 
 export interface Patient {
@@ -570,7 +570,7 @@ export interface Patient {
   allergiesSummary?: string[];
   activeDiagnosesSummary?: string[];
   problemListReference?: string[];
-  triageUrgency: 'routine' | 'urgent' | 'emergency';
+  triageUrgency: 'not_assessed' | 'routine' | 'urgent' | 'emergency';
 
   // Metadata
   version: number;
