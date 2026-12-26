@@ -30,7 +30,6 @@ import { filterPatientsForFacility } from '../../services/security/facilityScope
 import { calculateAge } from '../../domain/clinicalUtils';
 import { localDb } from '../../services/storage/localDatabase';
 import { patientService } from '../../services/clinical/patientService';
-import { useAuth } from '../../services/security/authContext';
 
 interface PatientMergeTabProps {
   patient: Patient;
