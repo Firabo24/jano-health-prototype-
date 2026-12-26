@@ -9,7 +9,7 @@
  * - Synthetic test passage NEVER implies bilateral government clearance or production sign-off.
  * - AI remains strictly advisory; autonomous mutation of patient or clinical records is forbidden.
  * - Raw SHA-256 digests are strictly distinguished from statutory digital signatures.
- * - Medical-legal retention (20 years) takes statutory precedence over arbitrary data deletion.
+ * - Jurisdiction-specific retention requirements must be confirmed by qualified local legal review.
  */
 
 import {
@@ -81,15 +81,15 @@ class InteropAiSecurityConformanceService {
       offlineDeterministicFallback: true,
       demographicEvaluations: [
         {
-          dataset: 'Rural East Africa Multicenter Triage Cohort (Anonymized)',
-          population: 'Pediatric and Adult Outpatient',
-          parityScore: 0.96,
-          edgeCaseVulnerabilityChecked: true,
+          dataset: 'Synthetic Hakim evaluation cases — not a clinical cohort',
+          population: 'Synthetic test cases only; no representative patient cohort',
+          parityScore: 0,
+          edgeCaseVulnerabilityChecked: false,
         },
       ],
       explainabilityMethod: 'PROTOCOL_CITATION',
-      clinicalSafetySignoff: true,
-      disclaimer: 'CLINICAL NOTICE: System outputs are advisory support recommendations only. The treating clinician retains sole diagnostic and therapeutic authority.',
+      clinicalSafetySignoff: false,
+      disclaimer: 'PROTOTYPE NOTICE: Outputs are experimental and advisory only. No clinical validation, population parity study, or independent clinical safety sign-off is claimed. Not for patient-care decisions.',
     };
 
     this.aiRecords.set(aiRecord.id, aiRecord);
@@ -98,40 +98,26 @@ class InteropAiSecurityConformanceService {
     const cyberRecord: CybersecurityAssuranceRecord = {
       id: 'cyber-assurance-v25',
       threatModelMethod: 'STRIDE',
-      offlineMeshSecurityVerified: true,
-      localHubMtlsVerified: true,
-      penetrationTestStatus: 'CONDUCTED_BY_INDEPENDENT_TESTER',
+      offlineMeshSecurityVerified: false,
+      localHubMtlsVerified: false,
+      penetrationTestStatus: 'NOT_CONDUCTED',
       rawDigestDistinguishedFromDigitalSignature: true,
-      verifiedAt: '2026-10-01T15:00:00Z',
-      vulnerabilities: [
-        {
-          id: 'vuln-2026-001',
-          cweId: 'CWE-312: Cleartext Storage of Sensitive Information',
-          cveId: undefined,
-          severity: 'LOW',
-          component: 'Local SQLite/IDB Diagnostic Log Cache',
-          disclosedDate: '2026-09-05',
-          slaMaxHoursToRemediate: 720,
-          status: 'VERIFIED',
-          verifiedRemediationDate: '2026-09-12',
-          isWithinSla: true,
-        },
-      ],
+      vulnerabilities: [],
     };
 
     this.cyberRecords.set(cyberRecord.id, cyberRecord);
 
     // 4. Privacy Record
     const privacyRecord: PrivacyImpactAssessmentRecord = {
-      id: 'pia-mkwawa-district-2026',
-      facilityScope: 'fac-amgh',
-      dataResidencyCountry: 'Tanzania',
+      id: 'pia-ethiopia-demo-not-assessed',
+      facilityScope: 'fac-shambu-demo-hc',
+      dataResidencyCountry: 'Ethiopia',
       crossBorderTransferAllowed: false,
-      statutoryRetentionYears: 20,
-      rightToErasureBalancedWithMedicalLegalRetention: true,
-      pseudonymizationForSecondaryAnalyticsVerified: true,
-      assessmentResult: 'SATISFACTORY',
-      reviewedByDataOfficer: true,
+      retentionPolicyStatus: 'NOT_ASSESSED',
+      rightToErasureBalancedWithMedicalLegalRetention: false,
+      pseudonymizationForSecondaryAnalyticsVerified: false,
+      assessmentResult: 'REMEDIATION_REQUIRED',
+      reviewedByDataOfficer: false,
     };
 
     this.privacyRecords.set(privacyRecord.id, privacyRecord);
