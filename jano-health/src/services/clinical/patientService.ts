@@ -354,6 +354,11 @@ export class PatientService {
       return { success: false, error: 'Cannot modify a retired merged patient record.' };
     }
 
+    // Fayda is not configured. Reject attempts to add a raw identifier.
+    if (updates.nationalId?.trim() || updates.nationalIdentifier?.trim()) {
+      return { success: false, error: 'National ID updates are disabled. Fayda integration is not configured.' };
+    }
+
     // Facility check
     if (principal.role !== 'system_administrator' && principal.facilityId !== patient.primaryFacilityId) {
       this.recordUnauthorized(principal, 'patient:update', 'Cross-facility update denied');
@@ -364,6 +369,9 @@ export class PatientService {
     const updatedPatient: Patient = {
       ...patient,
       ...updates,
+      // Clear legacy raw identifiers on write; the configured adapter stores masked references only.
+      nationalId: undefined,
+      nationalIdentifier: undefined,
       id: patient.id, // prevent ID overwrite
       mrn: patient.mrn, // MRN is immutable
       version: (patient.version || 1) + 1,
@@ -601,7 +609,6 @@ export class PatientService {
       const givenName = (p.givenName || '').toLowerCase();
       const familyName = (p.familyName || '').toLowerCase();
       const mrn = p.mrn.toLowerCase();
-      const natId = (p.nationalId || p.nationalIdentifier || '').toLowerCase();
       const phone = (p.phone || '').toLowerCase();
       const village = (p.villageTown || '').toLowerCase();
       const dob = (p.dateOfBirth || '').toLowerCase();
@@ -611,7 +618,6 @@ export class PatientService {
         givenName.includes(q) ||
         familyName.includes(q) ||
         mrn.includes(q) ||
-        natId.includes(q) ||
         phone.includes(q) ||
         village.includes(q) ||
         dob.includes(q)
