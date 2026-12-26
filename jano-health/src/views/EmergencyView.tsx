@@ -41,6 +41,7 @@ import {
 } from '../domain/types';
 import { localDb } from '../services/storage/localDatabase';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 import {
   clinicalWorkflowService,
   ClinicalActorContext,
@@ -69,15 +70,16 @@ export const EmergencyView: React.FC<EmergencyViewProps> = ({ onSelectPatient })
   );
 
   const [emergencyCases, setEmergencyCases] = useState<EmergencyCase[]>(() =>
-    localDb.getEmergencyCases()
+    localDb.getEmergencyCases().filter((item) => currentUser.role === 'system_administrator' || item.facilityId === currentFacility.id)
   );
+  const visibleEmergencyCaseIds = new Set(emergencyCases.map((item) => item.id));
   const [triages, setTriages] = useState<EmergencyTriage[]>(() =>
-    localDb.getEmergencyTriages()
+    localDb.getEmergencyTriages().filter((item) => visibleEmergencyCaseIds.has(item.emergencyCaseId))
   );
   const [reassessments, setReassessments] = useState<EmergencyReassessment[]>(() =>
-    localDb.getEmergencyReassessments()
+    localDb.getEmergencyReassessments().filter((item) => visibleEmergencyCaseIds.has(item.emergencyCaseId))
   );
-  const patients = localDb.getPatients();
+  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
 
   const [filter, setFilter] = useState<'ALL_ACTIVE' | 'RESUSCITATION' | 'URGENT' | 'AMBULATORY' | 'RESOLVED'>('ALL_ACTIVE');
   const [showNewEmergency, setShowNewEmergency] = useState(false);
@@ -162,10 +164,16 @@ export const EmergencyView: React.FC<EmergencyViewProps> = ({ onSelectPatient })
     : recommendedClassification.acuity;
 
   const refreshData = () => {
-    setEmergencyCases(localDb.getEmergencyCases());
-    setTriages(localDb.getEmergencyTriages());
-    setReassessments(localDb.getEmergencyReassessments());
+    const visibleCases = localDb.getEmergencyCases().filter((item) => currentUser.role === 'system_administrator' || item.facilityId === currentFacility.id);
+    const visibleCaseIds = new Set(visibleCases.map((item) => item.id));
+    setEmergencyCases(visibleCases);
+    setTriages(localDb.getEmergencyTriages().filter((item) => visibleCaseIds.has(item.emergencyCaseId)));
+    setReassessments(localDb.getEmergencyReassessments().filter((item) => visibleCaseIds.has(item.emergencyCaseId)));
   };
+
+  useEffect(() => {
+    refreshData();
+  }, [currentFacility.id, currentUser.id]);
 
   const handleCreateCase = async (e: React.FormEvent) => {
     e.preventDefault();
