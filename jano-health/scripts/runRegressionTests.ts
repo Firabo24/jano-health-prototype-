@@ -48,7 +48,7 @@ const regressionSuites = [
   'test/test-all-flows.ts',
 ];
 
-const env = {
+const env: NodeJS.ProcessEnv = {
   ...process.env,
   // Explicit test-only controls; do not inherit deployment mode into isolated test processes.
   JANO_ALLOW_DEVELOPMENT_AUTH: 'true',
