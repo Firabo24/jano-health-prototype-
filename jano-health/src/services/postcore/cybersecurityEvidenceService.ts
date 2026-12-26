@@ -13,6 +13,7 @@
 
 import {
   CybersecurityEvidenceRecord,
+  VulnerabilityRecord,
 } from '../../domain/postCoreTrack1Types';
 
 export class CybersecurityEvidenceService {
