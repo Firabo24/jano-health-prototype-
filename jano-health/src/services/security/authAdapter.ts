@@ -5,6 +5,7 @@
  */
 import { User, RoleType, Facility } from '../../domain/types';
 import { CANONICAL_DEMO_USERS } from '../../config/demoUsers';
+import { resolveJanoFirebaseWebConfig } from './firebaseConfig';
 import { getApps, initializeApp } from 'firebase/app';
 import {
   browserLocalPersistence,
@@ -124,14 +125,10 @@ export class FirebaseAuthAdapter implements IAuthAdapter {
   private observerVersion = 0;
 
   private getFirebaseConfig() {
-    // Vite provides import.meta.env in browser builds; Node-based tests do not.
-    const environment = (import.meta as ImportMeta & { env?: ImportMetaEnv }).env || ({} as ImportMetaEnv);
-    return {
-      apiKey: environment.VITE_FIREBASE_API_KEY || '',
-      authDomain: environment.VITE_FIREBASE_AUTH_DOMAIN || '',
-      projectId: environment.VITE_FIREBASE_PROJECT_ID || '',
-      appId: environment.VITE_FIREBASE_APP_ID || '',
-    };
+    // Vite provides import.meta.env in browser builds; Node-based tests use the
+    // approved default Firebase project unless an explicit test override is passed.
+    const environment = (import.meta as ImportMeta & { env?: ImportMetaEnv }).env || {};
+    return resolveJanoFirebaseWebConfig(environment);
   }
 
   public isConfigured(): boolean {
@@ -146,6 +143,9 @@ export class FirebaseAuthAdapter implements IAuthAdapter {
     }
     const config = this.getFirebaseConfig();
     const existingApp = getApps().find((app) => app.name === FIREBASE_APP_NAME);
+    if (existingApp && existingApp.options.projectId !== config.projectId) {
+      throw new Error('FIREBASE_PROJECT_MISMATCH: existing Firebase app does not match the configured Jano project.');
+    }
     const app = existingApp || initializeApp(config, FIREBASE_APP_NAME);
     this.authInstance = getAuth(app);
     this.persistenceReady = setPersistence(this.authInstance, browserLocalPersistence);
