@@ -111,7 +111,7 @@ class InteropAiSecurityConformanceService {
     const privacyRecord: PrivacyImpactAssessmentRecord = {
       id: 'pia-ethiopia-demo-not-assessed',
       facilityScope: 'fac-shambu-demo-hc',
-      dataResidencyCountry: 'Ethiopia',
+      dataResidencyCountry: 'NOT_ASSESSED',
       crossBorderTransferAllowed: false,
       retentionPolicyStatus: 'NOT_ASSESSED',
       rightToErasureBalancedWithMedicalLegalRetention: false,
