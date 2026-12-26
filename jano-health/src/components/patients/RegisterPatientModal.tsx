@@ -62,11 +62,11 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
     middleName: '',
     familyName: '',
     preferredName: '',
-    dateOfBirth: '',
-    dateOfBirthPrecision: 'UNKNOWN' as DateOfBirthPrecision,
-    sex: 'unknown' as Sex,
+    dateOfBirth: '1995-01-01',
+    dateOfBirthPrecision: 'EXACT' as DateOfBirthPrecision,
+    sex: 'female' as Sex,
     genderIdentity: '',
-    maritalStatus: undefined as Patient['maritalStatus'],
+    maritalStatus: 'single' as 'single' | 'married' | 'divorced' | 'widowed' | 'other',
     nationalId: '',
     facilityPatientNumber: '',
     phone: '',
@@ -81,12 +81,13 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
     preferredLanguage: '',
     occupation: '',
     emergencyContactName: '',
-    emergencyContactRelationship: 'Family',
+    emergencyContactRelationship: 'Spouse',
     emergencyContactPhone: '',
-    bloodGroup: undefined as Patient['bloodGroup'],
-    pregnancyStatus: 'unknown' as Patient['pregnancyStatus'],
-    knownAllergies: '',
-    triageUrgency: 'not_assessed' as Patient['triageUrgency'],
+    bloodGroup: 'O+' as Patient['bloodGroup'],
+    pregnancyStatus: 'not_pregnant' as Patient['pregnancyStatus'],
+    knownAllergies: 'No known drug allergies (NKDA)',
+    initialDiagnosis: '',
+    triageUrgency: 'routine' as Patient['triageUrgency'],
   });
 
   const [overrideDuplicateReason, setOverrideDuplicateReason] = useState<string>('');
@@ -251,13 +252,11 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
               }
             : undefined,
           bloodGroup: formData.bloodGroup,
-          pregnancyStatus: formData.sex === 'female' ? formData.pregnancyStatus : 'not_pregnant',
+          pregnancyStatus: formData.pregnancyStatus,
           allergiesSummary: formData.knownAllergies.trim()
-            ? formData.knownAllergies.split(',').map((s) => s.trim())
-            : ['No known drug allergies (NKDA)'],
-          activeDiagnosesSummary: formData.initialDiagnosis.trim()
-            ? [formData.initialDiagnosis.trim()]
-            : [],
+            ? formData.knownAllergies.split(',').map((s) => s.trim()).filter(Boolean)
+            : ['Unknown / not yet assessed'],
+          activeDiagnosesSummary: [],
           triageUrgency: formData.triageUrgency,
         },
         {
@@ -422,10 +421,11 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                 <div>
                   <label className="block text-slate-300 font-medium mb-1">Marital Status</label>
                   <select
-                    value={formData.maritalStatus}
-                    onChange={(e) => setFormData({ ...formData, maritalStatus: e.target.value as any })}
+                    value={formData.maritalStatus || ''}
+                    onChange={(e) => setFormData({ ...formData, maritalStatus: (e.target.value || undefined) as Patient['maritalStatus'] })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
                   >
+                    <option value="">Not recorded</option>
                     <option value="single">Single</option>
                     <option value="married">Married</option>
                     <option value="divorced">Divorced</option>
@@ -438,14 +438,14 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-slate-300 font-medium mb-1">
-                    Date of Birth {formData.dateOfBirthPrecision === 'YEAR_ONLY' ? '(YYYY)' : formData.dateOfBirthPrecision === 'MONTH_YEAR' ? '(YYYY-MM)' : '(YYYY-MM-DD)'} *
+                    Date of Birth {formData.dateOfBirthPrecision === 'UNKNOWN' ? '(leave blank if unknown)' : formData.dateOfBirthPrecision === 'YEAR_ONLY' ? '(YYYY)' : formData.dateOfBirthPrecision === 'MONTH_YEAR' ? '(YYYY-MM)' : '(YYYY-MM-DD)'}{formData.dateOfBirthPrecision !== 'UNKNOWN' ? ' *' : ''}
                   </label>
                   <input
                     type={formData.dateOfBirthPrecision === 'EXACT' ? 'date' : 'text'}
                     value={formData.dateOfBirth}
                     onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500 font-mono"
-                    placeholder={formData.dateOfBirthPrecision === 'YEAR_ONLY' ? 'e.g. 1968' : '1995-01-01'}
+                    placeholder={formData.dateOfBirthPrecision === 'UNKNOWN' ? 'Not recorded' : formData.dateOfBirthPrecision === 'YEAR_ONLY' ? 'e.g. 1968' : formData.dateOfBirthPrecision === 'MONTH_YEAR' ? 'YYYY-MM' : 'YYYY-MM-DD'}
                   />
                 </div>
 
@@ -459,7 +459,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                     <option value="EXACT">EXACT (Full Calendar Date)</option>
                     <option value="MONTH_YEAR">MONTH_YEAR (Month & Year)</option>
                     <option value="YEAR_ONLY">YEAR_ONLY (Approximate Year)</option>
-                    <option value="UNKNOWN">UNKNOWN (Age Estimated)</option>
+                    <option value="UNKNOWN">UNKNOWN (Not recorded)</option>
                   </select>
                 </div>
               </div>
@@ -636,10 +636,11 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                 <div>
                   <label className="block text-slate-300 font-medium mb-1">Blood Group (if verified)</label>
                   <select
-                    value={formData.bloodGroup}
-                    onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value as any })}
+                    value={formData.bloodGroup || ''}
+                    onChange={(e) => setFormData({ ...formData, bloodGroup: (e.target.value || undefined) as Patient['bloodGroup'] })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
                   >
+                    <option value="">Not recorded / not verified</option>
                     <option value="O+">O Rh-Positive (O+)</option>
                     <option value="O-">O Rh-Negative (O-)</option>
                     <option value="A+">A Rh-Positive (A+)</option>
@@ -651,30 +652,19 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   </select>
                 </div>
 
-                {formData.sex === 'female' ? (
-                  <div>
-                    <label className="block text-slate-300 font-medium mb-1">Pregnancy Status</label>
-                    <select
-                      value={formData.pregnancyStatus}
-                      onChange={(e) => setFormData({ ...formData, pregnancyStatus: e.target.value as any })}
-                      className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
-                    >
-                      <option value="not_pregnant">Not Pregnant</option>
-                      <option value="pregnant">Pregnant (ANC Active)</option>
-                      <option value="postpartum">Postpartum (&lt; 6 weeks)</option>
-                      <option value="unknown">Unknown</option>
-                    </select>
-                  </div>
-                ) : (
-                  <div>
-                    <label className="block text-slate-400 mb-1">Pregnancy Status</label>
-                    <input
-                      disabled
-                      value="N/A (Male Patient)"
-                      className="w-full bg-slate-950/60 border border-slate-800 rounded px-3 py-2 text-slate-500"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className="block text-slate-300 font-medium mb-1">Pregnancy Status (if applicable)</label>
+                  <select
+                    value={formData.pregnancyStatus}
+                    onChange={(e) => setFormData({ ...formData, pregnancyStatus: e.target.value as Patient['pregnancyStatus'] })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
+                  >
+                    <option value="unknown">Unknown / not assessed</option>
+                    <option value="not_pregnant">Not pregnant (assessed)</option>
+                    <option value="pregnant">Pregnant (ANC active)</option>
+                    <option value="postpartum">Postpartum</option>
+                  </select>
+                </div>
 
                 <div>
                   <label className="block text-slate-300 font-medium mb-1">Triage Acuity Level</label>
@@ -683,7 +673,8 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                     onChange={(e) => setFormData({ ...formData, triageUrgency: e.target.value as any })}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
                   >
-                    <option value="routine">Routine (Stable Ambulatory)</option>
+                    <option value="not_assessed">Not assessed</option>
+                    <option value="routine">Routine (assessed)</option>
                     <option value="urgent">Urgent (Priority Outpatient)</option>
                     <option value="emergency">Emergency (Immediate Resuscitation)</option>
                   </select>
@@ -691,26 +682,17 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Known Drug Allergies (Comma-separated)</label>
+                <label className="block text-slate-300 font-medium mb-1">Allergy Status / Known Allergies (comma-separated)</label>
                 <input
                   type="text"
-                  placeholder="e.g. Penicillin, Cotrimoxazole, Aspirin (or NKDA)"
+                  placeholder="Enter known allergies. Leave blank if not yet assessed; record no known allergies only after confirmation."
                   value={formData.knownAllergies}
                   onChange={(e) => setFormData({ ...formData, knownAllergies: e.target.value })}
                   className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
                 />
               </div>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Presenting Problem / Primary Working Diagnosis</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Acute febrile illness, suspected malaria"
-                  value={formData.initialDiagnosis}
-                  onChange={(e) => setFormData({ ...formData, initialDiagnosis: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
-                />
-              </div>
+
             </div>
           )}
 
@@ -839,7 +821,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   <div>
                     <span className="text-slate-400 block text-[11px]">Date of Birth / Age</span>
                     <span className="font-semibold text-slate-100">
-                      {formData.dateOfBirth} ({derivedAge})
+                      {formData.dateOfBirth || 'Not recorded'} ({derivedAge})
                     </span>
                   </div>
 
@@ -862,12 +844,12 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
 
                   <div>
                     <span className="text-slate-400 block text-[11px]">Blood Group</span>
-                    <span className="font-semibold text-slate-100">{formData.bloodGroup}</span>
+                    <span className="font-semibold text-slate-100">{formData.bloodGroup || 'Not recorded'}</span>
                   </div>
 
                   <div>
                     <span className="text-slate-400 block text-[11px]">Triage Acuity</span>
-                    <span className="font-semibold text-slate-100 uppercase">{formData.triageUrgency}</span>
+                    <span className="font-semibold text-slate-100">{formData.triageUrgency === 'not_assessed' ? 'Not assessed' : formData.triageUrgency.toUpperCase()}</span>
                   </div>
 
                   <div>
@@ -876,10 +858,10 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   </div>
                 </div>
 
-                {formData.knownAllergies && (
+                {true && (
                   <div className="pt-2 border-t border-slate-800 text-xs">
                     <span className="text-slate-400 font-medium">Allergies: </span>
-                    <span className="text-red-300 font-mono">{formData.knownAllergies}</span>
+                    <span className="text-red-300 font-mono">{formData.knownAllergies.trim() || 'Unknown / not yet assessed'}</span>
                   </div>
                 )}
               </div>
