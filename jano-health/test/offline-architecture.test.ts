@@ -378,7 +378,7 @@ async function runOfflineArchitectureTestSuite() {
     const remoteServerState = {
       id: patient1.id,
       version: 4,
-      phone: '+233-20-444-1111',
+      phone: '+251-933-444-1111',
       villageTown: 'Addis Ababa Demonstration Referral Hospital',
     };
 
