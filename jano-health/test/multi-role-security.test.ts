@@ -237,8 +237,20 @@ async function runMultiRoleSecurityTestSuite() {
   // Test 10: Explicit demo authentication and rejection of unknown credentials
   // -------------------------------------------------------------------------
   console.log('Test 10: Verifying development demo authentication requires valid credentials...');
+  const originalStorageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const storedValues = new Map<string, string>([
+    ['jano_ui_session_user', JSON.stringify({ id: 'usr-sysadmin-amanuel' })],
+  ]);
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => storedValues.get(key) ?? null,
+      setItem: (key: string, value: string) => storedValues.set(key, value),
+      removeItem: (key: string) => storedValues.delete(key),
+    },
+  });
   const demoAdapter = new LocalDevelopmentAuthAdapter();
-  assert.strictEqual(demoAdapter.getCurrentSession(), null, 'A fresh adapter must not create a default authenticated session');
+  assert.strictEqual(demoAdapter.getCurrentSession(), null, 'A client-stored administrator ID must not restore an authenticated session');
   await assert.rejects(
     () => demoAdapter.signIn({ email: 'unknown@janohealth.org', password: 'demo123' }),
     /Invalid development demo credentials/,
@@ -257,6 +269,11 @@ async function runMultiRoleSecurityTestSuite() {
   assert.ok(validDemoSession.token, 'Valid development session must return a scoped development token');
   await demoAdapter.signOut();
   assert.strictEqual(demoAdapter.getCurrentSession(), null);
+  if (originalStorageDescriptor) {
+    Object.defineProperty(globalThis, 'localStorage', originalStorageDescriptor);
+  } else {
+    delete (globalThis as any).localStorage;
+  }
   passed++;
   console.log('  ✓ Passed Test 10: Demo authentication requires explicit valid credentials.');
 
