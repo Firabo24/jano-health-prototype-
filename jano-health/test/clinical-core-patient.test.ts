@@ -205,6 +205,9 @@ async function runClinicalCorePatientTestSuite() {
     assert.deepStrictEqual(regResult.patient.allergiesSummary, ['Unknown / not yet assessed'], 'Blank allergy status must remain unknown');
     assert.strictEqual(regResult.patient.triageUrgency, 'not_assessed', 'Unassessed triage must not be saved as routine');
     assert.strictEqual(regResult.patient.preferredLanguage, undefined, 'Registration must not presume a preferred language');
+    assert.strictEqual(isPatientInFacilityScope(regResult.patient, 'fac-rural-dispensary-01', 'receptionist'), true, 'The registration facility can access its own patient');
+    assert.strictEqual(isPatientInFacilityScope(regResult.patient, 'fac-uvinza-hc', 'receptionist'), false, 'A different facility cannot access this patient without a sharing grant');
+    assert.strictEqual(isPatientInFacilityScope(regResult.patient, 'fac-uvinza-hc', 'system_administrator'), true, 'System administrators retain authorized global visibility');
     assert.ok(regResult.patient.mrn, 'MRN must be generated');
     assert.strictEqual(validateMRN(regResult.patient.mrn).valid, true, 'MRN must pass checksum');
 
