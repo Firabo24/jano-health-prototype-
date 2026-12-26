@@ -176,8 +176,17 @@ export class FirebaseAuthAdapter implements IAuthAdapter {
     if (serverCode === 'TENANT_IDENTITY_MISSING') {
       return new Error('Your Jano account belongs to more than one tenant. A tenant context must be configured before sign-in.');
     }
-    if (error instanceof Error && error.message) return error;
-    return new Error('Production authentication failed. Access remains blocked.');
+    if (error instanceof Error && (
+      error.message.startsWith('PRODUCTION_AUTH_NOT_CONFIGURED') ||
+      error.message.startsWith('Email or password is incorrect.') ||
+      error.message.startsWith('Sign-in is temporarily rate limited.') ||
+      error.message.startsWith('Authentication service could not be reached.') ||
+      error.message.startsWith('Your Firebase identity is valid') ||
+      error.message.startsWith('Your Jano account does not have') ||
+      error.message.startsWith('Your Jano account belongs to') ||
+      error.message.startsWith('Jano returned an incomplete authorization profile')
+    )) return error;
+    return new Error('Jano production authentication failed; access remains blocked. Verify Firebase configuration and Jano staff provisioning with an administrator.');
   }
 
   private async resolveAuthorizedSession(firebaseUser: FirebaseIdentity): Promise<AuthSession> {
@@ -221,9 +230,10 @@ export class FirebaseAuthAdapter implements IAuthAdapter {
     const email = credentials.email.trim().toLowerCase();
     const password = credentials.password || '';
     if (!email || !password) throw new Error('Enter your work email and password.');
-    const auth = await this.readyAuth();
-
+    let auth: Auth | null = null;
     try {
+      // Firebase initialization is part of the guarded production sign-in path too.
+      auth = await this.readyAuth();
       const credential = await signInWithEmailAndPassword(auth, email, password);
       this.currentFirebaseUser = credential.user;
       const session = await this.resolveAuthorizedSession(credential.user);
@@ -233,7 +243,7 @@ export class FirebaseAuthAdapter implements IAuthAdapter {
     } catch (error: any) {
       this.currentSession = null;
       this.currentFirebaseUser = null;
-      await firebaseSignOut(auth).catch(() => undefined);
+      if (auth) await firebaseSignOut(auth).catch(() => undefined);
       this.notify();
       throw this.toSafeError(error);
     }
