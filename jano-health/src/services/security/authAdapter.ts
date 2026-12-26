@@ -118,18 +118,12 @@ export class FirebaseAuthAdapter implements IAuthAdapter {
   private listeners = new Set<AuthStateCallback>();
 
   public isConfigured(): boolean {
-    const hasClientConfig = typeof import.meta !== 'undefined' && Boolean(import.meta.env?.VITE_FIREBASE_CONFIG);
-    const hasProcessConfig = typeof process !== 'undefined' && Boolean(process.env?.FIREBASE_CONFIG);
-    return hasClientConfig || hasProcessConfig;
+    // Configuration variables alone do not mean an authentication provider is implemented.
+    return false;
   }
 
-  public async signIn(credentials: AuthCredentials): Promise<AuthSession> {
-    if (!this.isConfigured()) {
-      throw new Error('PRODUCTION_AUTH_FAIL_CLOSED: Firebase Authentication is unconfigured or unavailable in production. Privileged access denied.');
-    }
-
-    // In a fully provisioned Firebase environment, this delegates to signInWithEmailAndPassword(auth, ...)
-    throw new Error('Firebase Auth service unavailable. Please check credentials or network.');
+  public async signIn(_credentials: AuthCredentials): Promise<AuthSession> {
+    throw new Error('PRODUCTION_AUTH_NOT_IMPLEMENTED: No production identity provider is connected. Privileged access denied.');
   }
 
   public async signOut(): Promise<void> {
