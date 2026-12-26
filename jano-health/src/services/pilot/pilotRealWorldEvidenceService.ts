@@ -27,17 +27,17 @@ export class PilotRealWorldEvidenceService {
   }
 
   /**
-   * Generates a deterministic SHA-256 hash
+   * Computes a real SHA-256 digest using the browser Web Crypto API.
+   * This is an integrity checksum only; it is not a digital signature,
+   * independent verification, or proof that the underlying observation is true.
    */
-  private computeHash(content: string): string {
-    let hash = 0;
-    for (let i = 0; i < content.length; i++) {
-      const char = content.charCodeAt(i);
-      hash = (hash << 5) - hash + char;
-      hash |= 0;
+  private async computeHash(content: string): Promise<string> {
+    if (!globalThis.crypto?.subtle) {
+      throw new Error('Web Crypto SHA-256 is unavailable in this runtime.');
     }
-    const hex = Math.abs(hash).toString(16).padStart(8, '0');
-    return `sha256_${hex}_${Buffer.from(content.substring(0, 32)).toString('hex').substring(0, 32)}`;
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
+    const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    return `sha256_${hex}`;
   }
 
   /**
@@ -50,13 +50,17 @@ export class PilotRealWorldEvidenceService {
     title: string,
     metrics: Record<string, number | string | boolean>,
     recordedBy: string,
-    verifiedAgainstSafetyCase: boolean = true
+    _verifiedAgainstSafetyCase: boolean = false
   ): Promise<PilotEvidenceArtifact> {
+    if (provenance !== 'SYNTHETIC') {
+      throw new Error('Only SYNTHETIC evidence provenance is supported in this prototype. PILOT_OBSERVED and EXTERNAL_REFERENCE require independently verified evidence ingestion, which is not configured.');
+    }
+
     const artifactId = `rwe-${siteId}-${category.toLowerCase()}-${Date.now()}`;
     const timestamp = new Date().toISOString();
 
     const rawPayload = JSON.stringify({ artifactId, siteId, category, provenance, title, metrics, timestamp });
-    const integrityHash = this.computeHash(rawPayload);
+    const integrityHash = await this.computeHash(rawPayload);
 
     const artifact: PilotEvidenceArtifact = {
       artifactId,
@@ -68,7 +72,7 @@ export class PilotRealWorldEvidenceService {
       recordedAt: timestamp,
       recordedBy,
       integrityHash,
-      verifiedAgainstSafetyCase,
+      verifiedAgainstSafetyCase: false,
     };
 
     await idbEngine.put('pilotEvidenceArtifacts', artifact);
@@ -91,10 +95,24 @@ export class PilotRealWorldEvidenceService {
   }
 
   /**
-   * Verifies the cryptographic integrity of an evidence artifact
+   * Recomputes the SHA-256 integrity checksum.
+   * A successful result validates byte integrity only, not clinical truth or provenance.
    */
-  public verifyArtifactIntegrity(artifact: PilotEvidenceArtifact): boolean {
-    return artifact.integrityHash.startsWith('sha256_') && artifact.integrityHash.length > 20;
+  public async verifyArtifactIntegrity(artifact: PilotEvidenceArtifact): Promise<boolean> {
+    try {
+      const rawPayload = JSON.stringify({
+        artifactId: artifact.artifactId,
+        siteId: artifact.siteId,
+        category: artifact.category,
+        provenance: artifact.provenance,
+        title: artifact.title,
+        metrics: artifact.metrics,
+        timestamp: artifact.recordedAt,
+      });
+      return (await this.computeHash(rawPayload)) === artifact.integrityHash;
+    } catch {
+      return false;
+    }
   }
 }
 

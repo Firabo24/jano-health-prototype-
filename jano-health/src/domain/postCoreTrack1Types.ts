@@ -34,7 +34,8 @@ export type DeploymentTopologyType =
   | 'STANDALONE_RUGGED_TABLET'
   | 'FACILITY_LOCAL_HUB'
   | 'DISTRICT_NETWORKED_CLUSTER'
-  | 'HYBRID_EDGE_CLOUD';
+  | 'HYBRID_EDGE_CLOUD'
+  | 'NOT_CONFIGURED';
 
 export interface RealSiteDeployment {
   deploymentId: string;
@@ -50,7 +51,7 @@ export interface RealSiteDeployment {
     deviceCount: number;
     primaryHardware: string;
     batteryBackupPresent: boolean;
-    localNetworkType: 'OFFLINE_MESH' | 'LOCAL_WIFI' | 'ETHERNET' | 'CELLULAR_PERIODIC';
+    localNetworkType: 'OFFLINE_MESH' | 'LOCAL_WIFI' | 'ETHERNET' | 'CELLULAR_PERIODIC' | 'NOT_CONFIGURED';
   };
   enabledModules: string[];
   enabledAiCapabilities: string[]; // Advisory only
@@ -361,11 +362,12 @@ export interface WorkforceTrainingRecord {
   facilityId: string;
   moduleCode: string;
   moduleTitle: string;
-  completionDate: string;
+  completionDate?: string;
   competencyScorePercent: number;
   isCompetencyVerified: boolean;
   supervisedHoursCompleted: number;
-  supervisedBy: string;
+  supervisedBy?: string;
+  trainingStatus: 'PLANNED' | 'IN_PROGRESS' | 'PENDING_VERIFICATION' | 'VERIFIED';
   unsupervisedClinicalAccessApproved: boolean; // Gated on training
 }
 

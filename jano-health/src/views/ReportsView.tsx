@@ -16,13 +16,15 @@ import {
 } from 'lucide-react';
 import { localDb } from '../services/storage/localDatabase';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 
 export const ReportsView: React.FC = () => {
-  const { currentFacility } = useAuth();
-  const patients = localDb.getPatients();
-  const diagnoses = localDb.getDiagnoses();
-  const labOrders = localDb.getLabOrders();
-  const emergencyCases = localDb.getEmergencyCases();
+  const { currentFacility, currentUser, can } = useAuth();
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
+  const patientIds = new Set(patients.map((patient) => patient.id));
+  const diagnoses = localDb.getDiagnoses().filter((diagnosis) => patientIds.has(diagnosis.patientId));
+  const labOrders = localDb.getLabOrders().filter((order) => currentUser.role === 'system_administrator' || order.facilityId === currentFacility.id);
+  const emergencyCases = localDb.getEmergencyCases().filter((caseItem) => currentUser.role === 'system_administrator' || caseItem.facilityId === currentFacility.id);
 
   // Morbidity tally
   const morbidityCounts: Record<string, number> = {};

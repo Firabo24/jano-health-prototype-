@@ -4,7 +4,7 @@
  * conflict resolution manager, and rural network simulation.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -27,9 +27,13 @@ import { syncEngine, SyncStats } from '../services/sync/syncEngine';
 import { useAuth } from '../services/security/authContext';
 
 export const SynchronizationView: React.FC = () => {
-  const { currentFacility } = useAuth();
+  const { currentFacility, currentUser } = useAuth();
   const [syncStats, setSyncStats] = useState<SyncStats>(syncEngine.getStats());
-  const [queue, setQueue] = useState<SyncEvent[]>(() => localDb.getSyncQueue());
+  const loadVisibleQueue = useCallback(
+    () => localDb.getSyncQueue().filter((event) => currentUser.role === 'system_administrator' || event.payload.facilityId === currentFacility.id),
+    [currentFacility.id, currentUser.id, currentUser.role]
+  );
+  const [queue, setQueue] = useState<SyncEvent[]>(loadVisibleQueue);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [activeConflict, setActiveConflict] = useState<SyncEvent | null>(null);
   const [isClearing, setIsClearing] = useState(false);
@@ -38,13 +42,13 @@ export const SynchronizationView: React.FC = () => {
   useEffect(() => {
     return syncEngine.subscribe((stats) => {
       setSyncStats(stats);
-      setQueue(localDb.getSyncQueue());
+      setQueue(loadVisibleQueue());
     });
-  }, []);
+  }, [loadVisibleQueue]);
 
   const handleManualSync = async () => {
     await syncEngine.triggerSync();
-    setQueue(localDb.getSyncQueue());
+    setQueue(loadVisibleQueue());
   };
 
   const handleToggleOffline = () => {
@@ -57,11 +61,11 @@ export const SynchronizationView: React.FC = () => {
     setClearError('');
     try {
       await localDb.clearSyncedEvents();
-      setQueue(localDb.getSyncQueue());
+      setQueue(loadVisibleQueue());
     } catch (err: any) {
       console.error('[SynchronizationView] Failed to clear synced events:', err);
       setClearError(`Failed to clear synced events: ${err?.message || String(err)}`);
-      setQueue(localDb.getSyncQueue());
+      setQueue(loadVisibleQueue());
       setTimeout(() => setClearError(''), 6000);
     } finally {
       setIsClearing(false);
@@ -71,7 +75,7 @@ export const SynchronizationView: React.FC = () => {
   const handleResolveConflict = (eventId: string, strategy: 'client_wins' | 'server_wins') => {
     syncEngine.resolveConflict(eventId, strategy);
     setActiveConflict(null);
-    setQueue(localDb.getSyncQueue());
+    setQueue(loadVisibleQueue());
   };
 
   const filteredQueue = queue.filter((item) => {

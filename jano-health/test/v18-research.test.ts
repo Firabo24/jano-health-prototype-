@@ -59,7 +59,7 @@ async function runResearchTests() {
     description: 'Prospective observational study on parenteral artesunate clearance kinetics in under-5 children.',
     studyType: 'observational',
     principalInvestigator: 'wf-dr-mwangi-01',
-    organizations: ['org-amgh-trust', 'org-kigoma-research-consortium'],
+    organizations: ['org-amgh-trust', 'org-oromia-research-consortium'],
     objective: 'Determine 24-hour parasitemia clearance rate and incidence of post-artesunate delayed hemolysis.',
     plannedStartDate: '2026-02-01',
     plannedEndDate: '2027-02-01',
@@ -140,7 +140,7 @@ async function runResearchTests() {
     referenceNumber: 'IRB-2026-AMGH-044',
     status: 'APPROVED',
     approvedBy: 'Prof. J. Masanja (IRB Chair)',
-    conditions: ['Informed consent in Kiswahili and English', 'Monthly safety reports'],
+    conditions: ['Informed consent in Afaan Oromoo and Amharic', 'Monthly safety reports'],
     expiryDate: '2027-02-01',
   });
 

@@ -116,7 +116,7 @@ export const PatientChartModal: React.FC<PatientChartModalProps> = ({
   ) => {
     const currentPatient = patientId ? localDb.getPatientById(patientId) : null;
     if (currentPatient && !isPatientInFacilityScope(currentPatient, currentFacility.id, currentUser.role)) {
-      setAuthDenial({ capability, actionTitle, reason: 'This patient record is outside your assigned facility scope. An authorized referral or sharing grant is required.' });
+      setAuthDenial({ capability, actionTitle, reason: 'You do not have permission to read this patient record, or it is outside your assigned facility scope.' });
       return;
     }
     if (currentPatient?.patientStatus === 'MERGED') {
@@ -248,7 +248,7 @@ export const PatientChartModal: React.FC<PatientChartModalProps> = ({
 
   const patient = localDb.getPatientById(patientId);
   if (!patient) return null;
-  if (!isPatientInFacilityScope(patient, currentFacility.id, currentUser.role)) {
+  if (!can('patient:read') || !isPatientInFacilityScope(patient, currentFacility.id, currentUser.role)) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="alert">
         <div className="w-full max-w-md rounded-lg border border-red-900 bg-slate-900 p-6 text-center shadow-2xl">

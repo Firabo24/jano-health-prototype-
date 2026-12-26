@@ -21,7 +21,7 @@ export class SiteComparabilityService {
 
   private seedProfiles(): void {
     const p1: SiteProfileDimensions = {
-      siteId: 'site-amani-01',
+      siteId: 'site-shambu-demo-01',
       infrastructure: {
         hardwareClass: 'STANDARD_CLINIC',
         ramStorageClass: '4GB_ADEQUATE',
@@ -55,7 +55,7 @@ export class SiteComparabilityService {
     };
 
     const p2: SiteProfileDimensions = {
-      siteId: 'site-kilima-02',
+      siteId: 'site-addis-demo-02',
       infrastructure: {
         hardwareClass: 'LOW_RESOURCE',
         ramStorageClass: '2GB_LIMITED',
@@ -89,7 +89,7 @@ export class SiteComparabilityService {
     };
 
     const p3: SiteProfileDimensions = {
-      siteId: 'site-ziwa-03',
+      siteId: 'site-ambo-demo-03',
       infrastructure: {
         hardwareClass: 'ROBUST_SERVER',
         ramStorageClass: '8GB_PLUS',

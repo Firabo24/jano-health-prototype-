@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const app = process.cwd();
+const repo = resolve(app, '..');
+const read = (path) => readFileSync(resolve(repo, path), 'utf8');
+const mark = read('jano-health/public/jano-mark.svg');
+const primary = read('jano-health/public/jano-primary.svg');
+const tokens = read('jano-health/src/index.css');
+const login = read('jano-health/src/components/auth/LoginPage.tsx');
+const header = read('jano-health/src/components/layout/Header.tsx');
+const demoHtml = read('JanoHealth-InvestorDemo-v1.0/index.html');
+const demoMark = read('JanoHealth-InvestorDemo-v1.0/assets/jano-mark.svg');
+const demoJs = read('JanoHealth-InvestorDemo-v1.0/assets/app.js');
+
+assert.match(mark, /Jano Health family emblem/i, 'The compact mark must identify the approved family emblem.');
+assert.match(mark, /#D8BC78/i, 'The emblem must retain the approved champagne-gold artwork.');
+assert.doesNotMatch(mark, /M17 12h30v7H27/, 'The generic J monogram must not return.');
+assert.match(primary, /Jano Health primary logo/i, 'The primary lockup asset must be present.');
+assert.ok(login.includes('src="/jano-primary.svg"'), 'Login must use the primary approved lockup.');
+assert.ok(header.includes('src="/jano-mark.svg"'), 'Header must use the approved family emblem.');
+for (const token of ['#0A0A0A', '#1F1F1F', '#C6A15B', '#D8BC78', '#F4EFE5', '#E8DCC6']) assert.ok(tokens.includes(token), 'Missing approved brand token ' + token);
+assert.ok(demoHtml.includes('src="/assets/jano-mark.svg"'), 'Investor demo must use the approved family emblem.');
+assert.ok(demoHtml.includes('Care. Connected. Intelligent. Anywhere.'), 'Official tagline must be used verbatim.');
+assert.ok(!demoHtml.includes('CARE. CONNECTED. INTELLIGENT.'), 'Shortened legacy tagline must not return.');
+assert.match(demoMark, /Jano Health family emblem/i, 'The investor demo must use the same family emblem artwork.');
+assert.ok(demoJs.includes('record:record.ref'), 'Queue events must store the Jano record reference, not an object.');
+assert.ok(demoJs.includes('function todayISO()'), 'New demo records must use the current local date.');
+assert.ok(!demoJs.includes("lastActivity:'2026-12-25'"), 'New records must not use a frozen date.');
+assert.ok(demoHtml.includes('name="syntheticOnly" required'), 'Demo registration must require synthetic-only confirmation.');
+console.log('Jano brand integrity and investor-demo safety checks passed.');

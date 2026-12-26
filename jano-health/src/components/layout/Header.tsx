@@ -116,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient, onRegisterPatie
         </div>
       </form>
 
-      {onRegisterPatient && can('patient.create') && (
+      {onRegisterPatient && can('patient:create') && (
         <button
           type="button"
           onClick={onRegisterPatient}

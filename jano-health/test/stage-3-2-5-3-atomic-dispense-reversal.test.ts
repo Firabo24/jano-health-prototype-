@@ -53,7 +53,7 @@ async function runStage3253Tests() {
   const testFacility = 'fac-reversal-test';
   const pharmacistActor: ClinicalActorContext = {
     userId: 'usr-pharm-kofi',
-    userName: 'Kofi Mensah, RPh',
+    userName: 'Selamawit Bekele, RPh',
     userRole: 'pharmacist' as any,
     facilityId: testFacility,
     deviceId: 'tab-dispensary-01',
@@ -61,8 +61,8 @@ async function runStage3253Tests() {
   };
 
   const physicianActor: ClinicalActorContext = {
-    userId: 'usr-doc-kwame',
-    userName: 'Dr. Kwame Asante',
+    userId: 'usr-doc-elias',
+    userName: 'Dr. Elias Kebede',
     userRole: 'physician' as any,
     facilityId: testFacility,
     deviceId: 'tab-consult-01',

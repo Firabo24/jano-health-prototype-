@@ -40,8 +40,8 @@ import { ClinicalActorContext } from '../src/services/clinical/clinicalTransacti
 
 // Test Principals across clinical and laboratory roles
 const doctorAmgh: ClinicalActorContext = {
-  userId: 'usr_doc_kwame',
-  userName: 'Dr. Kwame Antwi',
+  userId: 'usr_doc_elias',
+  userName: 'Dr. Elias Kebede',
   userRole: 'physician',
   facilityId: 'AMGH-001',
   deviceId: 'tablet-doc-01',
@@ -49,15 +49,15 @@ const doctorAmgh: ClinicalActorContext = {
 
 const nurseAmgh: ClinicalActorContext = {
   userId: 'usr_nur_grace',
-  userName: 'Nurse Grace Darko',
+  userName: 'Nurse Hana Worku',
   userRole: 'nurse',
   facilityId: 'AMGH-001',
   deviceId: 'tablet-ward-01',
 };
 
 const labTechAmgh: ClinicalActorContext = {
-  userId: 'usr_lab_mensah',
-  userName: 'Kofi Mensah, MLS',
+  userId: 'usr_lab_dawit',
+  userName: 'Dawit Girma, MLS',
   userRole: 'laboratory_staff',
   facilityId: 'AMGH-001',
   deviceId: 'workstation-lab-01',
@@ -73,7 +73,7 @@ const seniorLabScientistAmgh: ClinicalActorContext = {
 
 const supervisorAmgh: ClinicalActorContext = {
   userId: 'usr_sup_akua',
-  userName: 'Dr. Akua Mensah',
+  userName: 'Dr. Lemlem Fikadu',
   userRole: 'clinical_supervisor',
   facilityId: 'AMGH-001',
   deviceId: 'workstation-admin-01',
@@ -120,9 +120,9 @@ async function runTests() {
       familyName: 'Osei',
       dateOfBirth: '1998-03-24',
       sex: 'female',
-      phone: '+233244112233',
-      villageTown: 'Ejisu',
-      district: 'Ejisu-Juaben',
+      phone: '+251911234568',
+      villageTown: 'Shambu',
+      district: 'Horo Guduru Wollega Zone',
       registrationFacilityId: 'AMGH-001',
     }
   );

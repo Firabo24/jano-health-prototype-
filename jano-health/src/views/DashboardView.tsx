@@ -27,6 +27,7 @@ import {
 import { localDb } from '../services/storage/localDatabase';
 import { syncEngine, SyncStats } from '../services/sync/syncEngine';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 import { ActiveNavTab } from '../components/layout/Sidebar';
 import { RoleWorkspaceSection } from '../components/dashboard/RoleWorkspaceSection';
 
@@ -36,7 +37,7 @@ interface DashboardViewProps {
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onSelectPatient }) => {
-  const { currentFacility } = useAuth();
+  const { currentFacility, currentUser, can } = useAuth();
   const [syncStats, setSyncStats] = React.useState<SyncStats>(syncEngine.getStats());
 
   React.useEffect(() => {
@@ -45,16 +46,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onSele
     });
   }, []);
 
-  const patients = localDb.getPatients();
-  const encounters = localDb.getEncounters();
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
+  const encounters = localDb.getEncounters().filter((record) => currentUser.role === 'system_administrator' || record.facilityId === currentFacility.id);
   const activeEncounters = encounters.filter((e) => e.status === 'in_progress');
-  const appointments = localDb.getAppointments();
-  const labOrders = localDb.getLabOrders();
+  const appointments = localDb.getAppointments().filter((record) => currentUser.role === 'system_administrator' || record.facilityId === currentFacility.id);
+  const labOrders = localDb.getLabOrders().filter((record) => currentUser.role === 'system_administrator' || record.facilityId === currentFacility.id);
   const pendingLabs = labOrders.filter((l) => l.status === 'ordered' || l.status === 'processing');
-  const radOrders = localDb.getRadiologyOrders();
+  const radOrders = localDb.getRadiologyOrders().filter((record) => currentUser.role === 'system_administrator' || record.facilityId === currentFacility.id);
   const pendingRads = radOrders.filter((r) => r.status === 'ordered' || r.status === 'scheduled');
-  const emergencyCases = localDb.getEmergencyCases().filter((e) => e.isActive);
-  const auditLogs = localDb.getAuditLogs().slice(0, 6);
+  const emergencyCases = localDb.getEmergencyCases().filter((e) => (currentUser.role === 'system_administrator' || e.facilityId === currentFacility.id) && e.isActive);
+  const auditLogs = localDb.getAuditLogs().filter((event) => currentUser.role === 'system_administrator' || event.facilityId === currentFacility.id).slice(0, 6);
 
   return (
     <div className="space-y-6 pb-12">

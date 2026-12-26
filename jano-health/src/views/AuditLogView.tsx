@@ -3,7 +3,7 @@
  * Immutable, tamper-evident audit trail for regulatory compliance & forensic verification.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Download,
   Filter,
@@ -17,8 +17,12 @@ import { localDb } from '../services/storage/localDatabase';
 import { useAuth } from '../services/security/authContext';
 
 export const AuditLogView: React.FC = () => {
-  const { currentFacility } = useAuth();
-  const [logs] = useState<AuditEvent[]>(() => localDb.getAuditLogs());
+  const { currentFacility, currentUser } = useAuth();
+  const [logs, setLogs] = useState<AuditEvent[]>(() => localDb.getAuditLogs().filter((event) => currentUser.role === 'system_administrator' || event.facilityId === currentFacility.id));
+
+  useEffect(() => {
+    setLogs(localDb.getAuditLogs().filter((event) => currentUser.role === 'system_administrator' || event.facilityId === currentFacility.id));
+  }, [currentFacility.id, currentUser.id]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLog, setSelectedLog] = useState<AuditEvent | null>(null);
 

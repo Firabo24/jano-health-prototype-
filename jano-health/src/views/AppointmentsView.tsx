@@ -3,7 +3,7 @@
  * Clinic scheduling, booking, check-in, and follow-up management.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -17,6 +17,7 @@ import { localDb } from '../services/storage/localDatabase';
 import { syncEngine } from '../services/sync/syncEngine';
 import { auditService } from '../services/audit/auditService';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 
 interface AppointmentsViewProps {
   onSelectPatient: (patientId: string) => void;
@@ -24,8 +25,12 @@ interface AppointmentsViewProps {
 
 export const AppointmentsView: React.FC<AppointmentsViewProps> = ({ onSelectPatient }) => {
   const { currentUser, currentFacility, can } = useAuth();
-  const [appointments, setAppointments] = useState<Appointment[]>(() => localDb.getAppointments());
-  const patients = localDb.getPatients();
+  const [appointments, setAppointments] = useState<Appointment[]>(() => localDb.getAppointments().filter((a) => currentUser.role === 'system_administrator' || a.facilityId === currentFacility.id));
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
+
+  useEffect(() => {
+    setAppointments(localDb.getAppointments().filter((a) => currentUser.role === 'system_administrator' || a.facilityId === currentFacility.id));
+  }, [currentFacility.id, currentUser.id]);
   const [showScheduleForm, setShowScheduleForm] = useState(false);
 
   const [newAppt, setNewAppt] = useState({
@@ -67,7 +72,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({ onSelectPati
         { reason: created.reason, scheduledTime: created.scheduledTime }
       );
 
-      setAppointments(localDb.getAppointments());
+      setAppointments(localDb.getAppointments().filter((a) => currentUser.role === 'system_administrator' || a.facilityId === currentFacility.id));
       setShowScheduleForm(false);
       setNewAppt({
         patientId: patients[0]?.id || '',
@@ -84,7 +89,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({ onSelectPati
     const updated = { ...apt, status };
     try {
       await localDb.saveAppointment(updated);
-      setAppointments(localDb.getAppointments());
+      setAppointments(localDb.getAppointments().filter((a) => currentUser.role === 'system_administrator' || a.facilityId === currentFacility.id));
       syncEngine.enqueue('APPOINTMENT_CREATED', 'Appointment', updated.id, { appointment: updated });
     } catch (err) {
       console.error('Failed to update appointment status:', err);

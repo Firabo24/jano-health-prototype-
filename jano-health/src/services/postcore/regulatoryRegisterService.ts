@@ -27,24 +27,21 @@ export class RegulatoryRegisterService {
 
   private seedBaseline() {
     const r1: ExternalRequirement = {
-      requirementId: 'req-moh-tz-dhis2-v2',
-      sourceAuthority: 'Ministry of Health — Community Health Information Office',
-      jurisdiction: 'United Republic of Tanzania',
-      publicationVersion: 'Guideline Rev 2025.1',
-      effectiveDate: '2025-01-01',
-      requirementSection: 'Section 4.2 — Offline Clinic Aggregate Transmission',
-      requirementText: 'Primary healthcare centers operating offline must cache monthly aggregate disease tallies and sync within 30 days of connectivity resumption.',
-      applicability: 'APPLICABLE',
-      applicabilityRationale: 'Jano Health operates directly in district and rural health centers in Tanzania.',
-      evidenceStatus: 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE',
-      internalEvidenceLinks: [
-        'TEST_REPORT_DHIS2_MONTHLY_CACHE_v25',
-        'EXPORT_AGGREGATE_SCHEMA_COMPLIANCE_VERIFIED',
-      ],
-      knownGaps: [],
-      reviewedBy: 'Regulatory Affairs Specialist',
-      lastReviewedAt: '2026-09-01T10:00:00Z',
-      disclaimer: 'Internal engineering evidence only. Official MOH programmatic acceptance requires bilateral district authority sign-off.',
+      requirementId: 'req-ethiopia-regulatory-mapping-pending',
+      sourceAuthority: 'Ethiopian regulatory framework — qualified legal review pending',
+      jurisdiction: 'Ethiopia',
+      publicationVersion: 'NOT_ASSESSED',
+      
+      requirementSection: 'To be determined after qualified Ethiopian legal review',
+      requirementText: 'No Ethiopia-specific legal obligation is asserted by this synthetic register entry. Applicable digital-health, health-data, privacy, interoperability, and medical-device requirements require independent local legal review.',
+      applicability: 'UNDER_EVALUATION',
+      applicabilityRationale: 'Ethiopia is the intended operating context; no formal jurisdiction-specific legal mapping or facility deployment has been completed.',
+      evidenceStatus: 'UNASSESSED',
+      internalEvidenceLinks: [],
+      knownGaps: ['Qualified Ethiopian legal review has not been completed.', 'No government acceptance, regulatory approval, or statutory compliance claim is made.'],
+      reviewedBy: 'Not assigned — qualified Ethiopian legal review required',
+      lastReviewedAt: new Date().toISOString(),
+      disclaimer: 'No statutory compliance, government approval, or official programmatic acceptance is claimed. Internal prototype tests are not legal evidence.',
     };
     this.requirements.set(r1.requirementId, r1);
 

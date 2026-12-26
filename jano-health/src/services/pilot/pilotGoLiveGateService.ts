@@ -9,6 +9,7 @@
 
 import { idbEngine } from '../storage/indexedDbEngine';
 import {
+  PilotProgram,
   PilotGoLiveGate,
   PilotGoLiveGateCheck,
   PilotLifecyclePhase,
@@ -39,82 +40,92 @@ export class PilotGoLiveGateService {
     const gateId = `gate-${siteId}-${targetPhase}`;
 
     const assessment = await pilotFacilityReadinessService.getLatestAssessment(siteId);
+    const site = await idbEngine.get<any>('pilotSites', siteId);
+    const program = site ? await idbEngine.get<PilotProgram>('pilotPrograms', site.programId) : null;
     const config = await pilotConfigurationService.getOrCreateSiteConfiguration(siteId);
+    const independentlyVerified = assessment?.evidenceProvenance === 'INDEPENDENTLY_VERIFIED' && program?.status === 'ACTIVE';
 
     const checks: PilotGoLiveGateCheck[] = [
       {
         category: 'INFRASTRUCTURE',
         description: 'Device RAM, local storage, and intranet offline LAN topology verified',
-        passed: assessment ? assessment.infrastructure.ramStorageClassOk && assessment.infrastructure.localNetworkOk : false,
-        evidenceRef: assessment ? `assessment-${assessment.assessmentId}` : 'MISSING',
+        passed: independentlyVerified && !!assessment?.infrastructure.ramStorageClassOk && !!assessment?.infrastructure.localNetworkOk,
+        evidenceRef: assessment ? 'SYNTHETIC_ONLY — no independent facility evidence' : 'MISSING',
       },
       {
         category: 'AUTHENTICATION_RBAC',
         description: 'Multi-role authentication, separation of duties, and least-privilege RBAC active',
-        passed: true,
-        evidenceRef: 'v21-auth-strict-rbac-audit',
+        passed: false,
+        evidenceRef: 'NOT_CONFIGURED — no independently verified site RBAC evidence',
       },
       {
         category: 'OFFLINE_SYNCHRONIZATION',
         description: 'Offline queue integrity, conflict resolution, and peer synchronization verified',
-        passed: true,
-        evidenceRef: 'v21-sync-queue-resilience-audit',
+        passed: false,
+        evidenceRef: 'NOT_CONFIGURED — no independently verified site synchronization evidence',
       },
       {
         category: 'BACKUP_AND_RESTORE',
         description: 'Cryptographic SHA-256 backup created and non-destructive dry-run restore drilled',
-        passed: true,
-        evidenceRef: 'v21-backup-restore-drill-2026',
+        passed: false,
+        evidenceRef: 'NOT_CONFIGURED — no facility backup/restore drill evidence',
       },
       {
         category: 'DISASTER_RECOVERY',
         description: 'Disaster recovery RPO/RTO targets defined and facility runbook verified',
-        passed: true,
-        evidenceRef: 'v21-dr-rpo-15m-rto-30m-verified',
+        passed: false,
+        evidenceRef: 'NOT_CONFIGURED — no facility disaster-recovery evidence',
       },
       {
         category: 'CLINICAL_VALIDATION',
         description: 'V22 Clinical validation gates satisfied across active clinical subsystems',
-        passed: true,
-        evidenceRef: 'v22-validation-gate-subsystems-pass',
+        passed: false,
+        evidenceRef: 'NOT_VALIDATED — no clinical validation evidence exists',
       },
       {
         category: 'SAFETY_HAZARD_REVIEW',
         description: 'All 9 core clinical hazard domains reviewed; residual risks documented and accepted',
-        passed: true,
-        evidenceRef: 'v22-safety-case-1.0.0-signed',
+        passed: false,
+        evidenceRef: 'NOT_SIGNED — no independent clinical safety approval exists',
       },
       {
         category: 'LIMITATIONS_DISCLOSURE',
         description: 'Material clinical limitations explicitly recorded and visible in UI workflow',
-        passed: true,
-        evidenceRef: 'v22-limitation-disclosure-ack',
+        passed: false,
+        evidenceRef: 'NOT_ACKNOWLEDGED — no facility-level limitation acknowledgement exists',
       },
       {
         category: 'WORKFORCE_TRAINING',
         description: 'Staff initial pilot training completion verified at >= 80% threshold',
-        passed: assessment ? assessment.workforce.trainingCompletionRate >= 80 : false,
-        evidenceRef: assessment ? `training-rate-${assessment.workforce.trainingCompletionRate}%` : 'MISSING',
+        passed: independentlyVerified && !!assessment && assessment.workforce.trainingCompletionRate >= 80,
+        evidenceRef: assessment ? 'SYNTHETIC_ONLY — training records not independently verified' : 'MISSING',
       },
       {
         category: 'COMPETENCY_ASSESSMENT',
         description: 'Staff objective clinical workflow competency independently confirmed at >= 80%',
-        passed: assessment ? assessment.workforce.competencyVerifiedRate >= 80 : false,
-        evidenceRef: assessment ? `competency-rate-${assessment.workforce.competencyVerifiedRate}%` : 'MISSING',
+        passed: independentlyVerified && !!assessment && assessment.workforce.competencyVerifiedRate >= 80,
+        evidenceRef: assessment ? 'SYNTHETIC_ONLY — competency records not independently verified' : 'MISSING',
       },
       {
         category: 'SUPPORT_AND_ESCALATION',
         description: 'Operational support coverage and emergency incident escalation protocol active',
-        passed: config.supportContacts.length > 0 && !!config.escalationPolicyId,
-        evidenceRef: `support-contacts-${config.supportContacts.length}`,
+        passed: false,
+        evidenceRef: 'NOT_VERIFIED — no operational support roster is assigned',
       },
       {
         category: 'GOVERNED_CONFIGURATION',
         description: 'Site configuration approved; critical alert suppression strictly disabled',
-        passed: config.criticalAlertSuppressionAllowed === false,
-        evidenceRef: `config-${config.version}-alerts-unsuppressible`,
+        passed: false,
+        evidenceRef: 'NOT_APPROVED — no facility governance approval exists',
       },
     ];
+
+    checks.push({
+      category: 'PILOT_PROGRAM_AUTHORIZATION',
+      description: 'A pilot program and facility authorization must be explicitly approved before any live phase.',
+      passed: program?.status === 'ACTIVE' && independentlyVerified,
+      evidenceRef: program?.status === 'ACTIVE' ? 'INDEPENDENT_VERIFICATION_REQUIRED' : 'PROGRAM_PLANNED_ONLY',
+    });
 
     const failedChecks = checks.filter((c) => !c.passed);
     const isApproved = failedChecks.length === 0;

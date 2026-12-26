@@ -15,17 +15,19 @@ import {
 } from 'lucide-react';
 import { localDb } from '../services/storage/localDatabase';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 
 interface ClinicalViewProps {
   onSelectPatient: (patientId: string) => void;
 }
 
 export const ClinicalView: React.FC<ClinicalViewProps> = ({ onSelectPatient }) => {
-  const { currentFacility } = useAuth();
-  const patients = localDb.getPatients();
-  const clinicalNotes = localDb.getClinicalNotes();
-  const vitals = localDb.getVitals();
-  const diagnoses = localDb.getDiagnoses();
+  const { currentFacility, currentUser, can } = useAuth();
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
+  const patientIds = new Set(patients.map((patient) => patient.id));
+  const clinicalNotes = localDb.getClinicalNotes().filter((note) => patientIds.has(note.patientId));
+  const vitals = localDb.getVitals().filter((vital) => patientIds.has(vital.patientId));
+  const diagnoses = localDb.getDiagnoses().filter((diagnosis) => patientIds.has(diagnosis.patientId));
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,6 @@
 /**
- * Jano Health - Clinical Core V23 Controlled Pilot Deployment,
- * Clinical Operations & Real-World Evidence Test Suite
+ * Jano Health - Prototype V23 Pilot Readiness Simulation,
+ * Synthetic Operations & Evidence Provenance Test Suite
  */
 
 import 'fake-indexeddb/auto';
@@ -32,7 +32,7 @@ function assert(condition: boolean, message: string): void {
 
 async function runV23ControlledPilotTests(): Promise<void> {
   console.log('================================================================');
-  console.log('JANO HEALTH — CLINICAL CORE V23 CONTROLLED PILOT DEPLOYMENT TESTS');
+  console.log('JANO HEALTH — V23 PILOT READINESS SIMULATION TESTS');
   console.log('================================================================');
 
   // ----------------------------------------------------------------
@@ -40,15 +40,15 @@ async function runV23ControlledPilotTests(): Promise<void> {
   // ----------------------------------------------------------------
   console.log('\n--- 1. Pilot Program & Site Lifecycle Gating ---');
   const program = await pilotProgramService.initializeBaselineProgram();
-  assert(program.status === 'ACTIVE', 'Pilot program initialized in ACTIVE state');
+  assert(program.status === 'PLANNED', 'Pilot program remains PLANNED; no live pilot is authorized');
   assert(program.protocolVersion.includes('23.0.0'), 'Program operates under versioned protocol');
 
   const site = await pilotProgramService.registerPilotSite(
     program.programId,
-    'fac-amgh-pilot',
-    'Amani Memorial General Hospital',
-    'Sister Grace (Pilot Supervisor)',
-    'Dr. Amani (Lead Safety Officer)'
+    'fac-shambu-demo-hc',
+    'Shambu Demonstration Health Centre — Synthetic Scenario',
+    'Synthetic Pilot Supervisor',
+    'Not appointed — no live pilot'
   );
   assert(site.currentPhase === 'PLANNING', 'Site registered in initial PLANNING phase');
   assert(site.phaseHistory.length === 1, 'Initial phase history recorded');
@@ -58,7 +58,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   const sitePrep = await pilotProgramService.transitionPhase(
     site.siteId,
     'PREPARATION',
-    'Sister Grace',
+    'Synthetic Pilot Supervisor',
     'Infrastructure and hardware deployment initiated'
   );
   assert(sitePrep.currentPhase === 'PREPARATION', 'Site transitioned to PREPARATION');
@@ -66,7 +66,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   const siteTrain = await pilotProgramService.transitionPhase(
     site.siteId,
     'TRAINING',
-    'Sister Grace',
+    'Synthetic Pilot Supervisor',
     'Staff training curriculum commenced'
   );
   assert(siteTrain.currentPhase === 'TRAINING', 'Site transitioned to TRAINING');
@@ -90,7 +90,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   // Suspension & Resumption controls
   const suspended = await pilotProgramService.suspendSite(
     site.siteId,
-    'Dr. Amani (Safety Officer)',
+    'Synthetic Test Reviewer',
     'Operational containment drill'
   );
   assert(suspended.isSuspended === true, 'Site successfully suspended');
@@ -99,11 +99,11 @@ async function runV23ControlledPilotTests(): Promise<void> {
 
   const resumed = await pilotProgramService.resumeSite(
     site.siteId,
-    'Dr. Amani (Safety Officer)',
+    'Synthetic Test Reviewer',
     'Containment drill concluded successfully'
   );
   assert(resumed.isSuspended === false, 'Site successfully resumed');
-  assert(resumed.currentPhase === 'MONITORED_OPERATION', 'Site transitioned to MONITORED_OPERATION');
+  assert(resumed.currentPhase === 'PLANNING', 'Site returns to PLANNING only; no live operation is resumed');
 
   // ----------------------------------------------------------------
   // 2. Pilot Facility Objective Readiness Assessment
@@ -112,7 +112,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   // First assess a deficient site (missing safety lead & low training)
   const deficientAssessment = await pilotFacilityReadinessService.assessFacilityReadiness(
     'site-deficient',
-    'Assessor Baraka',
+    'Synthetic Assessor',
     {
       workforce: {
         designatedSafetyLead: '', // Missing safety lead!
@@ -133,7 +133,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   // Now assess a fully prepared facility
   const validAssessment = await pilotFacilityReadinessService.assessFacilityReadiness(
     site.siteId,
-    'Dr. Amani (Lead Assessor)',
+    'Synthetic Assessor',
     {
       infrastructure: {
         deviceCount: 16,
@@ -145,7 +145,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
         localSyncTopology: 'HYBRID_MESH_LOCAL_PRIMARY',
       },
       workforce: {
-        designatedSafetyLead: 'Dr. Amani (Clinical Safety Officer)',
+        designatedSafetyLead: 'Synthetic Test Reviewer',
         clinicianCount: 10,
         nurseCount: 22,
         pharmacistCount: 4,
@@ -157,11 +157,11 @@ async function runV23ControlledPilotTests(): Promise<void> {
       },
     }
   );
-  assert(validAssessment.overallReadinessPassed === true, 'Prepared facility PASSES readiness assessment');
-  assert(validAssessment.blockingFactors.length === 0, 'Zero blocking factors for compliant facility');
+  assert(validAssessment.overallReadinessPassed === false, 'High synthetic inputs do not authorize facility readiness');
+  assert(validAssessment.blockingFactors.some((factor) => factor.toLowerCase().includes('synthetic')), 'Synthetic evidence is explicitly recorded as a go-live blocker');
 
   const reloadedSite = await pilotProgramService.getPilotSite(site.siteId);
-  assert(reloadedSite !== null && reloadedSite.readinessScore >= 90, 'Pilot site readiness score updated (>= 90%)');
+  assert(reloadedSite !== null && reloadedSite.readinessScore === 0, 'Persisted site readiness score remains zero until independent evidence exists');
 
   // ----------------------------------------------------------------
   // 3. Governed Pilot Configuration & Change Control
@@ -177,7 +177,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
     'CLINICAL_WORKFLOW',
     'Enable structured Maternity triage workflow for pilot ward',
     'Expanding clinical scope to maternal admissions',
-    'Sister Grace'
+    'Synthetic Pilot Supervisor'
   );
   assert(cr.status === 'PROPOSED', 'Change request submitted with PROPOSED status');
 
@@ -186,7 +186,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   try {
     await pilotConfigurationService.approveAndApplyConfigurationChange(
       cr.requestId,
-      'Dr. Amani',
+      'Synthetic Test Reviewer',
       { criticalAlertSuppressionAllowed: true as any }
     );
   } catch (err: any) {
@@ -198,7 +198,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   // Apply valid change request
   const updatedConfig = await pilotConfigurationService.approveAndApplyConfigurationChange(
     cr.requestId,
-    'Dr. Amani (Safety Officer)',
+    'Synthetic Test Reviewer',
     {
       enabledModules: [...siteConfig.enabledModules, 'MATERNITY_TRIAGE'],
     }
@@ -213,25 +213,31 @@ async function runV23ControlledPilotTests(): Promise<void> {
   const goLiveGate = await pilotGoLiveGateService.evaluateGoLiveGate(
     site.siteId,
     'CONTROLLED_LIVE',
-    'Dr. Amani (Lead Safety Officer)'
+    'Synthetic Test Reviewer'
   );
-  assert(goLiveGate.status === 'APPROVED', 'Go-Live gate APPROVED when all 12 categories satisfy prerequisites');
-  assert(goLiveGate.checks.length === 12, 'Exact 12 prerequisite categories evaluated');
-  assert(goLiveGate.reviewedBy === 'Dr. Amani (Lead Safety Officer)', 'Reviewer attribution recorded');
-  assert(goLiveGate.rejectionReasons?.length === 0, 'Zero rejection reasons on approved gate');
+  assert(goLiveGate.status === 'BLOCKED', 'Go-Live gate is BLOCKED because no independently verified site evidence exists');
+  assert(goLiveGate.checks.length === 13, 'All 13 fail-closed prerequisite categories evaluated');
+  assert(goLiveGate.reviewedBy === 'Synthetic Test Reviewer', 'Synthetic test reviewer attribution recorded');
+  assert((goLiveGate.rejectionReasons?.length ?? 0) > 0, 'Blocking reasons explain missing real-site evidence and authorization');
 
-  // Transition site to CONTROLLED_LIVE with verified gate
-  const liveSite = await pilotProgramService.transitionPhase(
-    site.siteId,
-    'CONTROLLED_LIVE',
-    'Sister Grace & Dr. Amani',
-    'Authorized go-live following gate approval',
-    true // Gate passed
-  );
-  assert(liveSite.currentPhase === 'CONTROLLED_LIVE', 'Site officially transitioned to CONTROLLED_LIVE');
+  // Even a caller-supplied true cannot bypass the program-level prototype gate.
+  let callerCannotBypass = false;
+  try {
+    await pilotProgramService.transitionPhase(
+      site.siteId,
+      'CONTROLLED_LIVE',
+      'Synthetic Test Reviewer',
+      'Attempt to bypass the blocked prototype go-live gate',
+      true
+    );
+  } catch (err: any) {
+    callerCannotBypass = true;
+    assert(err.message.includes('PLANNED only'), 'Program-level fail-closed gate rejects live transition');
+  }
+  assert(callerCannotBypass, 'Caller-supplied gatePassed=true cannot authorize live operation');
 
   // ----------------------------------------------------------------
-  // 5. Live Operations, Privacy Telemetry & Workflow Metrics
+  // 5. Synthetic Operations Simulation, Privacy Telemetry & Workflow Metrics
   // ----------------------------------------------------------------
   console.log('\n--- 5. Privacy-Preserving Telemetry & Workflow Metrics ---');
   const telem = await pilotOperationsService.recordDeviceTelemetry(
@@ -273,9 +279,9 @@ async function runV23ControlledPilotTests(): Promise<void> {
   assert(supportCase.status === 'OPEN', 'Support case logged as OPEN');
 
   // Data Quality Audit
-  const dqa = await pilotOperationsService.runDataQualityAudit(site.siteId, 'Data Steward Mussa');
-  assert(dqa.completenessScore >= 95, 'Data quality completeness score verified (>= 95%)');
-  assert(dqa.duplicatesFound === 0, 'Zero duplicate patients verified');
+  const dqa = await pilotOperationsService.runDataQualityAudit(site.siteId, 'Synthetic Data Steward');
+  assert(dqa.completenessScore >= 95, 'Synthetic data-quality scenario score calculated; not a real-site audit');
+  assert(dqa.duplicatesFound === 0, 'Synthetic duplicate-check result only; no live patient registry is connected');
 
   // ----------------------------------------------------------------
   // 6. Incident Management & Escalation Operations
@@ -288,7 +294,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
     'Duplicate allergy entry detected during rapid intake',
     'Temporary ambiguity in chart allergy section resolved by clinician override',
     'Potential delayed order entry',
-    'Nurse Juma',
+    'Synthetic Nurse',
     'MEDICATION_PRESCRIBING'
   );
   assert(incident.severity === 'P1_HIGH', 'Incident logged with P1_HIGH severity');
@@ -297,7 +303,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   const escalation = await pilotIncidentEscalationService.escalateIncident(
     incident.incidentId,
     'SAFETY_OFFICER',
-    'Sister Grace',
+    'Synthetic Pilot Supervisor',
     'Clinical workflow clarification needed for allergy documentation'
   );
   assert(escalation.level === 'SAFETY_OFFICER', 'Incident escalated to SAFETY_OFFICER');
@@ -305,8 +311,8 @@ async function runV23ControlledPilotTests(): Promise<void> {
   const contained = await pilotIncidentEscalationService.applyContainmentAndCAPA(
     incident.incidentId,
     'Clinician human verification prompt enforced prior to submit',
-    'CAPA-TZ-2026-08',
-    'Dr. Amani'
+    'CAPA-ET-DEMO-2026-08',
+    'Synthetic Test Reviewer'
   );
   assert(contained.status === 'CAPA_PENDING', 'Incident transitioned to CAPA_PENDING');
 
@@ -315,7 +321,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   try {
     await pilotIncidentEscalationService.closeIncident(
       incident.incidentId,
-      'Dr. Amani',
+      'Synthetic Test Reviewer',
       false // noPatientHarmConfirmed = false
     );
   } catch (err: any) {
@@ -326,11 +332,11 @@ async function runV23ControlledPilotTests(): Promise<void> {
 
   const closed = await pilotIncidentEscalationService.closeIncident(
     incident.incidentId,
-    'Dr. Amani (Safety Officer)',
+    'Synthetic Test Reviewer',
     true // Confirmed zero patient harm
   );
-  assert(closed.status === 'CLOSED', 'Incident formally CLOSED with Safety Officer signoff');
-  assert(closed.noPatientHarmConfirmed === true, 'Absence of patient harm confirmed');
+  assert(closed.status === 'CLOSED', 'Synthetic incident workflow closed by a test actor');
+  assert(closed.noPatientHarmConfirmed === true, 'No real patient-harm conclusion is made by this synthetic test');
 
   // ----------------------------------------------------------------
   // 7. Operational Kill-Switch & Emergency Care Protection
@@ -340,12 +346,12 @@ async function runV23ControlledPilotTests(): Promise<void> {
     site.siteId,
     'DISABLE_AI',
     'ai-clinical-soap-summary',
-    'Dr. Amani (Clinical Safety Officer)',
+    'Synthetic Test Reviewer',
     'Routine safety drill of AI capability kill-switch'
   );
   assert(ksEvent.action === 'DISABLE_AI', 'Kill-switch action DISABLE_AI executed');
   assert(ksEvent.emergencyCareProtected === true, 'HARD INVARIANT: Emergency clinical care protected during kill switch');
-  assert(ksEvent.auditSignature.startsWith('KS_SIG_'), 'Cryptographic audit signature generated');
+  assert(ksEvent.auditSignature.startsWith('KS_SIG_'), 'Synthetic audit marker recorded; not a PKI digital signature');
 
   // ----------------------------------------------------------------
   // 8. Supervised AI Advisory Governance
@@ -362,7 +368,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
     site.siteId,
     'ai-clinical-soap-summary',
     'OVERRIDDEN',
-    'Dr. Amani',
+    'Synthetic Test Reviewer',
     'Adjusted differential diagnosis based on physical examination findings'
   );
   assert(reviewRecorded.totalAdvisoriesIssued === 1, 'Total advisory count incremented');
@@ -372,26 +378,29 @@ async function runV23ControlledPilotTests(): Promise<void> {
   const groundingDisabled = await pilotAIGovernanceService.flagGroundingFailureAndDisable(
     site.siteId,
     'ai-clinical-soap-summary',
-    'Dr. Amani',
+    'Synthetic Test Reviewer',
     'Model output referenced non-existent drug formulary tier'
   );
   assert(groundingDisabled.immediateDisableTriggered === true, 'Immediate disablement triggered upon grounding failure');
   assert(groundingDisabled.groundingFailureCount === 1, 'Grounding failure count tracked');
 
   // ----------------------------------------------------------------
-  // 9. Real-World Evidence (RWE) Collection & Integrity
+  // 9. Synthetic Evidence Artifact Integrity
   // ----------------------------------------------------------------
-  console.log('\n--- 9. Real-World Evidence (RWE) & Cryptographic Sealing ---');
+  console.log('\n--- 9. Synthetic Evidence Artifacts & Integrity Checks ---');
   const rweObserved = await pilotRealWorldEvidenceService.recordEvidenceArtifact(
     site.siteId,
     'OFFLINE_RESILIENCE',
-    'PILOT_OBSERVED',
-    'Continuous 48-Hour Offline Clinical Intake Without Connectivity Loss',
+    'SYNTHETIC',
+    'Synthetic 48-hour offline intake scenario — not observed at a real facility',
     { offlineHours: 48, consultsProcessed: 120, syncConflictRatePct: 0 },
-    'Field Monitor Baraka'
+    'Synthetic Test Engineer'
   );
-  assert(rweObserved.provenance === 'PILOT_OBSERVED', 'Observed evidence marked as PILOT_OBSERVED');
-  assert(pilotRealWorldEvidenceService.verifyArtifactIntegrity(rweObserved), 'Evidence cryptographically verified with SHA-256 seal');
+  assert(rweObserved.provenance === 'SYNTHETIC', 'Prototype accepts only SYNTHETIC evidence provenance');
+  assert(await pilotRealWorldEvidenceService.verifyArtifactIntegrity(rweObserved), 'Synthetic artifact SHA-256 checksum recomputes; this does not validate clinical evidence');
+  assert(rweObserved.verifiedAgainstSafetyCase === false, 'Synthetic artifacts are never marked as safety-case verified');
+  const tamperedArtifact = { ...rweObserved, metrics: { ...rweObserved.metrics, simulatedOfflineHours: 49 } };
+  assert(!(await pilotRealWorldEvidenceService.verifyArtifactIntegrity(tamperedArtifact)), 'Tampered synthetic artifact fails SHA-256 integrity verification');
 
   const rweSynthetic = await pilotRealWorldEvidenceService.recordEvidenceArtifact(
     site.siteId,
@@ -404,7 +413,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
   assert(rweSynthetic.provenance === 'SYNTHETIC', 'Synthetic data clearly separated as SYNTHETIC provenance');
 
   const allArtifacts = await pilotRealWorldEvidenceService.listArtifacts(site.siteId);
-  assert(allArtifacts.length >= 2, 'Multiple RWE artifacts persisted');
+  assert(allArtifacts.length >= 2, 'Multiple synthetic artifacts persisted');
 
   // ----------------------------------------------------------------
   // 10. Governed Pilot Report Generation & Expansion Gate
@@ -412,19 +421,19 @@ async function runV23ControlledPilotTests(): Promise<void> {
   console.log('\n--- 10. Governed Pilot Reports & Multi-Factorial Decisions ---');
   const siteReport = await pilotReportService.generateSitePilotReport(
     site.siteId,
-    'Dr. Amani (Safety Lead)'
+    'Synthetic Test Reviewer'
   );
-  assert(siteReport.softwareVersion === '23.0.0', 'Report captures exact software version 23.0.0');
+  assert(siteReport.softwareVersion.includes('23.0.0'), 'Report captures the prototype protocol version');
   assert(siteReport.disclaimers.length >= 3, 'Mandatory clinical efficacy disclaimers included');
   assert(siteReport.aiGovernanceSummary.autonomousMutationsAttempted === 0, 'HARD INVARIANT: Zero autonomous mutations documented');
-  assert(siteReport.reportHash.startsWith('sha256_'), 'Site report sealed with SHA-256 hash');
+  assert(siteReport.reportHash.startsWith('sha256_'), 'Synthetic report digest generated; not a PKI signature');
 
   const programReport = await pilotReportService.generateProgramLevelReport(
     program.programId,
-    'Sister Grace (Program Director)'
+    'Synthetic Program Reviewer'
   );
   assert(programReport.totalSites >= 1, 'Program report compiles across pilot facilities');
-  assert(programReport.totalOfflineHours > 0, 'Program captures aggregated offline resilience hours');
+  assert(programReport.totalOfflineHours > 0, 'Program report aggregates simulated offline hours only');
 
   // ----------------------------------------------------------------
   // 11. RBAC & Separation of Duties

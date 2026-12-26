@@ -44,20 +44,20 @@ export class MultiSiteEvidencePacketService {
       participatingSitesCount: 3,
       siteSummaries: [
         {
-          siteId: 'site-amani-01',
-          facilityName: 'Amani Medical Center',
+          siteId: 'site-shambu-demo-01',
+          facilityName: 'Shambu Demonstration Health Centre',
           maturityLevel: 'LEVEL_4_VALIDATED',
           offlineHoursRecorded: 142.5,
         },
         {
-          siteId: 'site-kilima-02',
-          facilityName: 'Kilima Health Center',
+          siteId: 'site-addis-demo-02',
+          facilityName: 'Addis Ababa Health Center',
           maturityLevel: 'LEVEL_3_STABLE',
           offlineHoursRecorded: 298.0,
         },
         {
-          siteId: 'site-ziwa-03',
-          facilityName: 'Ziwa Primary Care Post',
+          siteId: 'site-ambo-demo-03',
+          facilityName: 'Ambo Primary Care Post',
           maturityLevel: 'LEVEL_2_OPERATIONAL',
           offlineHoursRecorded: 380.2,
         },

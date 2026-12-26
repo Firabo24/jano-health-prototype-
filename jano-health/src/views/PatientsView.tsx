@@ -3,7 +3,7 @@
  * Advanced patient lookup, triage categorization, filtering, and registration.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -30,26 +30,31 @@ interface PatientsViewProps {
   onSelectPatient: (patientId: string) => void;
   externalSearchQuery?: string;
   onRegisterPatient?: () => void;
+  refreshVersion?: number;
 }
 
 export const PatientsView: React.FC<PatientsViewProps> = ({
   onSelectPatient,
   externalSearchQuery = '',
   onRegisterPatient,
+  refreshVersion = 0,
 }) => {
   const { currentFacility, currentUser, can } = useAuth();
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery);
   const [triageFilter, setTriageFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const canReadPatients = can('patient:read');
-  const loadVisiblePatients = () => canReadPatients
-    ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role)
-    : [];
+  const loadVisiblePatients = useCallback(
+    () => canReadPatients
+      ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role)
+      : [],
+    [canReadPatients, currentFacility.id, currentUser.id, currentUser.role]
+  );
   const [patients, setPatients] = useState<Patient[]>(loadVisiblePatients);
 
   useEffect(() => {
     setPatients(loadVisiblePatients());
-  }, [currentFacility.id, currentUser.id, canReadPatients]);
+  }, [loadVisiblePatients, refreshVersion]);
 
   const refreshList = () => setPatients(loadVisiblePatients());
 
@@ -79,7 +84,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
       {/* Top Header & Registration Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">Master Patient Index</h1>
+          <h1 className="text-xl font-bold text-white tracking-tight">Facility Patient Registry</h1>
           <p className="text-xs text-slate-400">
             Patient records available to {currentFacility.name}
           </p>

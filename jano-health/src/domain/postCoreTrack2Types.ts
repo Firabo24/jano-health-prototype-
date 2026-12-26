@@ -152,8 +152,9 @@ export interface TraceLink {
   targetId: string;
   targetType: 'DESIGN' | 'CODE' | 'TEST' | 'EMPIRICAL_LOG' | 'ASSESSMENT';
   relationship: TraceLinkType;
-  verifiedBy: string;
-  verifiedAt: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  verificationStatus: 'UNVERIFIED' | 'VERIFIED';
 }
 
 export interface EvidenceArtifact {
@@ -168,6 +169,7 @@ export interface EvidenceArtifact {
   verifiedByAssessorId?: string;
   verifiedAt?: string;
   isTamperEvident: boolean;
+  verificationStatus: 'UNVERIFIED' | 'VERIFIED';
 }
 
 export interface TraceabilityMatrix {
@@ -313,7 +315,7 @@ export interface CybersecurityAssuranceRecord {
   penetrationTestStatus: 'CONDUCTED_BY_INDEPENDENT_TESTER' | 'INTERNAL_SCAN_ONLY' | 'NOT_CONDUCTED';
   vulnerabilities: DisclosedVulnerability[];
   rawDigestDistinguishedFromDigitalSignature: boolean; // MUST be true
-  verifiedAt: string;
+  verifiedAt?: string;
 }
 
 // ============================================================================
@@ -325,7 +327,8 @@ export interface PrivacyImpactAssessmentRecord {
   facilityScope: string;
   dataResidencyCountry: string;
   crossBorderTransferAllowed: boolean; // Generally false in sovereign health
-  statutoryRetentionYears: number; // 20 years for clinical records
+  statutoryRetentionYears?: number; // Must be set only after qualified jurisdiction-specific legal review
+  retentionPolicyStatus: 'NOT_ASSESSED' | 'REVIEWED';
   rightToErasureBalancedWithMedicalLegalRetention: boolean;
   pseudonymizationForSecondaryAnalyticsVerified: boolean;
   assessmentResult: 'SATISFACTORY' | 'REMEDIATION_REQUIRED';

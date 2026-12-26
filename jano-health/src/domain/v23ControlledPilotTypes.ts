@@ -62,7 +62,7 @@ export interface PilotProgram {
   protocolVersion: string;
   governingSafetyOfficer: string;
   targetFacilities: string[];
-  status: 'ACTIVE' | 'PAUSED' | 'CONCLUDED';
+  status: 'PLANNED' | 'ACTIVE' | 'PAUSED' | 'CONCLUDED';
   createdAt: string;
   lastReviewedAt: string;
 }
@@ -130,6 +130,8 @@ export interface PilotSiteAssessment {
     technicalOwner: string;
     incidentContactsConfigured: boolean;
   };
+  evidenceProvenance: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
+  simulatedReadinessScore?: number;
   overallReadinessPassed: boolean;
   blockingFactors: string[];
 }

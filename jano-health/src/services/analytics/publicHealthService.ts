@@ -178,10 +178,10 @@ export class PublicHealthIntelligenceService {
         description: s.description,
         state: s.status,
       })),
-      operationalConstraints: ['Uvinza Health Center acute emergency load elevated'],
+      operationalConstraints: ['Shambu Health Center acute emergency load elevated'],
       supplyRisks: ['Amoxicillin 500mg buffer below 25-day threshold'],
       aiNarrative: {
-        summary: `During ${params.reportingPeriod}, outpatient attendance remained steady with a 12% increase in acute pediatric consultations. Referral completion between Uvinza and Kigoma hospital met quality targets.`,
+        summary: `Synthetic demonstration narrative for ${params.reportingPeriod}: outpatient attendance, pediatric consultation trends, and referral completion are not connected to live facility reporting and must not be interpreted as observed outcomes. Referral completion between Shambu and Addis Ababa hospital met quality targets.`,
         citedMetrics: ['METRIC_ENCOUNTERS_TOTAL', 'METRIC_REFERRAL_COMPLETION_RATE'],
         generatedAt: new Date().toISOString(),
         model: 'gemini-3.8-flash',

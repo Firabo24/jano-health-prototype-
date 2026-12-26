@@ -30,7 +30,7 @@ export class InteroperabilityTrainingService {
       testId: 'test-fhir-r4-patient-bundle',
       protocol: 'FHIR_R4',
       profileUri: 'http://hl7.org/fhir/StructureDefinition/Bundle',
-      endpointUrl: 'http://localhost:3000/api/fhir/Bundle',
+      endpointUrl: 'https://fhir-demo.example.invalid/Bundle',
       executionMode: 'OFFLINE_SYNTACTIC_VALIDATION',
       testResult: 'PASSED',
       conformanceFindings: [
@@ -44,36 +44,34 @@ export class InteroperabilityTrainingService {
 
     // Workforce Training Record
     const tr1: WorkforceTrainingRecord = {
-      trainingRecordId: 'train-rec-dr-mkwawa-01',
+      trainingRecordId: 'train-rec-dr-elias-01',
       userId: 'usr-clin-001',
-      userName: 'Dr. Joseph Ndunguru, MD',
+      userName: 'Dr. Elias Kebede (synthetic profile)',
       role: 'physician',
-      facilityId: 'fac-amgh',
+      facilityId: 'fac-shambu-demo-hc',
       moduleCode: 'MOD-CLIN-01-OFFLINE-CORE',
       moduleTitle: 'Offline-First Clinical Documentation & Safety Fallback Procedures',
-      completionDate: '2026-08-25T16:00:00Z',
-      competencyScorePercent: 98,
-      isCompetencyVerified: true,
-      supervisedHoursCompleted: 16,
-      supervisedBy: 'Dr. Amina Said, CSO',
-      unsupervisedClinicalAccessApproved: true,
+      competencyScorePercent: 0,
+      isCompetencyVerified: false,
+      supervisedHoursCompleted: 0,
+      trainingStatus: 'PLANNED',
+      unsupervisedClinicalAccessApproved: false,
     };
     this.trainingRecords.set(tr1.trainingRecordId, tr1);
 
     const tr2: WorkforceTrainingRecord = {
-      trainingRecordId: 'train-rec-nurse-mwamba-02',
+      trainingRecordId: 'train-rec-nurse-hana-02',
       userId: 'usr-nurse-002',
-      userName: 'Nurse Grace Mwamba',
+      userName: 'Nurse Hana Worku (synthetic profile)',
       role: 'nurse',
       facilityId: 'fac-amgh',
       moduleCode: 'MOD-TRIAGE-02-RED-FLAGS',
       moduleTitle: 'Emergency Acute Triage & Pediatric Weight-Clamping Verification',
-      completionDate: '2026-08-26T14:30:00Z',
-      competencyScorePercent: 95,
-      isCompetencyVerified: true,
-      supervisedHoursCompleted: 12,
-      supervisedBy: 'Dr. Joseph Ndunguru, MD',
-      unsupervisedClinicalAccessApproved: true,
+      competencyScorePercent: 0,
+      isCompetencyVerified: false,
+      supervisedHoursCompleted: 0,
+      trainingStatus: 'PLANNED',
+      unsupervisedClinicalAccessApproved: false,
     };
     this.trainingRecords.set(tr2.trainingRecordId, tr2);
   }
@@ -100,17 +98,18 @@ export class InteroperabilityTrainingService {
   }
 
   public recordTrainingCompletion(
-    input: Omit<WorkforceTrainingRecord, 'unsupervisedClinicalAccessApproved'>
+    input: Omit<WorkforceTrainingRecord, 'unsupervisedClinicalAccessApproved' | 'trainingStatus'>
   ): WorkforceTrainingRecord {
-    // HARD INVARIANT: Cannot grant unsupervised access if score < 80% or competency unverified or supervised hours < 8
-    const canApprove =
-      input.competencyScorePercent >= 80 &&
-      input.isCompetencyVerified &&
-      input.supervisedHoursCompleted >= 8;
-
+    // Prototype safety gate: callers cannot self-certify training or clinical competency.
     const record: WorkforceTrainingRecord = {
       ...input,
-      unsupervisedClinicalAccessApproved: canApprove,
+      completionDate: undefined,
+      competencyScorePercent: 0,
+      isCompetencyVerified: false,
+      supervisedHoursCompleted: 0,
+      supervisedBy: undefined,
+      trainingStatus: 'PENDING_VERIFICATION',
+      unsupervisedClinicalAccessApproved: false,
     };
 
     this.trainingRecords.set(record.trainingRecordId, record);

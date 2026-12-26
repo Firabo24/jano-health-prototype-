@@ -42,17 +42,17 @@ import { ClinicalActorContext } from '../src/services/clinical/clinicalTransacti
 import { sha256, canonicalJson } from '../src/domain/eventIntegrity';
 
 // Test Principals across clinical and radiology roles
-const doctorKwame: ClinicalActorContext = {
-  userId: 'usr_doc_kwame',
-  userName: 'Dr. Kwame Antwi',
+const doctorElias: ClinicalActorContext = {
+  userId: 'usr_doc_elias',
+  userName: 'Dr. Elias Kebede',
   userRole: 'physician',
   facilityId: 'AMGH-001',
   deviceId: 'tablet-doc-01',
 };
 
-const radiologistMensah: ClinicalActorContext = {
-  userId: 'usr_rad_mensah',
-  userName: 'Dr. Anthony Mensah, Radiologist',
+const radiologistNebil: ClinicalActorContext = {
+  userId: 'usr_rad_nebil',
+  userName: 'Dr. Nebil Kemal, Radiologist',
   userRole: 'radiologist',
   facilityId: 'AMGH-001',
   deviceId: 'workstation-rad-01',
@@ -96,10 +96,10 @@ async function runTestSuite() {
 
   // Register a designated test patient
   const patientAdminPrincipal: AuthenticatedPrincipal = {
-    id: doctorKwame.userId,
-    fullName: doctorKwame.userName,
-    role: doctorKwame.userRole as any,
-    facilityId: doctorKwame.facilityId,
+    id: doctorElias.userId,
+    fullName: doctorElias.userName,
+    role: doctorElias.userRole as any,
+    facilityId: doctorElias.facilityId,
   };
 
   const patientResult = await patientService.registerPatient(
@@ -164,13 +164,13 @@ async function runTestSuite() {
     notes: 'Patient can stand upright for PA projection.',
   };
 
-  const createdOrder = await radiologyWorkflowService.orderRadiology(radOrderParams, doctorKwame);
+  const createdOrder = await radiologyWorkflowService.orderRadiology(radOrderParams, doctorElias);
   assert(!!createdOrder.id, 'Radiology order created successfully with aggregate ID');
   assert(createdOrder.status === 'PLACED', 'Initial order status is strictly PLACED');
   assert(createdOrder.orderNumber!.startsWith('RAD-ORD-'), `Order assigned valid checksummed order number: ${createdOrder.orderNumber}`);
   assert(createdOrder.priority === 'urgent', 'Urgent priority preserved');
   assert(createdOrder.patientId === testPatientId, 'Order correctly bound to patient ID');
-  assert(createdOrder.orderingClinicianId === doctorKwame.userId, 'Ordering clinician ID bound to Kwame');
+  assert(createdOrder.orderingClinicianId === doctorElias.userId, 'Ordering clinician ID bound to Elias');
 
   // RBAC Boundary: Registration clerk cannot place radiology requisitions
   let unauthorizedOrderCaught = false;
@@ -191,7 +191,7 @@ async function runTestSuite() {
         modality: 'XR',
         bodySite: 'Chest',
       } as any,
-      doctorKwame
+      doctorElias
     );
   } catch (err: any) {
     missingIndicationCaught = true;
@@ -207,7 +207,7 @@ async function runTestSuite() {
       bodySite: 'Abdomen',
       clinicalIndication: 'Right upper quadrant pain',
     },
-    doctorKwame
+    doctorElias
   );
   assert(orderToCancel.status === 'PLACED', 'Auxiliary order placed for cancellation test');
 
@@ -216,7 +216,7 @@ async function runTestSuite() {
       orderId: orderToCancel.id,
       cancellationReason: 'Patient self-referred to regional hospital for emergency surgical evaluation',
     },
-    doctorKwame
+    doctorElias
   );
   assert(cancelledOrder.status === 'CANCELLED', 'Order successfully transitioned to CANCELLED');
   assert(cancelledOrder.notes!.includes('Patient self-referred'), 'Structured cancellation reason persisted in order notes');
@@ -224,7 +224,7 @@ async function runTestSuite() {
   // Cancellation requires mandatory reason
   let emptyCancelReasonCaught = false;
   try {
-    await radiologyWorkflowService.cancelRadiologyOrder({ orderId: createdOrder.id, cancellationReason: ' ' }, doctorKwame);
+    await radiologyWorkflowService.cancelRadiologyOrder({ orderId: createdOrder.id, cancellationReason: ' ' }, doctorElias);
   } catch (err: any) {
     emptyCancelReasonCaught = true;
     assert(err.message.includes('reason is mandatory') || err.message.includes('required'), 'Integrity: Order cancellation without explicit justification is rejected fail-closed');
@@ -354,10 +354,10 @@ async function runTestSuite() {
     criticalFinding: true,
   };
 
-  const draftedReport = await radiologyWorkflowService.draftReport(draftParams, radiologistMensah);
+  const draftedReport = await radiologyWorkflowService.draftReport(draftParams, radiologistNebil);
   assert(!!draftedReport.id, 'Draft report created with aggregate ID');
   assert(draftedReport.status === 'DRAFT', 'Initial report status is DRAFT');
-  assert(draftedReport.radiologistId === radiologistMensah.userId, 'Report bound to interpreting radiologist ID');
+  assert(draftedReport.radiologistId === radiologistNebil.userId, 'Report bound to interpreting radiologist ID');
   assert(draftedReport.criticalFinding === true, 'Critical finding flag preserved in draft');
 
   // -------------------------------------------------------------
@@ -378,7 +378,7 @@ async function runTestSuite() {
     criticalFindingDescription: 'Active cavitary lung lesion highly suspicious for tuberculosis with airborne transmission risk.',
   };
 
-  const { report: finalizedReport, criticalFinding } = await radiologyWorkflowService.finalizeReport(finalizeParams, radiologistMensah);
+  const { report: finalizedReport, criticalFinding } = await radiologyWorkflowService.finalizeReport(finalizeParams, radiologistNebil);
   assert(finalizedReport.status === 'FINAL', 'Report transitioned to FINAL status');
   assert(!!finalizedReport.signedAt, 'Digital signature timestamp recorded');
   assert(!!finalizedReport.integrityHash, 'Report sealed with SHA-256 integrity hash');
@@ -392,7 +392,7 @@ async function runTestSuite() {
     studyId: finalizedReport.studyId,
     orderId: finalizedReport.orderId,
     patientId: finalizedReport.patientId,
-    radiologistId: radiologistMensah.userId,
+    radiologistId: radiologistNebil.userId,
     findings: finalizedReport.findings.trim(),
     impression: finalizedReport.impression.trim(),
     criticalFinding: true,
@@ -435,7 +435,7 @@ async function runTestSuite() {
     newCriticalFinding: true,
   };
 
-  const amendedReport = await radiologyWorkflowService.amendReport(amendParams, radiologistMensah);
+  const amendedReport = await radiologyWorkflowService.amendReport(amendParams, radiologistNebil);
   assert(amendedReport.status === 'AMENDED', 'Report status transitioned to AMENDED');
   assert(amendedReport.version === (finalizedReport.version || 1) + 1, 'Report version incremented upon formal amendment');
   assert(amendedReport.amendmentHistory?.length === 1, 'Amendment history contains 1 immutable lineage record');
@@ -453,7 +453,7 @@ async function runTestSuite() {
         newImpression: 'Some impression',
         amendmentReason: ' ',
       },
-      radiologistMensah
+      radiologistNebil
     );
   } catch (err: any) {
     emptyAmendReasonCaught = true;
@@ -474,13 +474,13 @@ async function runTestSuite() {
     findingId: criticalFinding!.id,
     actionTaken: 'Patient moved to airborne isolation room 4. Sputum GeneXpert ordered stat. Initiated contact tracing.',
     communicationMethod: 'DIRECT_PHONE_CALL',
-    notes: 'Dr. Kwame Antwi notified directly by Radiologist Mensah at 11:15 AM.',
+    notes: 'Dr. Elias Kebede notified directly by Radiologist Bekele at 11:15 AM.',
   };
 
-  const acknowledgedFinding = await radiologyWorkflowService.acknowledgeCriticalFinding(acknowledgeParams, doctorKwame);
+  const acknowledgedFinding = await radiologyWorkflowService.acknowledgeCriticalFinding(acknowledgeParams, doctorElias);
   assert(acknowledgedFinding.acknowledged === true, 'Critical finding marked as acknowledged');
   assert(!!acknowledgedFinding.acknowledgedAt, 'Acknowledgment timestamp permanently recorded');
-  assert(acknowledgedFinding.acknowledgedById === doctorKwame.userId, 'Acknowledged bound to Dr. Kwame ID');
+  assert(acknowledgedFinding.acknowledgedById === doctorElias.userId, 'Acknowledged bound to Dr. Elias ID');
   assert(acknowledgedFinding.actionTaken.includes('airborne isolation room 4'), 'Emergency clinical action taken persisted');
 
   // Cannot acknowledge without documenting action taken
@@ -495,14 +495,14 @@ async function runTestSuite() {
         facilityId: 'AMGH-001',
         description: 'Tension Pneumothorax',
       },
-      doctorKwame
+      doctorElias
     );
     await radiologyWorkflowService.acknowledgeCriticalFinding(
       {
         findingId: freshCritFinding.id,
         actionTaken: '   ',
       },
-      doctorKwame
+      doctorElias
     );
   } catch (err: any) {
     emptyActionTakenCaught = true;

@@ -49,9 +49,9 @@ async function runNetworkFoundationTests() {
     dateOfBirth: '1992-04-15',
     gender: 'female',
     sex: 'female',
-    villageTown: 'Uvinza',
-    district: 'Uvinza',
-    primaryFacilityId: 'fac-uvinza-hc',
+    villageTown: 'Shambu',
+    district: 'Shambu',
+    primaryFacilityId: 'fac-shambu-demo-hc',
     patientStatus: 'ACTIVE',
     triageUrgency: 'routine',
     version: 1,
@@ -132,12 +132,12 @@ async function runNetworkFoundationTests() {
   try {
     console.log('[TEST 2] Network Policy Engine Deny-by-Default...');
 
-    // Allowed case: Referral between Uvinza and Kigoma Hospital
+    // Allowed case: Referral between Shambu and Addis Ababa Hospital
     const allowedEval = networkExchangePolicyEngine.evaluatePolicy({
-      sourceNodeId: 'node-uvinza-01',
-      destinationNodeId: 'node-kigoma-01',
-      sourceFacilityId: 'fac-uvinza-hc',
-      destinationFacilityId: 'fac-kigoma-dh',
+      sourceNodeId: 'node-shambu-01',
+      destinationNodeId: 'node-addis-ababa-01',
+      sourceFacilityId: 'fac-shambu-demo-hc',
+      destinationFacilityId: 'fac-addis-ababa-demo-referral',
       purpose: 'REFERRAL',
       resourceType: 'Referral',
       direction: 'OUTBOUND',
@@ -148,10 +148,10 @@ async function runNetworkFoundationTests() {
 
     // Denied case: No policy for unapproved purpose
     const deniedPurposeEval = networkExchangePolicyEngine.evaluatePolicy({
-      sourceNodeId: 'node-uvinza-01',
-      destinationNodeId: 'node-kigoma-01',
-      sourceFacilityId: 'fac-uvinza-hc',
-      destinationFacilityId: 'fac-kigoma-dh',
+      sourceNodeId: 'node-shambu-01',
+      destinationNodeId: 'node-addis-ababa-01',
+      sourceFacilityId: 'fac-shambu-demo-hc',
+      destinationFacilityId: 'fac-addis-ababa-demo-referral',
       purpose: 'OPERATIONS',
       resourceType: 'DocumentReference',
       direction: 'OUTBOUND',
@@ -163,10 +163,10 @@ async function runNetworkFoundationTests() {
 
     // Denied case: Oversized payload exceeding policy max
     const oversizedEval = networkExchangePolicyEngine.evaluatePolicy({
-      sourceNodeId: 'node-uvinza-01',
-      destinationNodeId: 'node-kigoma-01',
-      sourceFacilityId: 'fac-uvinza-hc',
-      destinationFacilityId: 'fac-kigoma-dh',
+      sourceNodeId: 'node-shambu-01',
+      destinationNodeId: 'node-addis-ababa-01',
+      sourceFacilityId: 'fac-shambu-demo-hc',
+      destinationFacilityId: 'fac-addis-ababa-demo-referral',
       purpose: 'REFERRAL',
       resourceType: 'Referral',
       direction: 'OUTBOUND',
@@ -190,11 +190,11 @@ async function runNetworkFoundationTests() {
     console.log('[TEST 3] Scenario A & B: Offline Store-and-Forward & Reconnect Drain...');
 
     // Scenario A: Source facility goes offline
-    localNetworkTransport.simulateNodeOffline('node-uvinza-01', true);
+    localNetworkTransport.simulateNodeOffline('node-shambu-01', true);
 
     const queuedMsg = await networkExchangeEngine.sendExchange(
-      'node-uvinza-01',
-      'node-kigoma-01',
+      'node-shambu-01',
+      'node-addis-ababa-01',
       'REFERRAL',
       'Referral',
       'ref-offline-001',
@@ -206,7 +206,7 @@ async function runNetworkFoundationTests() {
       {
         authorId: 'usr-physician-sarah',
         authorRole: 'physician',
-        authorFacilityId: 'fac-uvinza-hc',
+        authorFacilityId: 'fac-shambu-demo-hc',
         purpose: 'REFERRAL',
       }
     );
@@ -215,7 +215,7 @@ async function runNetworkFoundationTests() {
     assert.ok(queuedMsg.queuedAt, 'Must have queued timestamp');
 
     // Scenario B: Source facility reconnects and queue drains
-    localNetworkTransport.simulateNodeOffline('node-uvinza-01', false);
+    localNetworkTransport.simulateNodeOffline('node-shambu-01', false);
 
     const drainResult = await networkExchangeEngine.drainQueue();
     assert.ok(drainResult.delivered >= 1, 'Reconnection drain must deliver queued messages');
@@ -238,11 +238,11 @@ async function runNetworkFoundationTests() {
     console.log('[TEST 4] Scenario C & J: Destination Outage & Dead-Letter Transition...');
 
     // Scenario C: Destination node is offline
-    localNetworkTransport.simulateNodeOffline('node-kigoma-01', true);
+    localNetworkTransport.simulateNodeOffline('node-addis-ababa-01', true);
 
     const msgWithFewRetries = await networkExchangeEngine.sendExchange(
-      'node-uvinza-01',
-      'node-kigoma-01',
+      'node-shambu-01',
+      'node-addis-ababa-01',
       'REFERRAL',
       'Referral',
       'ref-dead-001',
@@ -253,7 +253,7 @@ async function runNetworkFoundationTests() {
       {
         authorId: 'usr-physician-sarah',
         authorRole: 'physician',
-        authorFacilityId: 'fac-uvinza-hc',
+        authorFacilityId: 'fac-shambu-demo-hc',
         purpose: 'REFERRAL',
         maxRetries: 2, // low max for quick test
       }
@@ -279,7 +279,7 @@ async function runNetworkFoundationTests() {
     assert.strictEqual(requeued.currentState, 'QUEUED');
 
     // Restore destination
-    localNetworkTransport.simulateNodeOffline('node-kigoma-01', false);
+    localNetworkTransport.simulateNodeOffline('node-addis-ababa-01', false);
 
     console.log('  ✓ PASS: Durable retry policy, dead-letter transition, and operator intervention verified.');
     passedTests++;
@@ -305,10 +305,10 @@ async function runNetworkFoundationTests() {
     const testMsg: NetworkExchangeMessage = {
       messageId: 'NET-MSG-DUP-01',
       exchangeId: 'EXC-DUP-01',
-      sourceNodeId: 'node-uvinza-01',
-      destinationNodeId: 'node-kigoma-01',
-      sourceFacilityId: 'fac-uvinza-hc',
-      destinationFacilityId: 'fac-kigoma-dh',
+      sourceNodeId: 'node-shambu-01',
+      destinationNodeId: 'node-addis-ababa-01',
+      sourceFacilityId: 'fac-shambu-demo-hc',
+      destinationFacilityId: 'fac-addis-ababa-demo-referral',
       messageType: 'LAB_RESULT',
       resourceType: 'Observation',
       resourceId: 'obs-001',
@@ -327,7 +327,7 @@ async function runNetworkFoundationTests() {
       provenance: {
         authorId: 'usr-lab-bethlehem',
         authorRole: 'laboratory_staff',
-        authorFacilityId: 'fac-uvinza-hc',
+        authorFacilityId: 'fac-shambu-demo-hc',
         timestamp: new Date().toISOString(),
       },
       integrityHash: 'hash-001',
@@ -367,10 +367,10 @@ async function runNetworkFoundationTests() {
     const tamperedMsg: NetworkExchangeMessage = {
       messageId: 'NET-MSG-REPLAY-02',
       exchangeId: 'EXC-REPLAY-02',
-      sourceNodeId: 'node-uvinza-01',
-      destinationNodeId: 'node-kigoma-01',
-      sourceFacilityId: 'fac-uvinza-hc',
-      destinationFacilityId: 'fac-kigoma-dh',
+      sourceNodeId: 'node-shambu-01',
+      destinationNodeId: 'node-addis-ababa-01',
+      sourceFacilityId: 'fac-shambu-demo-hc',
+      destinationFacilityId: 'fac-addis-ababa-demo-referral',
       messageType: 'LAB_RESULT',
       resourceType: 'Observation',
       resourceId: 'obs-001',
@@ -389,7 +389,7 @@ async function runNetworkFoundationTests() {
       provenance: {
         authorId: 'usr-attacker',
         authorRole: 'laboratory_staff',
-        authorFacilityId: 'fac-uvinza-hc',
+        authorFacilityId: 'fac-shambu-demo-hc',
         timestamp: new Date().toISOString(),
       },
       integrityHash: 'hash-002',
@@ -422,8 +422,8 @@ async function runNetworkFoundationTests() {
       lastName: 'Mrema',
       dob: '1992-04-15',
       gender: 'female',
-      sourceNodeId: 'node-uvinza-01',
-      sourceFacilityId: 'fac-uvinza-hc',
+      sourceNodeId: 'node-shambu-01',
+      sourceFacilityId: 'fac-shambu-demo-hc',
       recordedBy: 'usr-interopadmin-kalkidan',
     });
 
@@ -454,9 +454,9 @@ async function runNetworkFoundationTests() {
       dateOfBirth: '1992-04-15',
       gender: 'female',
       sex: 'female',
-      villageTown: 'Uvinza',
-      district: 'Uvinza',
-      primaryFacilityId: 'fac-uvinza-hc',
+      villageTown: 'Shambu',
+      district: 'Shambu',
+      primaryFacilityId: 'fac-shambu-demo-hc',
       patientStatus: 'ACTIVE',
       triageUrgency: 'routine',
       version: 1,
@@ -474,8 +474,8 @@ async function runNetworkFoundationTests() {
       lastName: 'Mrema',
       dob: '1992-04-15',
       gender: 'female',
-      sourceNodeId: 'node-nguruka-01',
-      sourceFacilityId: 'fac-nguruka-clinic',
+      sourceNodeId: 'node-ambo-01',
+      sourceFacilityId: 'fac-ambo-demo-clinic',
       recordedBy: 'usr-facinterop-salma',
     });
 
@@ -486,10 +486,10 @@ async function runNetworkFoundationTests() {
     const ambigMsg: NetworkExchangeMessage = {
       messageId: 'NET-MSG-AMBIG-01',
       exchangeId: 'EXC-AMBIG-01',
-      sourceNodeId: 'node-nguruka-01',
-      destinationNodeId: 'node-kigoma-01',
-      sourceFacilityId: 'fac-nguruka-clinic',
-      destinationFacilityId: 'fac-kigoma-dh',
+      sourceNodeId: 'node-ambo-01',
+      destinationNodeId: 'node-addis-ababa-01',
+      sourceFacilityId: 'fac-ambo-demo-clinic',
+      destinationFacilityId: 'fac-addis-ababa-demo-referral',
       messageType: 'REFERRAL',
       resourceType: 'Referral',
       resourceId: 'ref-ambig-001',
@@ -497,8 +497,8 @@ async function runNetworkFoundationTests() {
         referral: {
           id: 'ref-ambig-001',
           patientId: 'pat_external_unknown',
-          referringFacilityId: 'fac-nguruka-clinic',
-          receivingFacilityId: 'fac-kigoma-dh',
+          referringFacilityId: 'fac-ambo-demo-clinic',
+          receivingFacilityId: 'fac-addis-ababa-demo-referral',
           priority: 'routine',
           reasonForReferral: 'Ultrasound evaluation',
           status: 'draft',
@@ -525,7 +525,7 @@ async function runNetworkFoundationTests() {
       provenance: {
         authorId: 'usr-nurse-01',
         authorRole: 'nurse',
-        authorFacilityId: 'fac-nguruka-clinic',
+        authorFacilityId: 'fac-ambo-demo-clinic',
         timestamp: new Date().toISOString(),
       },
       integrityHash: '',
@@ -565,15 +565,15 @@ async function runNetworkFoundationTests() {
   try {
     console.log('[TEST 9] Scenario H & I: Suspended & Revoked Node Exchange Enforcement...');
 
-    // Suspend node-nguruka-01
-    await janoNodeRegistryService.suspendNode('node-nguruka-01', 'usr-netadmin-tariq', 'Audit ongoing');
+    // Suspend node-ambo-01
+    await janoNodeRegistryService.suspendNode('node-ambo-01', 'usr-netadmin-tariq', 'Audit ongoing');
 
     // Attempt outbound exchange from suspended node
     await assert.rejects(
       async () => {
         await networkExchangeEngine.sendExchange(
-          'node-nguruka-01',
-          'node-kigoma-01',
+          'node-ambo-01',
+          'node-addis-ababa-01',
           'REFERRAL',
           'Referral',
           'ref-susp-001',
@@ -581,7 +581,7 @@ async function runNetworkFoundationTests() {
           {
             authorId: 'usr-nurse-01',
             authorRole: 'nurse',
-            authorFacilityId: 'fac-nguruka-clinic',
+            authorFacilityId: 'fac-ambo-demo-clinic',
             purpose: 'REFERRAL',
           }
         );
@@ -596,7 +596,7 @@ async function runNetworkFoundationTests() {
       await assert.rejects(
         async () => {
           await networkExchangeEngine.sendExchange(
-            'node-uvinza-01',
+            'node-shambu-01',
             kasuluNode.nodeId,
             'REFERRAL',
             'Referral',
@@ -605,7 +605,7 @@ async function runNetworkFoundationTests() {
             {
               authorId: 'usr-physician-sarah',
               authorRole: 'physician',
-              authorFacilityId: 'fac-uvinza-hc',
+              authorFacilityId: 'fac-shambu-demo-hc',
               purpose: 'REFERRAL',
             }
           );
@@ -615,8 +615,8 @@ async function runNetworkFoundationTests() {
       );
     }
 
-    // Restore node-nguruka-01
-    await janoNodeRegistryService.approveNode('node-nguruka-01', 'usr-netadmin-tariq', 'Audit resolved');
+    // Restore node-ambo-01
+    await janoNodeRegistryService.approveNode('node-ambo-01', 'usr-netadmin-tariq', 'Audit resolved');
 
     console.log('  ✓ PASS: Suspended and revoked nodes fail closed against unauthorized exchange.');
     passedTests++;
@@ -631,15 +631,15 @@ async function runNetworkFoundationTests() {
   try {
     console.log('[TEST 10] Closed-Loop Referral Package Assembly & Counter-Referral...');
 
-    // 1. Create a local referral at Uvinza
+    // 1. Create a local referral at Shambu
     const localRef: Referral = {
       id: 'ref-uv-to-kg-001',
       patientId: 'pat-net-001',
       referralNumber: 'REF-UV-2026-001',
-      fromFacilityId: 'fac-uvinza-hc',
-      toFacilityId: 'fac-kigoma-dh',
-      referringFacilityId: 'fac-uvinza-hc',
-      receivingFacilityId: 'fac-kigoma-dh',
+      fromFacilityId: 'fac-shambu-demo-hc',
+      toFacilityId: 'fac-addis-ababa-demo-referral',
+      referringFacilityId: 'fac-shambu-demo-hc',
+      receivingFacilityId: 'fac-addis-ababa-demo-referral',
       urgency: 'urgent',
       priority: 'urgent',
       specialty: 'Surgery',
@@ -652,15 +652,15 @@ async function runNetworkFoundationTests() {
     await localRepository.saveReferral(localRef);
 
     // 2. Assemble Referral Package
-    const refPackage = await clinicalExchangeService.assembleReferralPackage(localRef.id, 'fac-uvinza-hc');
+    const refPackage = await clinicalExchangeService.assembleReferralPackage(localRef.id, 'fac-shambu-demo-hc');
     assert.strictEqual(refPackage.referral.id, localRef.id);
     assert.strictEqual(refPackage.patientSummary.fullName, 'Fatuma Mrema');
     assert.strictEqual(refPackage.transportRequirements?.requiresAmbulance, true);
 
-    // 3. Transmit through NetworkExchangeEngine to Kigoma Hospital
+    // 3. Transmit through NetworkExchangeEngine to Addis Ababa Hospital
     const sentMsg = await networkExchangeEngine.sendExchange(
-      'node-uvinza-01',
-      'node-kigoma-01',
+      'node-shambu-01',
+      'node-addis-ababa-01',
       'REFERRAL',
       'Referral',
       localRef.id,
@@ -668,7 +668,7 @@ async function runNetworkFoundationTests() {
       {
         authorId: 'usr-physician-sarah',
         authorRole: 'physician',
-        authorFacilityId: 'fac-uvinza-hc',
+        authorFacilityId: 'fac-shambu-demo-hc',
         purpose: 'REFERRAL',
         priority: 'URGENT',
       }
@@ -681,7 +681,7 @@ async function runNetworkFoundationTests() {
         id: 'out-001',
         referralId: localRef.id,
         patientId: 'pat-net-001',
-        receivingFacilityId: 'fac-kigoma-dh',
+        receivingFacilityId: 'fac-addis-ababa-demo-referral',
         receivingDoctorId: 'usr-doctor-01',
         outcomeType: 'counter_referral',
         finalDiagnosis: 'Uncomplicated appendicitis s/p appendectomy',
@@ -712,7 +712,7 @@ async function runNetworkFoundationTests() {
       id: 'emg-case-001',
       emergencyNumber: 'EMG-2026-001',
       patientId: 'pat-net-001',
-      facilityId: 'fac-uvinza-hc',
+      facilityId: 'fac-shambu-demo-hc',
       arrivalAt: new Date().toISOString(),
       arrivalMode: 'AMBULANCE',
       chiefComplaint: 'Post-partum hemorrhage with hypovolemic shock',
@@ -730,8 +730,8 @@ async function runNetworkFoundationTests() {
     };
 
     const emergencyMsg = await networkExchangeEngine.sendExchange(
-      'node-uvinza-01',
-      'node-kigoma-01',
+      'node-shambu-01',
+      'node-addis-ababa-01',
       'EMERGENCY_TRANSFER',
       'EmergencyTransfer',
       emergencyCase.id,
@@ -752,13 +752,13 @@ async function runNetworkFoundationTests() {
           requiresClinicalAttendant: true,
           departureTimestamp: new Date().toISOString(),
         },
-        dispatchingFacilityId: 'fac-uvinza-hc',
-        receivingFacilityId: 'fac-kigoma-dh',
+        dispatchingFacilityId: 'fac-shambu-demo-hc',
+        receivingFacilityId: 'fac-addis-ababa-demo-referral',
       },
       {
         authorId: 'usr-physician-sarah',
         authorRole: 'physician',
-        authorFacilityId: 'fac-uvinza-hc',
+        authorFacilityId: 'fac-shambu-demo-hc',
         purpose: 'EMERGENCY',
         priority: 'EMERGENCY',
       }
@@ -771,7 +771,7 @@ async function runNetworkFoundationTests() {
       id: 'med-ord-ext-01',
       patientId: 'pat-net-001',
       encounterId: 'enc-01',
-      facilityId: 'fac-kigoma-dh',
+      facilityId: 'fac-addis-ababa-demo-referral',
       prescriberId: 'usr-doctor-01',
       medicationDefinitionId: 'med-amox-500',
       medicationName: 'Amoxicillin 500mg',
@@ -792,7 +792,7 @@ async function runNetworkFoundationTests() {
           prescriptionNumber: 'RX-EXT-001',
           patientId: 'pat-net-001',
           medicationOrderId: medOrder.id,
-          facilityId: 'fac-kigoma-dh',
+          facilityId: 'fac-addis-ababa-demo-referral',
           status: 'ISSUED',
           version: 1,
           digitalSignatureSeal: 'seal-001',
@@ -802,7 +802,7 @@ async function runNetworkFoundationTests() {
         patientAllergies: [],
       },
       'pat-net-001',
-      'fac-uvinza-hc'
+      'fac-shambu-demo-hc'
     );
 
     // Verify local dispense records remain 0 (no unauthorized inventory reduction)
@@ -829,7 +829,7 @@ async function runNetworkFoundationTests() {
     const submitResult = await defaultNationalExchangeAdapter.submitExchange({
       submissionType: 'CASE_NOTIFICATION',
       jurisdictionCode: 'TZ-KG',
-      sourceFacilityId: 'fac-uvinza-hc',
+      sourceFacilityId: 'fac-shambu-demo-hc',
       reportingPeriod: '2026-09',
       payload: { malariaCount: 14 },
       hash: 'h-01',
@@ -853,7 +853,7 @@ async function runNetworkFoundationTests() {
 
     // 3. Population health surveillance boundary separation
     const aggPackage = populationHealthExchange.prepareAggregateSurveillancePackage({
-      facilityId: 'fac-uvinza-hc',
+      facilityId: 'fac-shambu-demo-hc',
       indicatorCode: 'MALARIA_EPIDEMIC_SURVEILLANCE',
       reportingPeriodStart: '2026-09-01',
       reportingPeriodEnd: '2026-09-30',

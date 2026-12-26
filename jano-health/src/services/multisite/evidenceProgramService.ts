@@ -43,7 +43,7 @@ export class EvidenceProgramService {
       status: 'ACTIVE',
       leadCoordinatorId: 'usr-coord-dr-elimu',
       safetyOfficerId: 'usr-safety-dr-faraji',
-      participatingSiteIds: ['site-amani-01', 'site-kilima-02', 'site-ziwa-03'],
+      participatingSiteIds: ['site-shambu-demo-01', 'site-addis-demo-02', 'site-ambo-demo-03'],
       governanceModel: 'INDEPENDENT_FEDERATED',
       startDate: '2026-01-15T00:00:00.000Z',
       createdAt: '2026-01-15T00:00:00.000Z',
@@ -58,16 +58,16 @@ export class EvidenceProgramService {
       groupName: 'Rural Dispensary & Health Center Cohort',
       description: 'Primary facilities operating with intermittent grid power and solar backup',
       cohortType: 'RURAL_PRIMARY',
-      siteIds: ['site-amani-01', 'site-kilima-02'],
+      siteIds: ['site-shambu-demo-01', 'site-addis-demo-02'],
       createdAt: '2026-01-15T00:00:00.000Z',
     };
     this.memoryGroups.set(group1.groupId, group1);
 
     const enr1: SiteEnrollment = {
-      enrollmentId: 'enr-site-amani-01',
+      enrollmentId: 'enr-site-shambu-demo-01',
       programId: defaultProg.programId,
-      siteId: 'site-amani-01',
-      facilityName: 'Amani Medical Center',
+      siteId: 'site-shambu-demo-01',
+      facilityName: 'Shambu Demonstration Health Centre',
       phase: 'CONTROLLED_LIVE',
       groupId: group1.groupId,
       enrolledAt: '2026-01-15T00:00:00.000Z',
@@ -77,10 +77,10 @@ export class EvidenceProgramService {
       enabledModules: ['PATIENTS', 'ENCOUNTERS', 'LAB', 'PHARMACY', 'EMERGENCY'],
     };
     const enr2: SiteEnrollment = {
-      enrollmentId: 'enr-site-kilima-02',
+      enrollmentId: 'enr-site-addis-demo-02',
       programId: defaultProg.programId,
-      siteId: 'site-kilima-02',
-      facilityName: 'Kilima Health Post',
+      siteId: 'site-addis-demo-02',
+      facilityName: 'Addis Ababa Health Post',
       phase: 'LIMITED_GO_LIVE',
       groupId: group1.groupId,
       enrolledAt: '2026-02-01T00:00:00.000Z',
@@ -90,10 +90,10 @@ export class EvidenceProgramService {
       enabledModules: ['PATIENTS', 'ENCOUNTERS', 'PHARMACY'],
     };
     const enr3: SiteEnrollment = {
-      enrollmentId: 'enr-site-ziwa-03',
+      enrollmentId: 'enr-site-ambo-demo-03',
       programId: defaultProg.programId,
-      siteId: 'site-ziwa-03',
-      facilityName: 'Ziwa District Hospital',
+      siteId: 'site-ambo-demo-03',
+      facilityName: 'Ambo District Hospital',
       phase: 'TRAINING',
       enrolledAt: '2026-02-15T00:00:00.000Z',
       isSuspended: false,

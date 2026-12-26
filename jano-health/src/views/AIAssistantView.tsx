@@ -30,8 +30,8 @@ interface AIAssistantViewProps {
 }
 
 export const AIAssistantView: React.FC<AIAssistantViewProps> = ({ onSelectPatient }) => {
-  const { currentUser, currentFacility } = useAuth();
-  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+  const { currentUser, currentFacility, can } = useAuth();
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
 
   const [selectedPatientId, setSelectedPatientId] = useState<string>(patients[0]?.id || '');
   const [taskType, setTaskType] = useState<

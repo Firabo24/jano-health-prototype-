@@ -36,6 +36,7 @@ import { evaluateDuplicates, DuplicateCandidate } from '../../services/clinical/
 import { patientService } from '../../services/clinical/patientService';
 import { localDb } from '../../services/storage/localDatabase';
 import { useAuth } from '../../services/security/authContext';
+import { filterPatientsForFacility } from '../../services/security/facilityScope';
 import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
 
 interface RegisterPatientModalProps {
@@ -105,7 +106,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
     if (!formData.givenName.trim() && !formData.familyName.trim() && !formData.phone && !formData.nationalId) {
       return [];
     }
-    const allPatients = localDb.getPatients();
+    const allPatients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
     return evaluateDuplicates(
       {
         firstName: formData.givenName.trim(),
@@ -138,6 +139,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
     formData.villageTown,
     formData.district,
     currentFacility?.id,
+    currentUser.role,
   ]);
 
   const hasHighConfidenceDuplicate = duplicateCandidates.some((c) => c.confidence === 'HIGH');
@@ -707,7 +709,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                     <span>Duplicate Check: {duplicateCandidates.length} Matching Record(s) Found</span>
                   </div>
                   <p className="text-xs text-amber-200/80">
-                    To prevent fragmented clinical history and duplicate records in the healthcare mesh, please verify if this patient already has a registered chart.
+                    This check covers records available to the selected facility only. Cross-facility identity resolution is unavailable while Fayda is not configured.
                   </p>
 
                   <div className="space-y-2 mt-2">

@@ -11,6 +11,7 @@
  * - Open CRITICAL or MAJOR findings block program closure.
  */
 
+import { externalAssessorService } from './externalAssessorService';
 import {
   AssessorFinding,
   FindingSeverity,
@@ -28,16 +29,16 @@ class AssessorFindingsService {
   private seedDefaultFindings(): void {
     const finding1: AssessorFinding = {
       id: 'fnd-2026-001',
-      programId: 'prg-tz-assurance-2026',
+      programId: 'prg-ethiopia-demo-assurance-2026',
       scopeType: 'CLINICAL_SAFETY',
-      assessorId: 'assessor-ext-dr-amani',
+      assessorId: 'NOT_ASSIGNED',
       findingCode: 'F-CLIN-01',
       severity: 'MAJOR',
       title: 'Pediatric Weight Dosage Warning Boundary Documentation',
       description: 'Dosing advisory engine must document explicit clinical bounds when weight is <3.0kg in neonatal emergency triage.',
       standardClause: 'DCB0129 Section 4.2 / ISO 14971 Clause 7.1',
       affectsClinicalSafety: true,
-      status: 'VERIFIED_CLOSED',
+      status: 'RAISED',
       raisedAt: '2026-09-10T09:00:00Z',
       rootCause: 'Lack of explicit neonatal extreme weight boundary guideline in advisory reference card.',
       remediationPlan: 'Add strict fail-closed boundary prompting clinician to verify manual neonatal reference protocol.',
@@ -59,7 +60,7 @@ class AssessorFindingsService {
       id: 'fnd-2026-002',
       programId: 'prg-tz-assurance-2026',
       scopeType: 'CYBERSECURITY',
-      assessorId: 'assessor-ext-eng-bakari',
+      assessorId: 'NOT_ASSIGNED',
       findingCode: 'F-CYBER-01',
       severity: 'MINOR',
       title: 'Session Token Expiry on Edge Node Local Cache',
@@ -160,6 +161,11 @@ class AssessorFindingsService {
   ): { success: boolean; error?: string; finding?: AssessorFinding } {
     const finding = this.findings.get(findingId);
     if (!finding) return { success: false, error: 'Finding not found' };
+
+    const independentAssessor = externalAssessorService.getAssessorById(data.assessorId);
+    if (!independentAssessor || independentAssessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || independentAssessor.engagementState !== 'ACTIVE') {
+      return { success: false, error: 'No independently verified external assessor is configured; finding closure is disabled in this prototype.' };
+    }
 
     // HARD INVARIANT: Remediator cannot verify their own finding
     if (finding.remediatedBy && finding.remediatedBy === data.assessorId) {

@@ -510,7 +510,7 @@ export class FHIRExchangeGateway {
     }
 
     const system = auth.authContext.externalSystem;
-    const receivingFacilityId = options.facilityHeader || system.allowedFacilities[0] || 'fac-uvinza-hc';
+    const receivingFacilityId = options.facilityHeader || system.allowedFacilities[0] || 'fac-shambu-demo-hc';
 
     // 3. Process Transaction Bundle
     if (resourceType === 'Bundle') {
@@ -606,8 +606,8 @@ export class FHIRExchangeGateway {
         dateOfBirth: domainPat.dateOfBirth || '1990-01-01',
         gender: domainPat.gender || 'other',
         sex: domainPat.sex || 'other',
-        villageTown: domainPat.villageTown || 'Uvinza',
-        district: domainPat.district || 'Uvinza',
+        villageTown: domainPat.villageTown || 'Shambu',
+        district: domainPat.district || 'Shambu',
         primaryFacilityId: facilityId,
         patientStatus: 'ACTIVE',
         triageUrgency: 'routine',
@@ -746,8 +746,8 @@ export class FHIRExchangeGateway {
             dateOfBirth: domainPat.dateOfBirth || '1990-01-01',
             gender: domainPat.gender || 'other',
             sex: domainPat.sex || 'other',
-            villageTown: domainPat.villageTown || 'Uvinza',
-            district: domainPat.district || 'Uvinza',
+            villageTown: domainPat.villageTown || 'Shambu',
+            district: domainPat.district || 'Shambu',
             primaryFacilityId: facilityId,
             patientStatus: 'ACTIVE',
             triageUrgency: 'routine',

@@ -31,22 +31,22 @@ class ClaimControlAndDossierService {
   private seedClaims(): void {
     const claim1: RegulatoryClaimRecord = {
       id: 'claim-offline-01',
-      claimText: 'Full clinical workflow (encounters, triage, prescribing) operates without internet or grid connectivity.',
-      targetStandardOrRegulation: 'Offline Resilience Technical Specification',
-      jurisdiction: 'Global / Resource-Constrained Environments',
-      state: 'SUBSTANTIATED',
-      substantiatingArtifactIds: ['ev-software_quality-test-suite'],
-      auditorComments: 'Verified via automated disconnected IDB and mesh sync test suites.',
+      claimText: 'The prototype is designed around offline-capable workflows; no real-facility offline operation has been demonstrated.',
+      targetStandardOrRegulation: 'Internal architecture objective — not a certification',
+      jurisdiction: 'Ethiopia prototype context',
+      state: 'ASPIRATIONAL_UNVERIFIED',
+      substantiatingArtifactIds: [],
+      auditorComments: 'Local software tests are not evidence of facility-level operation or clinical effectiveness.',
     };
 
     const claim2: RegulatoryClaimRecord = {
       id: 'claim-iec-62304-alignment',
-      claimText: 'Software lifecycle processes designed in rigorous alignment with IEC 62304 Class B principles.',
-      targetStandardOrRegulation: 'IEC 62304 / ISO 13485 Guidelines',
-      jurisdiction: 'International Medical Device Standards Alignment',
-      state: 'SUBSTANTIATED',
-      substantiatingArtifactIds: ['ev-software_quality-test-suite', 'ev-clinical_safety-test-suite'],
-      auditorComments: 'Design history, unit testing, and risk management evidence present.',
+      claimText: 'Architecture documentation references IEC 62304 concepts; no formal conformity assessment or certification has been completed.',
+      targetStandardOrRegulation: 'IEC 62304 — reference only, not a conformity claim',
+      jurisdiction: 'International standards reference',
+      state: 'ASPIRATIONAL_UNVERIFIED',
+      substantiatingArtifactIds: [],
+      auditorComments: 'No independent standards assessment or certification is claimed.',
     };
 
     const claim3: RegulatoryClaimRecord = {
@@ -91,6 +91,13 @@ class ClaimControlAndDossierService {
       };
     }
 
+    if (data.state === 'SUBSTANTIATED') {
+      const verifiedArtifacts = data.substantiatingArtifactIds.map((id) => traceabilityEvidenceService.getArtifactById(id));
+      if (verifiedArtifacts.length === 0 || verifiedArtifacts.some((artifact) => !artifact || artifact.verificationStatus !== 'VERIFIED' || !artifact.isTamperEvident)) {
+        return { success: false, error: 'INVARIANT VIOLATION: Claims cannot be substantiated without independently verified, tamper-evident evidence artifacts.' };
+      }
+    }
+
     const id = `claim-${Date.now()}`;
     const claim: RegulatoryClaimRecord = {
       id,
@@ -107,51 +114,14 @@ class ClaimControlAndDossierService {
 
   public generateIndependentAuditPacket(programId: string): IndependentAuditPacket {
     const program = assuranceProgramService.getProgramById(programId);
-    if (!program) {
-      throw new Error(`Program ${programId} not found`);
+    if (!program) throw new Error(`Program ${programId} not found`);
+
+    const hasIndependentAssessor = false; // No independently verified external assessor is configured in this prototype.
+    if (!hasIndependentAssessor || program.status !== 'CLOSED') {
+      throw new Error('Independent audit dossier generation is disabled: no independently verified external assessor or closed assurance program is available.');
     }
 
-    const blockingFindings = assessorFindingsService.getOpenBlockingFindingsCount(programId);
-    const traceability = traceabilityEvidenceService.generateTraceabilityMatrix(programId);
-
-    const conformantScopesCount = program.scopes.filter((s) => s.status === 'CONFORMANT').length;
-    const allFindingsResolved = blockingFindings.critical === 0 && blockingFindings.major === 0;
-
-    // Generate cryptographic SHA-256 seal of the dossier contents
-    const rawPayload = JSON.stringify({
-      programCode: program.programCode,
-      targetRelease: program.targetRelease,
-      scopesCount: program.scopes.length,
-      conformantScopesCount,
-      traceabilityPercentage: traceability.completenessPercentage,
-      criticalFindings: blockingFindings.critical,
-      majorFindings: blockingFindings.major,
-      generatedAt: new Date().toISOString(),
-    });
-
-    // Compute simple deterministic SHA-256 representation
-    let hash = 0;
-    for (let i = 0; i < rawPayload.length; i++) {
-      hash = (hash << 5) - hash + rawPayload.charCodeAt(i);
-      hash |= 0;
-    }
-    const pseudoSha256 = `dossier_sha256_${Math.abs(hash).toString(16).padStart(16, '0')}_7a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b`;
-
-    return {
-      id: `audit-packet-${program.programCode.toLowerCase()}-${Date.now()}`,
-      programId: program.id,
-      programCode: program.programCode,
-      generatedAt: new Date().toISOString(),
-      targetRelease: program.targetRelease,
-      totalScopesEvaluated: program.scopes.length,
-      conformantScopesCount,
-      openCriticalFindingsCount: blockingFindings.critical,
-      openMajorFindingsCount: blockingFindings.major,
-      allFindingsResolved,
-      traceabilityCompleteness: traceability.completenessPercentage,
-      sha256DossierSeal: pseudoSha256,
-      statutoryDisclaimer: TRACK2_STATUTORY_DISCLAIMER,
-    };
+    throw new Error('Independent audit dossier generation requires a verified evidence and cryptographic signing service that is not configured.');
   }
 }
 

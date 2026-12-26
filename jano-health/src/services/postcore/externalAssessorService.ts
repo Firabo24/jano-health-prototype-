@@ -22,49 +22,7 @@ class ExternalAssessorService {
   private assessors: Map<string, ExternalAssessor> = new Map();
 
   constructor() {
-    this.seedDefaultAssessors();
-  }
-
-  private seedDefaultAssessors(): void {
-    const leadAssessor: ExternalAssessor = {
-      id: 'assessor-ext-dr-amani',
-      fullName: 'Dr. Amani Mwita',
-      organizationName: 'AfriHealth Quality Assurance Advisory',
-      accreditationBody: 'Independent Health IT Auditor Board',
-      credentials: ['Lead Auditor ISO 13485', 'Certified Clinical Informaticist (CHIA)', 'IEC 62304 Assessor'],
-      specialties: ['SOFTWARE_QUALITY', 'CLINICAL_SAFETY', 'AI_ASSURANCE', 'INTEROPERABILITY'],
-      independenceStatus: 'INDEPENDENT_THIRD_PARTY',
-      conflictOfInterest: {
-        declared: false,
-        details: 'Zero financial, commercial, or authoring relationship with Jano Health core team.',
-        approvedByComplianceOfficer: true,
-      },
-      engagementState: 'ACTIVE',
-      contractStartDate: '2026-08-01',
-      contractEndDate: '2026-12-31',
-      authoredComponentIds: [], // Authored zero components
-    };
-
-    const secAssessor: ExternalAssessor = {
-      id: 'assessor-ext-eng-bakari',
-      fullName: 'Eng. Sarah Bakari',
-      organizationName: 'Kilimanjaro Cyber Systems Verification',
-      accreditationBody: 'CREST Certified Tester / CISSP',
-      credentials: ['CISSP', 'CREST Lead Assessor', 'ISO 27001 Auditor'],
-      specialties: ['CYBERSECURITY', 'INFRASTRUCTURE', 'SUPPLY_CHAIN', 'PRIVACY'],
-      independenceStatus: 'INDEPENDENT_THIRD_PARTY',
-      conflictOfInterest: {
-        declared: false,
-        approvedByComplianceOfficer: true,
-      },
-      engagementState: 'ACTIVE',
-      contractStartDate: '2026-08-15',
-      contractEndDate: '2026-12-31',
-      authoredComponentIds: [],
-    };
-
-    this.assessors.set(leadAssessor.id, leadAssessor);
-    this.assessors.set(secAssessor.id, secAssessor);
+    // No external assessor is seeded. Independent credentials and engagement must be verified out of band.
   }
 
   public getAssessors(): ExternalAssessor[] {
@@ -94,7 +52,8 @@ class ExternalAssessorService {
       accreditationBody: data.accreditationBody,
       credentials: data.credentials,
       specialties: data.specialties,
-      independenceStatus: data.independenceStatus,
+      // Caller self-assertions cannot establish third-party independence.
+      independenceStatus: 'NON_INDEPENDENT_PROHIBITED',
       conflictOfInterest: {
         declared: data.declaredConflict,
         details: data.conflictDetails,
@@ -136,10 +95,10 @@ class ExternalAssessorService {
     }
 
     // Independence verification
-    if (assessor.independenceStatus === 'NON_INDEPENDENT_PROHIBITED') {
+    if (assessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || assessor.engagementState !== 'ACTIVE') {
       return {
         eligible: false,
-        rejectionReason: 'Assessor is classified as NON_INDEPENDENT_PROHIBITED for third-party assurance.',
+        rejectionReason: 'No independently verified external assessor with an active engagement is configured.',
       };
     }
 

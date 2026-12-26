@@ -193,7 +193,7 @@ async function runStage1SecurityTests() {
     assert.ok(req.authenticatedPrincipal, 'Principal must be attached to request');
     assert.strictEqual(req.authenticatedPrincipal.userId, 'usr-physician-sarah');
     assert.ok(req.authenticatedPrincipal.roles.includes('physician'));
-    assert.ok(req.authenticatedPrincipal.facilityIds.includes('fac-uvinza-hc'));
+    assert.ok(req.authenticatedPrincipal.facilityIds.includes('fac-shambu-demo-hc'));
   });
 
   await test('Unknown or spoofed dev token in development mode is rejected with 401', async () => {
@@ -244,7 +244,7 @@ async function runStage1SecurityTests() {
         userId: 'usr-rec-rahel',
         provider: 'local_development',
         roles: ['receptionist'],
-        facilityIds: ['fac-uvinza-hc'],
+        facilityIds: ['fac-shambu-demo-hc'],
       },
       body: {},
       headers: {},
@@ -271,7 +271,7 @@ async function runStage1SecurityTests() {
           userId: `usr-test-${role}`,
           provider: 'local_development',
           roles: [role],
-          facilityIds: ['fac-uvinza-hc'],
+          facilityIds: ['fac-shambu-demo-hc'],
         },
         body: {},
         headers: {},
@@ -316,10 +316,10 @@ async function runStage1SecurityTests() {
         userId: 'usr-nurse-hana',
         provider: 'local_development',
         roles: ['nurse'],
-        facilityIds: ['fac-uvinza-hc'], // only authorized for uvinza
+        facilityIds: ['fac-shambu-demo-hc'], // only authorized for Shambu
       },
       body: {
-        facilityId: 'fac-kigoma-dh', // requesting access to kigoma
+        facilityId: 'fac-addis-ababa-demo-referral', // requesting access to Addis Ababa
       },
       headers: {},
     };

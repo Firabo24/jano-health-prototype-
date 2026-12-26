@@ -54,6 +54,7 @@ import {
 import { Patient, Facility, RoleType } from '../domain/types';
 import { validateReferralNumber } from '../domain/referralIdentifiers';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 import { referralService } from '../services/clinical/referralService';
 import { localDb } from '../services/storage/localDatabase';
 import { localRepository } from '../services/storage/localRepository';
@@ -136,7 +137,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ onSelectPatient })
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const allPatients = localDb.getPatients();
+      const allPatients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
       setPatients(allPatients);
 
       let allRefs: Referral[] = [];

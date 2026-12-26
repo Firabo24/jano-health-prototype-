@@ -70,23 +70,23 @@ async function runV25TestSuite() {
   console.log('\n--- 1. Enterprise Tenancy & Strict Isolation ---');
   const tenants = await tenancyManagementService.listTenants();
   assert(tenants.length >= 2, 'Multiple independent tenants configured in platform');
-  const eaTenant = await tenancyManagementService.getTenant('tenant-prod-ea-moh');
-  assert(eaTenant !== null, 'East Africa Ministry of Health tenant retrieved');
-  assert(eaTenant?.isolationMode === 'STRICT_LOGICAL', 'Tenant isolation mode is STRICT_LOGICAL');
+  const etTenant = await tenancyManagementService.getTenant('tenant-prod-et-moh');
+  assert(etTenant !== null, 'East Africa Ministry of Health tenant retrieved');
+  assert(etTenant?.isolationMode === 'STRICT_LOGICAL', 'Tenant isolation mode is STRICT_LOGICAL');
 
-  const facAmani = await tenancyManagementService.getFacility('fac-amani-primary-clinic');
+  const facAmani = await tenancyManagementService.getFacility('fac-shambu-demo-hc');
   assert(facAmani !== null, 'Facility hierarchy for Amani Primary Clinic retrieved');
   assert(facAmani?.departments.length === 2, 'Facility models multiple clinical departments');
   assert(facAmani?.departments[0].units.length >= 2, 'Department models physical care units');
 
   // HARD INVARIANT: Cross-tenant access is deny-by-default
-  const isAuthorizedSameTenant = tenancyManagementService.verifyTenantAccess('tenant-prod-ea-moh', 'tenant-prod-ea-moh');
-  const isDeniedCrossTenant = tenancyManagementService.verifyTenantAccess('tenant-prod-ea-moh', 'tenant-prod-tz-health');
+  const isAuthorizedSameTenant = tenancyManagementService.verifyTenantAccess('tenant-prod-et-moh', 'tenant-prod-et-moh');
+  const isDeniedCrossTenant = tenancyManagementService.verifyTenantAccess('tenant-prod-et-moh', 'tenant-prod-eth-health');
   assert(isAuthorizedSameTenant === true, 'Intra-tenant access authorized');
   assert(isDeniedCrossTenant === false, 'HARD INVARIANT: Cross-tenant access strictly denied by default');
 
-  const isFacilityInScope = tenancyManagementService.verifyFacilityScope('fac-amani-primary-clinic', 'tenant-prod-ea-moh');
-  const isFacilityOutOfScope = tenancyManagementService.verifyFacilityScope('fac-amani-primary-clinic', 'tenant-prod-tz-health');
+  const isFacilityInScope = tenancyManagementService.verifyFacilityScope('fac-shambu-demo-hc', 'tenant-prod-et-moh');
+  const isFacilityOutOfScope = tenancyManagementService.verifyFacilityScope('fac-shambu-demo-hc', 'tenant-prod-eth-health');
   assert(isFacilityInScope === true, 'Facility scope valid for owning tenant');
   assert(isFacilityOutOfScope === false, 'HARD INVARIANT: Facility scope rejected for foreign tenant');
 
@@ -109,7 +109,7 @@ async function runV25TestSuite() {
 
   // Test initiate deployment & rollback capability
   const newDep = await deploymentFactoryService.initiateDeployment({
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     organizationId: 'org-turkana-health-trust',
     facilityId: 'fac-kilima-subcounty-hospital',
     packageId: 'pkg-jano-v25-prod-release',
@@ -136,7 +136,7 @@ async function runV25TestSuite() {
   // 3. Facility Provisioning & Baseline Deviation Tracking
   // --------------------------------------------------------------------------
   console.log('\n--- 3. Facility Provisioning & Baseline Deviation Tracking ---');
-  const prov = await facilityProvisioningService.getProvisioning('fac-amani-primary-clinic');
+  const prov = await facilityProvisioningService.getProvisioning('fac-shambu-demo-hc');
   assert(prov !== null, 'Facility provisioning record found');
   assert(prov?.status === 'ACTIVE', 'Facility status is ACTIVE');
   assert(prov?.approvedModules.includes('OFFLINE_SYNC'), 'Approved modules include OFFLINE_SYNC');
@@ -147,7 +147,7 @@ async function runV25TestSuite() {
   // 4. Edge Fleet & Rugged Hardware Lifecycle
   // --------------------------------------------------------------------------
   console.log('\n--- 4. Edge Fleet & Rugged Hardware Lifecycle ---');
-  const devList = await edgeFleetService.listDevices('fac-amani-primary-clinic');
+  const devList = await edgeFleetService.listDevices('fac-shambu-demo-hc');
   assert(devList.length >= 2, 'Edge device fleet registered for facility');
   const tab1 = await edgeFleetService.getDevice('dev-amani-tablet-01');
   assert(tab1 !== null, 'Primary tablet registered');
@@ -197,7 +197,7 @@ async function runV25TestSuite() {
   const cohortWave = await releaseOrchestrationService.initiateWave({
     releaseId: 'rel-cand-25.0.0',
     stage: 'LIMITED_COHORT',
-    targetFacilities: ['fac-amani-primary-clinic', 'fac-kilima-subcounty-hospital'],
+    targetFacilities: ['fac-shambu-demo-hc', 'fac-kilima-subcounty-hospital'],
   });
   assert(cohortWave.stage === 'LIMITED_COHORT', 'Staged rollout wave initialized');
 
@@ -244,7 +244,7 @@ async function runV25TestSuite() {
   // 9. Privacy-Preserving Production Observability
   // --------------------------------------------------------------------------
   console.log('\n--- 9. Privacy-Preserving Production Observability ---');
-  const healthList = await productionObservabilityService.listObservations('fac-amani-primary-clinic');
+  const healthList = await productionObservabilityService.listObservations('fac-shambu-demo-hc');
   assert(healthList.length >= 2, 'Health telemetry collected for facility');
   assert(healthList[0].privacyPreserved === true, 'HARD INVARIANT: Telemetry privacy strictly preserved');
   assert(healthList[0].piiRedacted === true, 'HARD INVARIANT: Telemetry PII redacted');
@@ -274,9 +274,9 @@ async function runV25TestSuite() {
   let safetyHiddenRejected = false;
   try {
     await serviceManagementSupportService.createSupportCase({
-      tenantId: 'tenant-prod-ea-moh',
+      tenantId: 'tenant-prod-et-moh',
       organizationId: 'org-turkana-health-trust',
-      facilityId: 'fac-amani-primary-clinic',
+      facilityId: 'fac-shambu-demo-hc',
       caseType: 'SERVICE_INCIDENT',
       severity: 'P1_CRITICAL',
       title: 'Medication dose calculation mismatch during power outage',
@@ -402,7 +402,7 @@ async function runV25TestSuite() {
   // 23. Scale-Aware AI Governance (Strict Advisory & No Mutation)
   // --------------------------------------------------------------------------
   console.log('\n--- 23. Scale-Aware AI Governance (Strict Advisory & No Mutation) ---');
-  const aiGov = await scaleGovernanceEngineService.getAIGovernance('fac-amani-primary-clinic');
+  const aiGov = await scaleGovernanceEngineService.getAIGovernance('fac-shambu-demo-hc');
   assert(aiGov !== null, 'AI governance record retrieved');
   assert(aiGov?.clinicianReviewRequired === true, 'HARD INVARIANT: clinicianReviewRequired is strictly true');
   assert(aiGov?.isAutonomousMutationAllowed === false, 'HARD INVARIANT: isAutonomousMutationAllowed is strictly false');
