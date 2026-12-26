@@ -50,9 +50,10 @@ const regressionSuites = [
 
 const env = {
   ...process.env,
-  NODE_ENV: 'test',
-  // Explicitly allow the synthetic local principal set inside the isolated test process only.
+  // Explicit test-only controls; leave NODE_ENV unset so backend environment-change tests retain their original semantics.
   JANO_ALLOW_DEVELOPMENT_AUTH: 'true',
+  JANO_DISABLE_AUTO_LISTEN: 'true',
+  JANO_TEST_CLOUD_TRANSPORT_FALLBACK: 'true',
 };
 
 for (const suite of regressionSuites) {
