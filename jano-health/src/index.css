@@ -1,47 +1,112 @@
 @import "tailwindcss";
 
-/* Jano Health approved digital palette — Complete Brand Guide v2.0. */
+/*
+ * Jano Health product design tokens.
+ * Official identity palette: Onyx, Antique Gold, Champagne, Warm Ivory, Charcoal.
+ * Legacy teal utilities map to accessible deep-gold tones during component migration.
+ * Semantic success/warning/error colors remain independent from the brand palette.
+ */
 @theme {
-  --color-jano-onyx: #0A0A0A;
-  --color-jano-charcoal: #1F1F1F;
-  --color-jano-antique: #C6A15B;
-  --color-jano-champagne: #D8BC78;
-  --color-jano-ivory: #F4EFE5;
-  --color-jano-sand: #E8DCC6;
+  --color-jano-onyx: #0a0a0a;
+  --color-jano-antique-gold: #c6a15b;
+  --color-jano-champagne: #d8bc78;
+  --color-jano-ivory: #f4efe5;
+  --color-jano-charcoal: #1f1f1f;
+  --color-jano-sand: #e8dcc6;
+  --color-jano-warm-white: #fffcf5;
 
-  /* Legacy teal utility names remain as compatibility aliases for the gold brand accent. Use emerald/amber/red/blue semantic utilities for clinical states; never use brand gold to imply clinical severity or success. */
-  --color-teal-50: #F4EFE5;
-  --color-teal-100: #E8DCC6;
-  --color-teal-200: #E8DCC6;
-  --color-teal-300: #D8BC78;
-  --color-teal-400: #D8BC78;
-  --color-teal-500: #C6A15B;
-  --color-teal-600: #A88445;
-  --color-teal-700: #8B6D3B;
-  --color-teal-800: #6B532E;
-  --color-teal-900: #4D3B21;
-  --color-teal-950: #2B2115;
-
-  /* Neutral utilities resolve to approved onyx, charcoal and warm ivory. */
-  --color-slate-950: #0A0A0A;
-  --color-slate-900: #1F1F1F;
-  --color-slate-800: #2B2B2B;
-  --color-slate-700: #3B3B3B;
-  --color-slate-600: #57534E;
-  --color-slate-500: #78716C;
-  --color-slate-400: #A8A29E;
-  --color-slate-300: #D6D3D1;
-  --color-slate-200: #E8DCC6;
-  --color-slate-100: #F4EFE5;
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+
+  /* Transitional mapping for existing teal utility classes. */
+  --color-teal-50: #fbf8f1;
+  --color-teal-100: #f4efe5;
+  --color-teal-200: #e8dcc6;
+  --color-teal-300: #d8bc78;
+  --color-teal-400: #c6a15b;
+  --color-teal-500: #a9823d;
+  --color-teal-600: #80612c;
+  --color-teal-700: #654b24;
+  --color-teal-800: #4b391e;
+  --color-teal-900: #332817;
+  --color-teal-950: #211a10;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: #0A0A0A;
-  color: #F4EFE5;
+  background: #0a0a0a;
+  color: #1f1f1f;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }
+
 html, body, #root { min-height: 100%; }
-body { margin: 0; background: #0A0A0A; color: #F4EFE5; }
-::selection { background: #C6A15B; color: #0A0A0A; }
+body { margin: 0; background: #0a0a0a; color: #1f1f1f; }
+::selection { background: #c6a15b; color: #0a0a0a; }
+
+.jano-login {
+  color-scheme: dark;
+  background: #0a0a0a;
+  color: #f4efe5;
+}
+
+.jano-workspace {
+  color-scheme: light;
+  background: #f4efe5;
+  color: #1f1f1f;
+}
+
+/*
+ * Existing clinical views were authored with dark slate utility classes.
+ * Scope the compatibility translation to the workspace only; global navigation
+ * and login remain dark. This gives clinical records a warm, readable canvas.
+ */
+.jano-workspace [class*="bg-slate-950"] { background-color: #f4efe5 !important; }
+.jano-workspace [class*="bg-slate-900"] { background-color: #fffcf5 !important; }
+.jano-workspace [class*="bg-slate-800"] { background-color: #f0eadd !important; }
+.jano-workspace [class*="bg-slate-850"] { background-color: #fffcf5 !important; }
+.jano-workspace [class*="bg-slate-750"] { background-color: #e8dcc6 !important; }
+.jano-workspace [class*="bg-slate-700"] { background-color: #e8dcc6 !important; }
+.jano-workspace [class*="bg-slate-600"] { background-color: #ded5c5 !important; }
+.jano-workspace [class*="inset-0"][class*="bg-slate-"] { background-color: rgba(10, 10, 10, 0.64) !important; }
+
+.jano-workspace .text-white,
+.jano-workspace .text-slate-50,
+.jano-workspace .text-slate-100,
+.jano-workspace .text-slate-200 { color: #1f1f1f !important; }
+.jano-workspace .text-slate-300 { color: #3b3831 !important; }
+.jano-workspace .text-slate-400 { color: #625e55 !important; }
+.jano-workspace .text-slate-500,
+.jano-workspace .text-slate-600 { color: #746e62 !important; }
+.jano-workspace .text-teal-300,
+.jano-workspace .text-teal-400,
+.jano-workspace .text-teal-500 { color: #654b24 !important; }
+.jano-workspace [class*="hover:text-teal-"]:hover { color: #654b24 !important; }
+.jano-workspace [class*="bg-teal-"] .text-teal-300,
+.jano-workspace [class*="bg-teal-"].text-teal-300 { color: #d8bc78 !important; }
+
+.jano-workspace [class*="border-slate-800"],
+.jano-workspace [class*="border-slate-700"] { border-color: #d8d0c1 !important; }
+.jano-workspace [class*="border-slate-600"] { border-color: #c6bba7 !important; }
+
+.jano-workspace [class*="placeholder:text-slate-"]::placeholder { color: #746e62 !important; opacity: 1; }
+.jano-workspace [class*="hover:bg-slate-800"]:hover { background-color: #e8dcc6 !important; }
+.jano-workspace [class*="hover:bg-slate-700"]:hover { background-color: #ded5c5 !important; }
+
+/* Preserve white foreground on semantic status/action fills. */
+.jano-workspace [class*="bg-red-"] .text-white,
+.jano-workspace [class*="bg-rose-"] .text-white,
+.jano-workspace [class*="bg-emerald-"] .text-white,
+.jano-workspace [class*="bg-green-"] .text-white,
+.jano-workspace [class*="bg-amber-"] .text-white,
+.jano-workspace [class*="bg-orange-"] .text-white,
+.jano-workspace [class*="bg-blue-"] .text-white,
+.jano-workspace [class*="bg-indigo-"] .text-white,
+.jano-workspace [class*="bg-purple-"] .text-white { color: #fff !important; }
+
+.jano-workspace :focus-visible,
+.jano-login :focus-visible {
+  outline: 2px solid #c6a15b;
+  outline-offset: 2px;
+}
