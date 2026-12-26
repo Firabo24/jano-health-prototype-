@@ -215,6 +215,16 @@ async function runClinicalCorePatientTestSuite() {
     const fromDb = localDb.getPatientById(registeredPatientId);
     assert.ok(fromDb, 'Patient must be persisted in local database');
     assert.strictEqual(fromDb.version, 1, 'Initial version must be 1');
+    assert.strictEqual(fromDb.nationalId, undefined, 'Raw national IDs must never be persisted on the patient aggregate');
+    assert.strictEqual(fromDb.nationalIdentifier, undefined, 'Legacy raw national ID alias must remain empty');
+
+    const blockedNationalIdUpdate = await patientService.updatePatientDemographics(
+      physicianPrincipal,
+      registeredPatientId,
+      { nationalId: 'SYNTHETIC-RAW-UPDATE-ID' }
+    );
+    assert.strictEqual(blockedNationalIdUpdate.success, false, 'Demographics updates must reject raw national IDs');
+    assert.match(blockedNationalIdUpdate.error || '', /National ID updates are disabled/);
 
     // Verify domain event emitted
     const events = await eventStore.getEventsForAggregate('Patient', registeredPatientId);
