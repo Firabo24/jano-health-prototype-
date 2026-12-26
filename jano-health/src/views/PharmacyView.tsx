@@ -5,7 +5,7 @@
  * prescriber seal inspection, and dispensary dispatch via ClinicalTransactionManager.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -48,19 +48,20 @@ export const PharmacyView: React.FC<PharmacyViewProps> = ({ onSelectPatient }) =
   const [inboundShipments, setInboundShipments] = useState<Shipment[]>([]);
   const [facilityRisks, setFacilityRisks] = useState<SupplyRisk[]>([]);
 
-  const loadData = async () => {
+  const canReadPatients = can('patient:read');
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const [rxs, ords, pats] = await Promise.all([
-        localRepository.getPrescriptions(),
-        localRepository.getMedicationOrders(),
-        localRepository.getPatients(),
+        localRepository.getPrescriptions(undefined, currentFacility.id),
+        localRepository.getMedicationOrders(undefined, currentFacility.id),
+        canReadPatients ? localRepository.getPatients(currentFacility.id) : Promise.resolve([]),
       ]);
       setPrescriptions(rxs);
       setOrders(ords);
       setPatients(pats);
 
-      const facId = currentFacility?.id || 'fac-amgh';
+      const facId = currentFacility.id;
       setActiveHolds(qualityRecallService.getActiveHolds(facId));
       setInboundShipments(logisticsReceivingService.listShipments(facId).filter((s) => s.status === 'IN_TRANSIT'));
       setFacilityRisks(supplyPlanningIntelligenceService.listRisks(facId));
@@ -69,11 +70,11 @@ export const PharmacyView: React.FC<PharmacyViewProps> = ({ onSelectPatient }) =
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentFacility.id, canReadPatients]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const handleDispense = async (rx: Prescription) => {
     if (!can('pharmacy:dispense') && !can('medication.dispense')) {

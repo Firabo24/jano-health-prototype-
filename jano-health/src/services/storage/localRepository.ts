@@ -825,6 +825,7 @@ export class LocalRepository implements ILocalRepository {
     await this.ensureInitialized();
     let list = Array.from(this.cache.labOrders.values());
     if (patientId) list = list.filter((o) => o.patientId === patientId);
+    if (facilityId) list = list.filter((o) => o.facilityId === facilityId);
     return list.sort((a, b) => new Date(b.orderedAt).getTime() - new Date(a.orderedAt).getTime());
   }
 
@@ -834,11 +835,12 @@ export class LocalRepository implements ILocalRepository {
     await idbEngine.put('labOrders', order);
   }
 
-  public async getLabSpecimens(orderId?: string, patientId?: string): Promise<LaboratorySpecimen[]> {
+  public async getLabSpecimens(orderId?: string, patientId?: string, facilityId?: string): Promise<LaboratorySpecimen[]> {
     await this.ensureInitialized();
     let list = Array.from(this.cache.labSpecimens.values());
     if (orderId) list = list.filter((s) => s.orderId === orderId);
     if (patientId) list = list.filter((s) => s.patientId === patientId);
+    if (facilityId) list = list.filter((s) => s.facilityId === facilityId);
     return list.sort((a, b) => new Date(b.collectedAt || b.createdAt).getTime() - new Date(a.collectedAt || a.createdAt).getTime());
   }
 
@@ -853,11 +855,12 @@ export class LocalRepository implements ILocalRepository {
     await idbEngine.put('labSpecimens', specimen);
   }
 
-  public async getLabResults(patientId?: string, orderId?: string): Promise<LaboratoryResult[]> {
+  public async getLabResults(patientId?: string, orderId?: string, facilityId?: string): Promise<LaboratoryResult[]> {
     await this.ensureInitialized();
     let list = Array.from(this.cache.labResults.values());
     if (patientId) list = list.filter((r) => r.patientId === patientId);
     if (orderId) list = list.filter((r) => r.orderId === orderId);
+    if (facilityId) list = list.filter((r) => r.facilityId === facilityId);
     return list.sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime());
   }
 

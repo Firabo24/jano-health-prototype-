@@ -14,7 +14,7 @@
  * generate diagnoses, prescriptions, or treatments.
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -49,6 +49,7 @@ import {
 import { localRepository } from '../services/storage/localRepository';
 import { laboratoryWorkflowService } from '../services/clinical/laboratoryWorkflowService';
 import { useAuth } from '../services/security/authContext';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 
 interface LaboratoryViewProps {
   onSelectPatient: (patientId: string) => void;
@@ -63,7 +64,7 @@ export const LaboratoryView: React.FC<LaboratoryViewProps> = ({ onSelectPatient 
   const [orders, setOrders] = useState<LaboratoryOrder[]>([]);
   const [specimens, setSpecimens] = useState<LaboratorySpecimen[]>([]);
   const [results, setResults] = useState<LaboratoryResult[]>([]);
-  const [patients, setPatients] = useState<any[]>([]);
+  const [patients, setPatients] = useState<Patient[]>([]);
 
   // Navigation & Filtering
   const [activeTab, setActiveTab] = useState<LabTab>('orders');
@@ -129,13 +130,14 @@ export const LaboratoryView: React.FC<LaboratoryViewProps> = ({ onSelectPatient 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Load Data
-  const loadData = async () => {
+  const canReadPatients = can('patient:read');
+  const loadData = useCallback(async () => {
     try {
       const [ordList, specList, resList, patList] = await Promise.all([
-        localRepository.getLabOrders(),
-        localRepository.getLabSpecimens(),
-        localRepository.getLabResults(),
-        localRepository.getAllPatients(),
+        localRepository.getLabOrders(undefined, currentFacility.id),
+        localRepository.getLabSpecimens(undefined, undefined, currentFacility.id),
+        localRepository.getLabResults(undefined, undefined, currentFacility.id),
+        canReadPatients ? localRepository.getAllPatients(currentFacility.id) : Promise.resolve([]),
       ]);
       setOrders(ordList);
       setSpecimens(specList);
@@ -144,13 +146,13 @@ export const LaboratoryView: React.FC<LaboratoryViewProps> = ({ onSelectPatient 
     } catch (err: any) {
       console.error('Failed to load lab data:', err);
     }
-  };
+  }, [currentFacility.id, canReadPatients]);
 
   useEffect(() => {
     loadData();
     const interval = setInterval(loadData, 4000);
     return () => clearInterval(interval);
-  }, []);
+  }, [loadData]);
 
   const actorContext = useMemo(
     () => ({
