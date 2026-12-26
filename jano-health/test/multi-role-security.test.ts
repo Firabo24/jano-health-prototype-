@@ -340,7 +340,9 @@ async function runMultiRoleSecurityTestSuite() {
   // -------------------------------------------------------------------------
   console.log('Test 14: Verifying HTTP cloud sync requires a real adapter token outside tests...');
   const previousNodeEnvForCloud = process.env.NODE_ENV;
+  const previousTestFallback = process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK;
   process.env.NODE_ENV = 'production';
+  process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK = 'false';
   const httpTransport = new HttpCloudRepository();
   await assert.rejects(
     () => httpTransport.pushEvents({ deviceId: 'test-device', events: [] } as any),
@@ -354,6 +356,8 @@ async function runMultiRoleSecurityTestSuite() {
   );
   if (previousNodeEnvForCloud === undefined) delete process.env.NODE_ENV;
   else process.env.NODE_ENV = previousNodeEnvForCloud;
+  if (previousTestFallback === undefined) delete process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK;
+  else process.env.JANO_TEST_CLOUD_TRANSPORT_FALLBACK = previousTestFallback;
   passed++;
   console.log('  ✓ Passed Test 14: HTTP cloud transport fails closed outside isolated test mode.');
 
