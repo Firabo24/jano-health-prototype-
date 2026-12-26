@@ -26,6 +26,7 @@ import {
 } from '../src/domain/permissions';
 import { authenticateRequest } from '../server/authMiddleware';
 import { LocalDevelopmentAuthAdapter, FirebaseAuthAdapter } from '../src/services/security/authAdapter';
+import { FirestoreCloudRepository } from '../src/services/cloud/cloudRepository';
 
 async function runMultiRoleSecurityTestSuite() {
   // -------------------------------------------------------------------------
@@ -72,6 +73,25 @@ async function runMultiRoleSecurityTestSuite() {
   }
   passed++;
   console.log('  ✓ Passed Test 11: Server-side demo identity and facility scopes match the canonical directory.');
+
+  // -------------------------------------------------------------------------
+  // Test 12: Unimplemented browser Firestore transport must never fake success
+  // -------------------------------------------------------------------------
+  console.log('Test 12: Verifying the legacy browser Firestore transport fails closed...');
+  const firestoreTransport = new FirestoreCloudRepository();
+  await assert.rejects(
+    () => firestoreTransport.pushEvents({ deviceId: 'test-device', events: [] } as any),
+    /FIRESTORE_TRANSPORT_UNAVAILABLE/,
+    'Unconfigured Firestore transport must not acknowledge a write'
+  );
+  await assert.rejects(
+    () => firestoreTransport.pullEvents('0'),
+    /FIRESTORE_TRANSPORT_UNAVAILABLE/,
+    'Unimplemented Firestore transport must not return an empty successful pull'
+  );
+  assert.strictEqual((await firestoreTransport.checkHealth()).online, false);
+  passed++;
+  console.log('  ✓ Passed Test 12: Unimplemented Firestore transport fails closed.');
 
   console.log('\n=============================================================');
   console.log('JANO HEALTH - MULTI-ROLE SECURITY & IDENTITY BOUNDARY TESTS');
