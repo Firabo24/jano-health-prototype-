@@ -229,6 +229,22 @@ async function runClinicalCorePatientTestSuite() {
     assert.strictEqual(blockedNationalIdUpdate.success, false, 'Demographics updates must reject raw national IDs');
     assert.match(blockedNationalIdUpdate.error || '', /National ID updates are disabled/);
 
+    const blockedFacilityTransfer = await patientService.updatePatientDemographics(
+      physicianPrincipal,
+      registeredPatientId,
+      { primaryFacilityId: 'fac-uvinza-hc' }
+    );
+    assert.strictEqual(blockedFacilityTransfer.success, false, 'Facility assignment cannot be changed through a demographics edit');
+    assert.match(blockedFacilityTransfer.error || '', /authorized transfer workflow/);
+
+    const blockedUndatedDeath = await patientService.changePatientStatus(
+      physicianPrincipal,
+      registeredPatientId,
+      'DECEASED'
+    );
+    assert.strictEqual(blockedUndatedDeath.success, false, 'Death status must not invent a date or time');
+    assert.match(blockedUndatedDeath.error || '', /verified date and time of death/);
+
     // Verify domain event emitted
     const events = await eventStore.getEventsForAggregate('Patient', registeredPatientId);
     assert.ok(events.length > 0, 'Domain event must be recorded in event store');
