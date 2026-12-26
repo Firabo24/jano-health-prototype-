@@ -2,7 +2,7 @@
  * Jano Health — Assurance Program & Scope Management Service
  * Post-Core Track 2
  *
- * Governs independent assurance programs across 12 distinct technical/clinical scopes,
+ * Governs internal assurance-readiness plans across 12 technical/clinical scopes,
  * milestone tracking, and strict closure gating based on empirical evidence.
  *
  * HARD INVARIANTS:
