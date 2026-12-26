@@ -3,7 +3,7 @@
  * Advanced patient lookup, triage categorization, filtering, and registration.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -42,14 +42,17 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
   const [triageFilter, setTriageFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const canReadPatients = can('patient:read');
-  const loadVisiblePatients = () => canReadPatients
-    ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role)
-    : [];
+  const loadVisiblePatients = useCallback(
+    () => canReadPatients
+      ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role)
+      : [],
+    [canReadPatients, currentFacility.id, currentUser.id, currentUser.role]
+  );
   const [patients, setPatients] = useState<Patient[]>(loadVisiblePatients);
 
   useEffect(() => {
     setPatients(loadVisiblePatients());
-  }, [currentFacility.id, currentUser.id, canReadPatients]);
+  }, [loadVisiblePatients]);
 
   const refreshList = () => setPatients(loadVisiblePatients());
 
