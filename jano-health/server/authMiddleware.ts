@@ -125,7 +125,7 @@ export const DEVELOPMENT_PRINCIPALS: Record<string, AuthenticatedPrincipal> = {
   'usr-sysadmin-amanuel': {
     userId: 'usr-sysadmin-amanuel',
     provider: 'local_development',
-    roles: ['system_administrator'],
+    roles: ['system_administrator', 'admin', 'supervisor'],
     facilityIds: ['fac-addis-ababa-demo-referral', 'fac-shambu-demo-hc', 'fac-ambo-demo-clinic', 'fac-oromia-mobile-outreach-02', 'fac-rural-dispensary-01', 'fac-district-hospital-01', 'fac-mobile-outreach-01'],
     email: 'amanuel.tesfaye@janohealth.org',
   },
@@ -181,14 +181,14 @@ export const DEVELOPMENT_PRINCIPALS: Record<string, AuthenticatedPrincipal> = {
   'usr-ho-dawit': {
     userId: 'usr-ho-dawit',
     provider: 'local_development',
-    roles: ['health_officer'],
+    roles: ['health_officer', 'physician'],
     facilityIds: ['fac-oromia-mobile-outreach-02', 'fac-ambo-demo-clinic', 'fac-shambu-demo-hc'],
     email: 'dawit.girma@janohealth.org',
   },
   'usr-sup-elias': {
     userId: 'usr-sup-elias',
     provider: 'local_development',
-    roles: ['clinical_supervisor'],
+    roles: ['clinical_supervisor', 'physician', 'supervisor'],
     facilityIds: ['fac-addis-ababa-demo-referral', 'fac-shambu-demo-hc', 'fac-ambo-demo-clinic', 'fac-oromia-mobile-outreach-02'],
     email: 'elias.kebede@janohealth.org',
   },
@@ -202,14 +202,14 @@ export const DEVELOPMENT_PRINCIPALS: Record<string, AuthenticatedPrincipal> = {
   'usr-interopadmin-kalkidan': {
     userId: 'usr-interopadmin-kalkidan',
     provider: 'local_development',
-    roles: ['system_interoperability_admin'],
+    roles: ['system_interoperability_admin', 'admin'],
     facilityIds: ['fac-addis-ababa-demo-referral', 'fac-shambu-demo-hc', 'fac-ambo-demo-clinic', 'fac-oromia-mobile-outreach-02', 'fac-rural-dispensary-01', 'fac-district-hospital-01'],
     email: 'kalkidan.desta@janohealth.org',
   },
   'usr-netadmin-tariq': {
     userId: 'usr-netadmin-tariq',
     provider: 'local_development',
-    roles: ['network_administrator'],
+    roles: ['network_administrator', 'admin'],
     facilityIds: ['fac-addis-ababa-demo-referral', 'fac-shambu-demo-hc', 'fac-ambo-demo-clinic', 'fac-oromia-mobile-outreach-02'],
     email: 'abdisa.tola@janohealth.org',
   },
@@ -281,7 +281,7 @@ export const DEVELOPMENT_PRINCIPALS: Record<string, AuthenticatedPrincipal> = {
   'usr-admin-01': {
     userId: 'usr-admin-01',
     provider: 'local_development',
-    roles: ['system_administrator'],
+    roles: ['system_administrator', 'admin', 'supervisor'],
     facilityIds: ['fac-rural-dispensary-01', 'fac-district-hospital-01', 'fac-mobile-outreach-01'],
     email: 'bereket.alemu@janohealth.org',
   },
@@ -323,7 +323,7 @@ export const DEVELOPMENT_PRINCIPALS: Record<string, AuthenticatedPrincipal> = {
   'usr-system': {
     userId: 'usr-system',
     provider: 'local_development',
-    roles: ['system_administrator'],
+    roles: ['system_administrator', 'admin'],
     facilityIds: ['fac-rural-dispensary-01', 'fac-district-hospital-01', 'fac-mobile-outreach-01'],
     email: 'system@jano.local',
     tenantId: 'tenant-prod-ea-moh',
