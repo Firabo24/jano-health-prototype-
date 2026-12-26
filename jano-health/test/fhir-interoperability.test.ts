@@ -352,7 +352,7 @@ async function runFHIRInteroperabilityTestSuite() {
   };
 
   const importPatRes = await fhirImportService.importPayload(inboundPatient, {
-    sourceSystemId: 'sys-tz-moh-hie',
+    sourceSystemId: 'sys-ethiopia-demo-hie',
     receivingFacilityId: 'fac-shambu-demo-hc',
     importingUserId: 'usr-doc-01',
     importingUserRole: 'physician',
@@ -376,7 +376,7 @@ async function runFHIRInteroperabilityTestSuite() {
   };
 
   const importCondRes = await fhirImportService.importPayload(inboundCondition, {
-    sourceSystemId: 'sys-tz-moh-hie',
+    sourceSystemId: 'sys-ethiopia-demo-hie',
     receivingFacilityId: 'fac-shambu-demo-hc',
     importingUserId: 'usr-doc-01',
     importingUserRole: 'physician',
@@ -411,7 +411,7 @@ async function runFHIRInteroperabilityTestSuite() {
   };
 
   const txnResult = await fhirImportService.importPayload(failingTxnBundle, {
-    sourceSystemId: 'sys-tz-moh-hie',
+    sourceSystemId: 'sys-ethiopia-demo-hie',
     receivingFacilityId: 'fac-shambu-demo-hc',
     importingUserId: 'usr-doc-01',
     importingUserRole: 'physician',
