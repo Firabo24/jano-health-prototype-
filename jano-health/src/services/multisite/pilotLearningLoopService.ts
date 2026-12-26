@@ -68,6 +68,7 @@ export class PilotLearningLoopService {
       ...updates,
       phase: nextPhase,
       responsibleLeadId: actorId,
+      evidenceProvenance: 'SYNTHETIC',
       updatedAt: new Date().toISOString(),
     };
 
