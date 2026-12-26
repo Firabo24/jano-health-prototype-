@@ -62,7 +62,7 @@ export interface PilotProgram {
   protocolVersion: string;
   governingSafetyOfficer: string;
   targetFacilities: string[];
-  status: 'ACTIVE' | 'PAUSED' | 'CONCLUDED';
+  status: 'PLANNED' | 'ACTIVE' | 'PAUSED' | 'CONCLUDED';
   createdAt: string;
   lastReviewedAt: string;
 }
