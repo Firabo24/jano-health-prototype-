@@ -362,11 +362,12 @@ export interface WorkforceTrainingRecord {
   facilityId: string;
   moduleCode: string;
   moduleTitle: string;
-  completionDate: string;
+  completionDate?: string;
   competencyScorePercent: number;
   isCompetencyVerified: boolean;
   supervisedHoursCompleted: number;
-  supervisedBy: string;
+  supervisedBy?: string;
+  trainingStatus: 'PLANNED' | 'IN_PROGRESS' | 'PENDING_VERIFICATION' | 'VERIFIED';
   unsupervisedClinicalAccessApproved: boolean; // Gated on training
 }
 
