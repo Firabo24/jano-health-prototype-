@@ -72,7 +72,7 @@ class InteropAiSecurityConformanceService {
     // 2. AI Assurance Record
     const aiRecord: AIAssuranceRecord = {
       id: 'ai-triage-syndromic-v25',
-      modelIdentifier: 'jano-clinical-rules-hybrid-v25',
+      modelIdentifier: 'NOT_CONFIGURED — no clinical model is deployed in this prototype',
       version: '25.0-advisory',
       clinicalDomain: 'Syndromic Triage & Drug Interaction Warning',
       advisoryOnly: true,
