@@ -42,7 +42,8 @@ No live Fayda, Ministry of Health, hospital, or national exchange connection is 
 - Vite development mode defaults to the local synthetic demo adapter; production builds default to production authentication mode.
 - A first visit does not create an authenticated demo session. Demo login requires an explicit account selection or matching development credentials.
 - Unknown emails and incorrect development passwords are rejected; there is no fallback to a privileged default account.
-- Do not set `VITE_AUTH_MODE=development` in a deployed production environment.
+- Local development requires the explicit `VITE_AUTH_MODE=development` and `JANO_ALLOW_DEVELOPMENT_AUTH=true` settings in your local `.env` file. The server defaults to production authentication when the opt-in is absent.
+- Never deploy with `JANO_ALLOW_DEVELOPMENT_AUTH=true`; production server mode overrides the local opt-in when `NODE_ENV=production`, and production frontend bundles always force the production adapter.
 - The production Firebase authentication adapter is deliberately fail-closed and is not a completed production identity provider. Do not deploy this prototype for live patient care or treat the development adapter as production authentication.
 - Browser cloud synchronization requires a token-backed authenticated adapter session. The browser must not manufacture a development token when no session exists.
 
