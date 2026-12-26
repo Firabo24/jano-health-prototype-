@@ -56,14 +56,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
   const [currentUser, setCurrentUserState] = useState<User | DemoUser>(
-    CANONICAL_DEMO_USERS[2] || DEMO_USERS[0]
+    authMode === 'development'
+      ? (CANONICAL_DEMO_USERS[2] || DEMO_USERS[0])
+      : { id: '', email: '', fullName: '', role: 'receptionist', facilityId: '', isActive: false, createdAt: '' }
   );
 
   const [currentFacility, setCurrentFacilityState] = useState<Facility>(
-    DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITIES[0]
+    authMode === 'development'
+      ? (DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITIES[0])
+      : { id: '', name: '', code: '', type: 'health_center', region: '', district: '', offlineCapable: false, contactNumber: '', departments: [] }
   );
+  const [sessionFacilities, setSessionFacilities] = useState<Facility[]>([]);
 
-  // Cloud transport receives identity context only after an authenticated adapter session supplies a token.
+  // Restore a Firebase identity only after the server revalidates its token and Jano directory access.
+  useEffect(() => {
+    const adapter = getAuthAdapter();
+    cloudRepository.setAuthTokenProvider(() => adapter.getAuthToken());
+    const unsubscribe = adapter.onAuthStateChanged((session) => {
+      if (!session || !session.token) {
+        cloudRepository.clearSecurityContext();
+        setIsAuthenticated(false);
+        setSessionFacilities([]);
+        return;
+      }
+      if (authMode === 'production' && session.provider !== 'firebase_auth') {
+        cloudRepository.clearSecurityContext();
+        setIsAuthenticated(false);
+        setSessionFacilities([]);
+        return;
+      }
+
+      const demoSessionUser = session.user as DemoUser;
+      const restoredFacilities = session.facilities?.length
+        ? session.facilities
+        : (demoSessionUser.allowedFacilities || []).flatMap((facilityId) => {
+            const facility = DEMO_FACILITY_REGISTRY[facilityId];
+            return facility ? [facility] : [];
+          });
+      const restoredFacility = session.facility
+        || restoredFacilities.find((facility) => facility.id === session.user.facilityId)
+        || DEMO_FACILITY_REGISTRY[session.user.facilityId]
+        || DEMO_FACILITIES[0];
+
+      setCurrentUserState(session.user);
+      setSessionFacilities(restoredFacilities);
+      setCurrentFacilityState(restoredFacility);
+      setIsAuthenticated(true);
+      cloudRepository.setSecurityContext(session.user.id, restoredFacility.id, session.token);
+    });
+
+    return () => {
+      unsubscribe();
+      cloudRepository.clearSecurityContext();
+    };
+  }, [authMode]);
 
 
   const setCurrentUser = (user: User | DemoUser) => {
@@ -78,6 +124,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     setCurrentUserState(user);
     setIsAuthenticated(true);
+    if (session.facilities?.length) setSessionFacilities(session.facilities);
+    const activeFacility = session.facility || currentFacility;
+    if (session.facility) setCurrentFacilityState(session.facility);
+    cloudRepository.setSecurityContext(user.id, activeFacility.id, session.token);
 
     // If the user is a DemoUser and has specific allowedFacilities, update facility if necessary
     const demoUser = user as DemoUser;
@@ -102,9 +152,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setCurrentFacility = (facility: Facility) => {
     const demoUser = currentUser as DemoUser;
-    const allowedFacilityIds = demoUser.allowedFacilities || [currentUser.facilityId];
-    if (currentUser.role !== 'system_administrator' && !allowedFacilityIds.includes(facility.id)) return;
+    const allowedFacilityIds = authMode === 'production'
+      ? sessionFacilities.map((authorizedFacility) => authorizedFacility.id)
+      : (demoUser.allowedFacilities || [currentUser.facilityId]);
+    if (!allowedFacilityIds.includes(facility.id)) return;
     setCurrentFacilityState(facility);
+    void getAuthAdapter().getAuthToken().then((token) => {
+      if (token) cloudRepository.setSecurityContext(currentUser.id, facility.id, token);
+    });
     auditService.record(
       {
         actorId: currentUser.id,
@@ -179,6 +234,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     void getAuthAdapter().signOut();
     cloudRepository.clearSecurityContext();
     setIsAuthenticated(false);
+    setSessionFacilities([]);
     auditService.record(
       {
         actorId: currentUser.id,
@@ -209,8 +265,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         currentUser,
         currentFacility,
-        availableUsers: CANONICAL_DEMO_USERS,
-        availableFacilities: scopedFacilities.length > 0 ? scopedFacilities : [DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITIES[0]],
+        availableUsers: authMode === 'production' ? [] : CANONICAL_DEMO_USERS,
+        availableFacilities: authMode === 'production'
+          ? sessionFacilities
+          : (scopedFacilities.length > 0 ? scopedFacilities : [DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITIES[0]]),
         authMode,
         authProviderName: getAuthAdapter().providerName,
         isAuthenticated,

@@ -26,6 +26,7 @@ import {
   DEVELOPMENT_PRINCIPALS,
   getFirebaseAdminApp,
   resetFirebaseAdminForTesting,
+  resolvePrimaryAuthorizedRole,
 } from '../server/authMiddleware';
 import { serverLedger } from '../server/serverLedger';
 
@@ -76,6 +77,40 @@ async function runStage1SecurityTests() {
       throw err;
     }
   }
+
+  // Production role assignment must never infer a generic clinician role.
+  console.log('--- Group 1A: Strict Production Role Assignment ---');
+
+  await test('Empty production role assignment is rejected', () => {
+    assert.strictEqual(resolvePrimaryAuthorizedRole([]), null);
+    assert.strictEqual(resolvePrimaryAuthorizedRole(undefined), null);
+  });
+
+  await test('A single recognized role is selected as the primary role', () => {
+    assert.deepStrictEqual(resolvePrimaryAuthorizedRole(['physician']), {
+      roles: ['physician'],
+      primaryRole: 'physician',
+    });
+  });
+
+  await test('A multi-role account requires an explicit primary role', () => {
+    assert.strictEqual(resolvePrimaryAuthorizedRole(['physician', 'clinical_supervisor']), null);
+  });
+
+  await test('A multi-role account accepts only a primary role from its own membership', () => {
+    assert.deepStrictEqual(
+      resolvePrimaryAuthorizedRole(['physician', 'clinical_supervisor'], 'clinical_supervisor'),
+      { roles: ['physician', 'clinical_supervisor'], primaryRole: 'clinical_supervisor' }
+    );
+    assert.strictEqual(
+      resolvePrimaryAuthorizedRole(['physician', 'clinical_supervisor'], 'system_administrator'),
+      null
+    );
+  });
+
+  await test('Unknown legacy role names do not grant production access', () => {
+    assert.strictEqual(resolvePrimaryAuthorizedRole(['clinician']), null);
+  });
 
   // Group 1: Production Authentication Fail-Closed & Dev Token Rejection
   console.log('--- Group 1: Production Authentication Fail-Closed & Invariants ---');

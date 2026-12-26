@@ -14,6 +14,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { serverLedger, isAuthorizedForLedgerRecovery } from './serverLedger';
 import { registerServerAuthenticatedPrincipal } from './trustedPrincipal';
 import { getAuthorizationDirectory } from './authorizationDirectory';
+import { ROLE_DEFINITIONS } from '../src/domain/permissions';
+import type { RoleType } from '../src/domain/types';
 
 export interface AuthenticatedPrincipal {
   userId: string;
@@ -24,6 +26,8 @@ export interface AuthenticatedPrincipal {
   tenantId?: string;
   accountStatus?: 'active' | 'suspended' | 'revoked';
   syncCapabilities?: string[];
+  primaryRole?: RoleType;
+  displayName?: string;
 }
 
 declare global {
@@ -32,6 +36,29 @@ declare global {
       authenticatedPrincipal?: AuthenticatedPrincipal;
     }
   }
+}
+
+/**
+ * Select a valid UI role only when the directory assignment is unambiguous.
+ * Multi-role accounts must store metadata.primaryRole, and it must be one of
+ * the account's active membership roles.
+ */
+export function resolvePrimaryAuthorizedRole(
+  rolesValue: unknown,
+  preferredRole?: unknown
+): { roles: RoleType[]; primaryRole: RoleType } | null {
+  const validRoleNames = new Set(Object.keys(ROLE_DEFINITIONS));
+  const roles = Array.isArray(rolesValue)
+    ? Array.from(new Set(rolesValue.filter((role): role is RoleType =>
+        typeof role === 'string' && validRoleNames.has(role)
+      )))
+    : [];
+  if (roles.length === 0) return null;
+  const requested = typeof preferredRole === 'string'
+    ? preferredRole
+    : roles.length === 1 ? roles[0] : null;
+  if (!requested || !roles.includes(requested as RoleType)) return null;
+  return { roles, primaryRole: requested as RoleType };
 }
 
 // ---------------------------------------------------------------------------
@@ -51,9 +78,18 @@ export function getFirebaseAdminApp(): App | null {
   firebaseInitAttempted = true;
 
   try {
+    const expectedProjectId = process.env.FIREBASE_PROJECT_ID;
     const existingApps = getApps();
     if (existingApps && existingApps.length > 0) {
-      firebaseAdminApp = existingApps[0]!;
+      const matchingApp = expectedProjectId
+        ? existingApps.find((candidate) => candidate.options.projectId === expectedProjectId)
+        : existingApps[0];
+      if (!matchingApp) {
+        firebaseInitError = 'An initialized Firebase Admin app does not match FIREBASE_PROJECT_ID.';
+        console.error('[Firebase Admin] Project identity mismatch.');
+        return null;
+      }
+      firebaseAdminApp = matchingApp;
       return firebaseAdminApp;
     }
 
@@ -64,9 +100,15 @@ export function getFirebaseAdminApp(): App | null {
     if (saEnv) {
       try {
         const parsed = JSON.parse(saEnv);
+        const expectedProjectId = process.env.FIREBASE_PROJECT_ID;
+        if (expectedProjectId && parsed.project_id && expectedProjectId !== parsed.project_id) {
+          firebaseInitError = 'FIREBASE_PROJECT_ID does not match the service-account project_id.';
+          console.error('[Firebase Admin] Service-account project identity mismatch.');
+          return null;
+        }
         firebaseAdminApp = initializeApp({
           credential: cert(parsed),
-          projectId: parsed.project_id || process.env.FIREBASE_PROJECT_ID,
+          projectId: expectedProjectId || parsed.project_id,
         });
         return firebaseAdminApp;
       } catch (parseErr: any) {
@@ -445,19 +487,37 @@ export async function authenticateRequest(req: Request, res: Response, next: Nex
         return;
       }
 
+      const membershipRoles = tenantContext.tenantMembership?.roles;
+      const accountMetadata = tenantContext.account?.metadata || {};
+      const roleResolution = resolvePrimaryAuthorizedRole(membershipRoles, accountMetadata.primaryRole);
+      if (!roleResolution) {
+        res.status(403).json({
+          error: 'ROLE_ASSIGNMENT_REQUIRED',
+          message: 'An active, recognized Jano role is required. Multi-role accounts must define metadata.primaryRole.',
+        });
+        return;
+      }
+
       const permittedFacilities = await authDir.resolvePermittedFacilityIds(uid, tenantContext.tenantId!);
+      const displayName = [
+        accountMetadata.displayName,
+        accountMetadata.fullName,
+        (decodedToken as any).name,
+      ].find((value) => typeof value === 'string' && value.trim()) || email;
 
       req.authenticatedPrincipal = registerServerAuthenticatedPrincipal({
         userId: uid,
         provider: 'firebase_auth',
-        roles: tenantContext.tenantMembership?.roles && tenantContext.tenantMembership.roles.length > 0
-          ? tenantContext.tenantMembership.roles
-          : ['clinician'],
+        roles: roleResolution.roles,
+        primaryRole: roleResolution.primaryRole,
         facilityIds: permittedFacilities,
         email,
+        displayName: String(displayName),
         tenantId: tenantContext.tenantId!,
         accountStatus: tenantContext.account?.accountStatus || 'active',
-        syncCapabilities: tenantContext.tenantMembership?.capabilities || ['sync:facility'],
+        syncCapabilities: Array.isArray(tenantContext.tenantMembership?.capabilities)
+          ? tenantContext.tenantMembership.capabilities.filter((capability) => typeof capability === 'string')
+          : [],
       });
 
       next();
