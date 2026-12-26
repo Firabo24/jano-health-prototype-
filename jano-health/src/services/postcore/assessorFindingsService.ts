@@ -40,24 +40,15 @@ class AssessorFindingsService {
       affectsClinicalSafety: true,
       status: 'RAISED',
       raisedAt: '2026-09-10T09:00:00Z',
-      rootCause: 'Lack of explicit neonatal extreme weight boundary guideline in advisory reference card.',
-      remediationPlan: 'Add strict fail-closed boundary prompting clinician to verify manual neonatal reference protocol.',
-      remediationArtifactId: 'ev-clinical_safety-test-suite',
-      remediatedBy: 'eng-clinical-lead',
-      remediatedAt: '2026-09-18T14:00:00Z',
-      reassessedByAssessorId: 'assessor-ext-dr-amani',
-      reassessmentNotes: 'Verified automated test assertions confirm advisory fail-closed boundary below 3.0kg.',
-      clinicalSafetyOfficerSignoff: {
-        officerId: 'user-cso-dr-kweka',
-        officerName: 'Dr. Neema Kweka (CSO)',
-        signedAt: '2026-09-19T10:00:00Z',
-        approved: true,
-      },
+      rootCause: undefined,
+      remediationPlan: undefined,
+      remediationArtifactId: undefined,
+      remediationEvidenceStatus: 'UNVERIFIED',
     };
 
     const finding2: AssessorFinding = {
       id: 'fnd-2026-002',
-      programId: 'prg-tz-assurance-2026',
+      programId: 'prg-ethiopia-demo-assurance-2026',
       scopeType: 'CYBERSECURITY',
       assessorId: 'NOT_ASSIGNED',
       findingCode: 'F-CYBER-01',
@@ -66,15 +57,12 @@ class AssessorFindingsService {
       description: 'Local session cache on rugged edge tablets should enforce explicit 12-hour timeout in unattended mode.',
       standardClause: 'OWASP ASVS 3.3.1',
       affectsClinicalSafety: false,
-      status: 'VERIFIED_CLOSED',
+      status: 'RAISED',
       raisedAt: '2026-09-12T11:00:00Z',
-      rootCause: 'Default session timeout was set to 24 hours.',
-      remediationPlan: 'Reduced unattended timeout to 12 hours with automatic local credential lock.',
-      remediatedBy: 'eng-sec-lead',
-      remediatedAt: '2026-09-20T16:00:00Z',
-      reassessedByAssessorId: 'assessor-ext-eng-bakari',
-      reassessmentNotes: 'Verified timeout unit tests pass.',
-      closedAt: '2026-09-21T09:00:00Z',
+      rootCause: undefined,
+      remediationPlan: undefined,
+      remediationArtifactId: undefined,
+      remediationEvidenceStatus: 'UNVERIFIED',
     };
 
     this.findings.set(finding1.id, finding1);
@@ -141,7 +129,8 @@ class AssessorFindingsService {
     finding.remediationArtifactId = data.remediationArtifactId;
     finding.remediatedBy = data.remediatedBy;
     finding.remediatedAt = new Date().toISOString();
-    finding.status = 'REMEDIATION_EXECUTED';
+    finding.remediationEvidenceStatus = 'UNVERIFIED';
+    finding.status = 'REMEDIATION_PLANNED';
 
     return { success: true, finding };
   }
@@ -161,17 +150,20 @@ class AssessorFindingsService {
     const finding = this.findings.get(findingId);
     if (!finding) return { success: false, error: 'Finding not found' };
 
-    const independentAssessor = externalAssessorService.getAssessorById(data.assessorId);
-    if (!independentAssessor || independentAssessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || independentAssessor.engagementState !== 'ACTIVE') {
-      return { success: false, error: 'No independently verified external assessor is configured; finding closure is disabled in this prototype.' };
-    }
-
     // HARD INVARIANT: Remediator cannot verify their own finding
     if (finding.remediatedBy && finding.remediatedBy === data.assessorId) {
       return {
         success: false,
         error: 'INVARIANT VIOLATION: Separation of duties! The developer who remediated the finding cannot verify its closure.',
       };
+    }
+
+    const independentAssessor = externalAssessorService.getAssessorById(data.assessorId);
+    if (!independentAssessor || independentAssessor.independenceStatus !== 'INDEPENDENT_THIRD_PARTY' || independentAssessor.engagementState !== 'ACTIVE') {
+      return { success: false, error: 'No independently verified external assessor is configured; finding closure is disabled in this prototype.' };
+    }
+    if (finding.status !== 'REMEDIATION_EXECUTED' || finding.remediationEvidenceStatus !== 'VERIFIED') {
+      return { success: false, error: 'Remediation evidence is not independently verified; finding cannot be closed.' };
     }
 
     // HARD INVARIANT: Clinical safety findings require Clinical Safety Officer sign-off
