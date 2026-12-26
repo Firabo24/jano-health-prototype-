@@ -2,7 +2,7 @@
 
 **Care. Connected. Intelligent. Anywhere.**
 
-Jano Health is an offline-first healthcare infrastructure prototype. This repository contains a React and TypeScript clinical workstation, local persistence and synchronization modules, patient identity workflows, interoperability components, and governed AI capabilities.
+Jano Health is a healthcare infrastructure prototype focused on connected patient identity, information continuity, interoperability, and governed intelligence. This repository contains a React/TypeScript clinical workstation, local persistence and synchronization modules, patient identity workflows, interoperability components, and governed AI capabilities. It is a prototype—not a live clinical service.
 
 ## Run locally
 
@@ -31,7 +31,7 @@ The test command runs the project's existing offline, security, clinical-core, i
 
 ## Ethiopia demo configuration
 
-The development fixtures use explicitly synthetic Ethiopian example facilities and locations, +251 phone formats, and Amharic / Afaan Oromoo language labels. Facility names include **Demonstration** to avoid implying real institutional deployment. Demo patient names and records are fictional.
+The development fixtures use explicitly synthetic Ethiopian example facilities and locations, +251 phone formats, and Amharic / Afaan Oromoo language labels. Facility names include **Demonstration** to avoid implying real institutional deployment. Demo patient names and records are fictional. The separate browser-only investor demonstration is not the canonical application and its offline/synchronization controls are simulations.
 
 Jano-local patient identifiers are not Fayda identifiers. Fayda is the designated national identity anchor for an Ethiopian production workflow, but the default adapter in this repository remains `NOT_CONFIGURED`. The registration screen therefore disables national-ID entry and labels the integration status; it does not collect or claim to verify Fayda numbers. Do not enable real Fayda collection until an authorized integration, secure handling, privacy review, and appropriate approval are in place.
 
