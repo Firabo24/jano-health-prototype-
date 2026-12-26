@@ -5,9 +5,10 @@ on:
   pull_request:
     paths:
       - "jano-health/**"
+      - "JanoHealth-InvestorDemo-v1.0/**"
       - ".github/workflows/ci.yml"
   push:
-    branches: [main, feature/official-brand-and-deep-product-correction]
+    branches: [main, feature/official-brand-and-deep-product-correction, feature/jano-official-brand-and-demo-hardening]
     paths:
       - "jano-health/**"
       - ".github/workflows/ci.yml"
