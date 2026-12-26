@@ -12,6 +12,7 @@
  */
 
 import { externalAssessorService } from './externalAssessorService';
+import { traceabilityEvidenceService } from './traceabilityEvidenceService';
 import {
   AssessorFinding,
   FindingSeverity,

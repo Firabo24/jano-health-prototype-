@@ -119,6 +119,14 @@ export class RealSiteDeploymentService {
     return Array.from(this.deployments.values());
   }
 
+  public getSatPlan(planId: string): SiteAcceptancePlan | undefined {
+    return this.satPlans.get(planId);
+  }
+
+  public getAllSatPlans(): SiteAcceptancePlan[] {
+    return Array.from(this.satPlans.values());
+  }
+
   public createDeployment(
     input: Omit<RealSiteDeployment, 'state' | 'hasEmpiricalActivityEvidence' | 'activityEvidenceArtifacts'>
   ): RealSiteDeployment {
@@ -137,10 +145,10 @@ export class RealSiteDeploymentService {
     targetState: RealSiteDeployment['state'],
     _actorId: string,
     _evidenceArtifact?: string
-  ): { success: boolean; reason?: string } {
+  ): { success: boolean; reason?: string; deployment?: RealSiteDeployment } {
     const dep = this.deployments.get(deploymentId);
     if (!dep) return { success: false, reason: 'Deployment not found' };
-    if (targetState === 'PLANNED') return { success: true };
+    if (targetState === 'PLANNED') return { success: true, deployment: dep };
     return {
       success: false,
       reason: 'Deployment lifecycle advancement is disabled. No facility is selected or authorized, and this prototype has no independently verified site-evidence workflow.',

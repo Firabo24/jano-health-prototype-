@@ -828,8 +828,36 @@ export const PostCoreTrack4MobilizationPanel: React.FC = () => {
           </div>
 
           <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs text-slate-400">
-                No staff training, competency, or supervised-access records are present. No clinical workforce has been certified by this prototype.
-              </div>
+            No staff training, competency, or supervised-access records are present. No clinical workforce has been certified by this prototype.
+          </div>
+
+          <div className="pt-2">
+            <button disabled
+              onClick={handleCloseBlocker4}
+              className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              Workforce Evidence Not Available in Prototype
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: BLOCKER 5 ON-SITE SAT */}
+      {activeTab === 'sat' && (
+        <div className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Activity className="w-5 h-5 text-cyan-400" />
+            <div>
+              <h3 className="text-sm font-bold text-white">Blocker 5: On-Site SAT</h3>
+              <p className="text-xs text-slate-400">
+                17-category physical, operational, interoperability, and safety acceptance testing at the authorized first site.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs text-slate-400">
+            No facility has been selected or authorized and no on-site SAT has been recorded. SAT remains not run and cannot close this blocker.
           </div>
 
           <div className="pt-2">

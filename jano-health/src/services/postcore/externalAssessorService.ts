@@ -112,14 +112,6 @@ class ExternalAssessorService {
       return { eligible: false, rejectionReason: 'Independence evidence is not present as an independently verified artifact.' };
     }
 
-    // Independence verification
-    if (assessor.independenceStatus === 'NON_INDEPENDENT_PROHIBITED') {
-      return {
-        eligible: false,
-        rejectionReason: 'Assessor is classified as NON_INDEPENDENT_PROHIBITED for third-party assurance.',
-      };
-    }
-
     // A planned or uncontracted assessor is not eligible to perform an assessment.
     if (assessor.engagementState !== 'ACTIVE' && assessor.engagementState !== 'CONTRACTED') {
       return { eligible: false, rejectionReason: 'Assessor engagement is not active or contracted.' };

@@ -206,6 +206,7 @@ export interface DocumentRevision {
   authorId: string;
   reviewerId: string;
   approverId: string;
+  approvalEvidenceRef?: string;
   state: ControlledDocumentState;
   effectiveDate?: string;
   supersededDate?: string;

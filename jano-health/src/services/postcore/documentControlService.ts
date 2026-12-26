@@ -95,13 +95,17 @@ export class DocumentControlService {
     documentId: string,
     revisionNumber: number,
     approverId: string,
-    approvalEvidenceRef: string
+    approvalEvidenceRef?: string
   ): { success: boolean; document?: ControlledDocument; error?: string } {
     const doc = this.documents.get(documentId);
     if (!doc) return { success: false, error: 'Document not found' };
 
     const targetRev = doc.revisions.find((r) => r.revisionNumber === revisionNumber);
     if (!targetRev) return { success: false, error: 'Revision not found' };
+
+    if (!approvalEvidenceRef) {
+      return { success: false, error: 'Document approval requires an independently verified approval evidence artifact.' };
+    }
 
     const approvalArtifact = traceabilityEvidenceService.getArtifactById(approvalEvidenceRef);
     if (!approvalArtifact || !approvalArtifact.isTamperEvident || !approvalArtifact.verifiedByAssessorId || !approvalArtifact.verifiedAt) {
