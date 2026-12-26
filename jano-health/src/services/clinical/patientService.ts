@@ -261,7 +261,7 @@ export class PatientService {
 
       // Clinical Identity Summaries (references only)
       bloodGroup: input.bloodGroup,
-      pregnancyStatus: input.pregnancyStatus,
+      pregnancyStatus: input.pregnancyStatus || 'unknown',
       allergiesSummary: input.allergiesSummary?.length
         ? input.allergiesSummary
         : ['Unknown / not yet assessed'],
