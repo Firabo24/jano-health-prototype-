@@ -3,7 +3,7 @@
  * Post-Core Track 2
  *
  * Governs truth-in-advertising, regulatory claim verification states,
- * strict anti-fabrication gates, and cryptographically sealed independent audit dossiers.
+ * strict anti-fabrication gates, and fail-closed handling of independent audit dossier requests.
  *
  * HARD INVARIANTS:
  * - Commercial or regulatory claims cannot be SUBSTANTIATED without verifiable empirical artifacts.
