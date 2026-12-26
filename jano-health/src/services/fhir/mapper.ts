@@ -155,7 +155,7 @@ export class FHIRMapper {
         city: patient.city || patient.villageTown,
         district: patient.district,
         state: patient.region,
-        country: patient.country || 'Tanzania',
+        country: patient.country || 'Ethiopia',
       });
     }
 
@@ -246,7 +246,7 @@ export class FHIRMapper {
       villageTown: primaryAddress?.city || 'Imported Village',
       district: primaryAddress?.district || 'Imported District',
       region: primaryAddress?.state,
-      country: primaryAddress?.country || 'Tanzania',
+      country: primaryAddress?.country || 'Ethiopia',
       primaryFacilityId,
       patientStatus: fhirPatient.deceasedBoolean ? 'DECEASED' : 'ACTIVE',
       deceasedAt: fhirPatient.deceasedDateTime,
