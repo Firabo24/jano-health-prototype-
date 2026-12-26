@@ -9,7 +9,7 @@
   --color-jano-ivory: #F4EFE5;
   --color-jano-sand: #E8DCC6;
 
-  /* Legacy teal utilities are retained as aliases to the approved gold accent. */
+  /* Legacy teal utility names remain as compatibility aliases for the gold brand accent. Use emerald/amber/red/blue semantic utilities for clinical states; never use brand gold to imply clinical severity or success. */
   --color-teal-50: #F4EFE5;
   --color-teal-100: #E8DCC6;
   --color-teal-200: #E8DCC6;
