@@ -10,7 +10,8 @@
  */
 
 import assert from 'node:assert';
-import { CANONICAL_DEMO_USERS } from '../src/config/demoUsers';
+import { CANONICAL_DEMO_USERS, DEMO_FACILITY_REGISTRY } from '../src/config/demoUsers';
+import { DEVELOPMENT_PRINCIPALS } from '../server/authMiddleware';
 import {
   ROLE_DEFINITIONS,
   getRoleCapabilities,
@@ -27,6 +28,51 @@ import { authenticateRequest } from '../server/authMiddleware';
 import { LocalDevelopmentAuthAdapter, FirebaseAuthAdapter } from '../src/services/security/authAdapter';
 
 async function runMultiRoleSecurityTestSuite() {
+  // -------------------------------------------------------------------------
+  // Test 10: Explicit demo authentication and rejection of unknown credentials
+  // -------------------------------------------------------------------------
+  console.log('Test 10: Verifying development demo authentication requires valid credentials...');
+  const demoAdapter = new LocalDevelopmentAuthAdapter();
+  assert.strictEqual(demoAdapter.getCurrentSession(), null, 'A fresh adapter must not create a default authenticated session');
+  await assert.rejects(
+    () => demoAdapter.signIn({ email: 'unknown@janohealth.org', password: 'demo123' }),
+    /Invalid development demo credentials/,
+    'Unknown email must not fall back to a privileged demo identity'
+  );
+  await assert.rejects(
+    () => demoAdapter.signIn({ email: doctor.email, password: 'wrong-password' }),
+    /Invalid development demo credentials/,
+    'A known email with a wrong password must be rejected'
+  );
+  const validDemoSession = await demoAdapter.signIn({
+    email: doctor.email,
+    password: doctor.developmentCredentialHint,
+  });
+  assert.strictEqual(validDemoSession.user.id, doctor.id);
+  assert.ok(validDemoSession.token, 'Valid development session must return a scoped development token');
+  await demoAdapter.signOut();
+  assert.strictEqual(demoAdapter.getCurrentSession(), null);
+  passed++;
+  console.log('  ✓ Passed Test 10: Demo authentication requires explicit valid credentials.');
+
+  // -------------------------------------------------------------------------
+  // Test 11: Server demo principals match canonical Ethiopian facility identities
+  // -------------------------------------------------------------------------
+  console.log('Test 11: Verifying server principals match canonical demo accounts and facility scope...');
+  for (const user of CANONICAL_DEMO_USERS) {
+    const principal = DEVELOPMENT_PRINCIPALS[user.id];
+    assert.ok(principal, `Server principal missing for ${user.id}`);
+    assert.strictEqual(principal.email, user.email, `Email drift for ${user.id}`);
+    assert.ok(principal.roles.includes(user.role), `Role drift for ${user.id}`);
+    const expectedFacilities = [...(user.allowedFacilities || [user.facilityId])].sort();
+    assert.deepStrictEqual([...principal.facilityIds].sort(), expectedFacilities, `Facility scope drift for ${user.id}`);
+    for (const facilityId of expectedFacilities) {
+      assert.ok(DEMO_FACILITY_REGISTRY[facilityId], `Unknown demonstration facility ${facilityId} for ${user.id}`);
+    }
+  }
+  passed++;
+  console.log('  ✓ Passed Test 11: Server-side demo identity and facility scopes match the canonical directory.');
+
   console.log('\n=============================================================');
   console.log('JANO HEALTH - MULTI-ROLE SECURITY & IDENTITY BOUNDARY TESTS');
   console.log('=============================================================\n');
