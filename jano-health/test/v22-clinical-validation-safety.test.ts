@@ -259,7 +259,7 @@ async function runV22ClinicalValidationSafetyTests(): Promise<void> {
   console.log('\n--- 6. Clinical Safety Incidents & CAPA ---');
   const incident = await clinicalSafetyIncidentCAPAService.reportIncident(
     'NEAR_MISS',
-    'fac-uvinza-hc',
+    'fac-shambu-demo-hc',
     'MODERATE',
     false,
     'Near-miss: Prescriber initially selected penicillin for patient with known rash, caught by allergy warning banner.'
@@ -358,7 +358,7 @@ async function runV22ClinicalValidationSafetyTests(): Promise<void> {
   // ----------------------------------------------------------------
   console.log('\n--- 10. Pilot Validation Packet Generation ---');
   const packet = await clinicalValidationGateService.generatePilotValidationPacket(
-    'fac-uvinza-pilot',
+    'fac-shambu-pilot',
     '22.0.0',
     'Dr. Amani (Safety Lead)'
   );
