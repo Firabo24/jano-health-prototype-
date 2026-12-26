@@ -89,7 +89,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Ignore malformed or stale browser state.
       }
     }
-    return DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITY_REGISTRY['fac-uvinza-hc'] || DEMO_FACILITIES[0];
+    return DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITY_REGISTRY['fac-shambu-demo-hc'] || DEMO_FACILITIES[0];
   });
 
   // Cloud transport receives identity context only after an authenticated adapter session supplies a token.
