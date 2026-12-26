@@ -252,7 +252,7 @@ async function runProvisioningTests(): Promise<void> {
   // 1.1 Project mismatch guard
   const mismatchResult = await provisioningService.bootstrapFirstAdministrator({
     expectedProjectId: 'wrong-project-id',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     adminUid: 'usr-root-admin',
   });
   assert(mismatchResult.success === false, '1.1 Bootstrap rejects project mismatch');
@@ -261,13 +261,13 @@ async function runProvisioningTests(): Promise<void> {
   // 1.2 Valid bootstrap on empty directory
   const bootstrapResult = await provisioningService.bootstrapFirstAdministrator({
     expectedProjectId: 'jano-health-prod-test',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     adminUid: 'usr-root-admin',
     adminEmail: 'root-admin@janohealth.org',
     reason: 'Initial test bootstrap',
   });
   assert(bootstrapResult.success === true, '1.2 Valid bootstrap on empty directory succeeds');
-  assert(bootstrapResult.data?.tenant.tenantId === 'tenant-prod-ea-moh', 'Root tenant created');
+  assert(bootstrapResult.data?.tenant.tenantId === 'tenant-prod-et-moh', 'Root tenant created');
   assert(bootstrapResult.data?.adminUser.uid === 'usr-root-admin', 'Admin user created');
   assert(
     bootstrapResult.data?.adminTenantMembership.roles.includes('system_administrator'),
@@ -290,7 +290,7 @@ async function runProvisioningTests(): Promise<void> {
   // Verify singleton marker document was created
   const markerDoc = mockDb.getDoc('directory_system/bootstrap_marker');
   assert(markerDoc.exists === true, 'Singleton bootstrap_marker document created in directory_system');
-  assert((markerDoc.data() as any)?.rootTenantId === 'tenant-prod-ea-moh', 'Marker records rootTenantId');
+  assert((markerDoc.data() as any)?.rootTenantId === 'tenant-prod-et-moh', 'Marker records rootTenantId');
 
   // 1.3 Replay prevention: Bootstrap fails if directory is already initialized
   const replayResult = await provisioningService.bootstrapFirstAdministrator({
@@ -370,7 +370,7 @@ async function runProvisioningTests(): Promise<void> {
     userId: 'usr-root-admin',
     provider: 'firebase_auth',
     roles: ['system_administrator'],
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     capabilities: ['directory:provision', 'sync:facility'],
     accountStatus: 'active',
   };
@@ -502,7 +502,7 @@ async function runProvisioningTests(): Promise<void> {
   // 4.1 Tenant admin attempts to provision facility in ET-MOH tenant
   const crossTenantFac = await provisioningService.provisionFacility(tzAdminOp, {
     facilityId: 'fac-illegal-cross-01',
-    tenantId: 'tenant-prod-ea-moh', // Target is ET-MOH, operator is TZ!
+    tenantId: 'tenant-prod-et-moh', // Target is ET-MOH, operator is TZ!
   });
   assert(crossTenantFac.success === false, '4.1 Tenant admin cannot provision facility in other tenant');
   assert(crossTenantFac.error === 'CROSS_TENANT_PROVISIONING_FORBIDDEN', 'Reports CROSS_TENANT_PROVISIONING_FORBIDDEN');
@@ -510,7 +510,7 @@ async function runProvisioningTests(): Promise<void> {
   // 4.2 Tenant admin attempts to assign membership in ET-MOH tenant
   const crossTenantMem = await provisioningService.createTenantMembership(tzAdminOp, {
     uid: 'usr-tz-physician-01',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     roles: ['clinician'],
     capabilities: ['sync:facility'],
   });
@@ -521,7 +521,7 @@ async function runProvisioningTests(): Promise<void> {
   // Provision a facility in ET-MOH tenant
   await provisioningService.provisionFacility(rootAdminOp, {
     facilityId: 'fac-et-oromia-01',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
   });
   const facTenantMismatch = await provisioningService.createFacilityMembership(rootAdminOp, {
     uid: 'usr-tz-physician-01',
@@ -554,7 +554,7 @@ async function runProvisioningTests(): Promise<void> {
   // 5.3 Membership for unknown user
   const ghostUserMem = await provisioningService.createTenantMembership(rootAdminOp, {
     uid: 'usr-ghost-unknown',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     roles: ['clinician'],
     capabilities: ['sync:facility'],
   });
@@ -565,7 +565,7 @@ async function runProvisioningTests(): Promise<void> {
   await provisioningService.provisionUser(rootAdminOp, { uid: 'usr-no-tenant-mem-yet' });
   const facWithoutTenant = await provisioningService.createFacilityMembership(rootAdminOp, {
     uid: 'usr-no-tenant-mem-yet',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     facilityId: 'fac-et-oromia-01',
     capabilities: ['sync:facility'],
   });
@@ -575,7 +575,7 @@ async function runProvisioningTests(): Promise<void> {
   // 5.5 Invalid role name rejected
   const badRoleResult = await provisioningService.createTenantMembership(rootAdminOp, {
     uid: 'usr-tz-physician-01',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     roles: ['hacker_supreme'],
     capabilities: ['sync:facility'],
   });
@@ -585,7 +585,7 @@ async function runProvisioningTests(): Promise<void> {
   // 5.5b Legacy 'system' role rejected (deprecated in favor of system_administrator)
   const legacySystemRoleResult = await provisioningService.createTenantMembership(rootAdminOp, {
     uid: 'usr-tz-physician-01',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     roles: ['system' as any],
     capabilities: ['sync:facility'],
   });
@@ -595,7 +595,7 @@ async function runProvisioningTests(): Promise<void> {
   // 5.6 Invalid capability name rejected
   const badCapResult = await provisioningService.createTenantMembership(rootAdminOp, {
     uid: 'usr-tz-physician-01',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     roles: ['clinician'],
     capabilities: ['sync:unrestricted_root_bypass'],
   });
@@ -702,7 +702,7 @@ async function runProvisioningTests(): Promise<void> {
   // Attempting to assign membership to suspended user
   const suspendedMemRes = await provisioningService.createTenantMembership(rootAdminOp, {
     uid: 'usr-to-suspend',
-    tenantId: 'tenant-prod-ea-moh',
+    tenantId: 'tenant-prod-et-moh',
     roles: ['clinician'],
     capabilities: ['sync:facility'],
   });
@@ -806,7 +806,7 @@ async function runProvisioningTests(): Promise<void> {
 
   // 10.2 Cross-tenant inspection by tenant admin rejected
   const crossTenantInspect = await provisioningService.inspectDirectory(tzAdminOp, {
-    tenantId: 'tenant-prod-ea-moh', // Target is ET-MOH, operator is TZ!
+    tenantId: 'tenant-prod-et-moh', // Target is ET-MOH, operator is TZ!
   });
   assert(crossTenantInspect.success === false, '10.2 Tenant admin cross-tenant inspection rejected');
   assert(crossTenantInspect.error === 'CROSS_TENANT_INSPECTION_FORBIDDEN', 'Reports CROSS_TENANT_INSPECTION_FORBIDDEN');
