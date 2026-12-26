@@ -137,7 +137,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ onSelectPatient })
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const allPatients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+      const allPatients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
       setPatients(allPatients);
 
       let allRefs: Referral[] = [];
