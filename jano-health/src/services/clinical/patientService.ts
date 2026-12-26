@@ -607,7 +607,9 @@ export class PatientService {
     }
 
     const q = query.trim().toLowerCase();
-    const all = filterPatientsForFacility(localDb.getPatients(), principal.facilityId, principal.role);
+    const all = filterToFacility === false && principal.role === 'system_administrator'
+      ? localDb.getPatients()
+      : filterPatientsForFacility(localDb.getPatients(), principal.facilityId, principal.role);
 
     const filtered = all.filter((p) => {
         return false;

@@ -36,6 +36,7 @@ import { evaluateDuplicates, DuplicateCandidate } from '../../services/clinical/
 import { patientService } from '../../services/clinical/patientService';
 import { localDb } from '../../services/storage/localDatabase';
 import { useAuth } from '../../services/security/authContext';
+import { filterPatientsForFacility } from '../../services/security/facilityScope';
 import { nationalIdentityService } from '../../services/ecosystem/nationalIdentityService';
 
 interface RegisterPatientModalProps {
@@ -105,7 +106,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
     if (!formData.givenName.trim() && !formData.familyName.trim() && !formData.phone && !formData.nationalId) {
       return [];
     }
-    const allPatients = localDb.getPatients();
+    const allPatients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
     return evaluateDuplicates(
       {
         firstName: formData.givenName.trim(),
@@ -138,6 +139,7 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
     formData.villageTown,
     formData.district,
     currentFacility?.id,
+    currentUser.role,
   ]);
 
   const hasHighConfidenceDuplicate = duplicateCandidates.some((c) => c.confidence === 'HIGH');
