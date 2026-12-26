@@ -89,9 +89,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const demoSessionUser = session.user as DemoUser;
       const restoredFacilities = session.facilities?.length
         ? session.facilities
-        : (demoSessionUser.allowedFacilities || [])
-            .map((facilityId) => DEMO_FACILITY_REGISTRY[facilityId])
-            .filter((facility): facility is Facility => Boolean(facility));
+        : (demoSessionUser.allowedFacilities || []).flatMap((facilityId) => {
+            const facility = DEMO_FACILITY_REGISTRY[facilityId];
+            return facility ? [facility] : [];
+          });
       const restoredFacility = session.facility
         || restoredFacilities.find((facility) => facility.id === session.user.facilityId)
         || DEMO_FACILITY_REGISTRY[session.user.facilityId]

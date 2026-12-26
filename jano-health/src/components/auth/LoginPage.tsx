@@ -444,18 +444,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                   {/* Authenticate Button */}
                   <div className="mt-3 pt-2.5 border-t border-slate-800/60 flex items-center justify-between">
                     <span className="text-[10px] text-slate-500 font-mono">ID: {user.id}</span>
-                    {authMode === 'production' ? (
-                      <span className="text-[10px] text-amber-400 font-mono">Demo login disabled in production</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectDemoUser(user)}
-                        className="bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white border border-teal-500/40 hover:border-teal-500 text-xs font-semibold px-3 py-1 rounded transition-all flex items-center gap-1 cursor-pointer"
-                      >
-                        <span>Login as {user.fullName.split(' ')[0]}</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleSelectDemoUser(user)}
+                      className="bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white border border-teal-500/40 hover:border-teal-500 text-xs font-semibold px-3 py-1 rounded transition-all flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Login as {user.fullName.split(' ')[0]}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
                   </div>
                 </div>
               );
