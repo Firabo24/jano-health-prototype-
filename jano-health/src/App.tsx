@@ -90,6 +90,7 @@ const JanoHealthApp: React.FC = () => {
             <PatientsView
               onSelectPatient={handleOpenPatientChart}
               externalSearchQuery={searchQuery}
+              onRegisterPatient={() => setIsRegisterOpen(true)}
             />
           )}
 

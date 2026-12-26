@@ -3,7 +3,7 @@
  * Advanced patient lookup, triage categorization, filtering, and registration.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -24,27 +24,34 @@ import { Patient, PatientStatus } from '../domain/types';
 import { calculateAge } from '../domain/clinicalUtils';
 import { localDb } from '../services/storage/localDatabase';
 import { useAuth } from '../services/security/authContext';
-import { RegisterPatientModal } from '../components/patients/RegisterPatientModal';
+import { filterPatientsForFacility } from '../services/security/facilityScope';
 
 interface PatientsViewProps {
   onSelectPatient: (patientId: string) => void;
   externalSearchQuery?: string;
+  onRegisterPatient?: () => void;
 }
 
 export const PatientsView: React.FC<PatientsViewProps> = ({
   onSelectPatient,
   externalSearchQuery = '',
+  onRegisterPatient,
 }) => {
-  const { currentFacility, can } = useAuth();
+  const { currentFacility, currentUser, can } = useAuth();
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery);
   const [triageFilter, setTriageFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
-  const [patients, setPatients] = useState<Patient[]>(() => localDb.getPatients());
+  const canReadPatients = can('patient:read');
+  const loadVisiblePatients = () => canReadPatients
+    ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role)
+    : [];
+  const [patients, setPatients] = useState<Patient[]>(loadVisiblePatients);
 
-  const refreshList = () => {
-    setPatients(localDb.getPatients());
-  };
+  useEffect(() => {
+    setPatients(loadVisiblePatients());
+  }, [currentFacility.id, currentUser.id, canReadPatients]);
+
+  const refreshList = () => setPatients(loadVisiblePatients());
 
   const filteredPatients = patients.filter((patient) => {
     const query = searchQuery.toLowerCase().trim();
@@ -55,8 +62,6 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
       (patient.givenName && patient.givenName.toLowerCase().includes(query)) ||
       (patient.familyName && patient.familyName.toLowerCase().includes(query)) ||
       patient.mrn.toLowerCase().includes(query) ||
-      (patient.nationalId && patient.nationalId.toLowerCase().includes(query)) ||
-      (patient.nationalIdentifier && patient.nationalIdentifier.toLowerCase().includes(query)) ||
       (patient.phone && patient.phone.includes(query)) ||
       (patient.villageTown && patient.villageTown.toLowerCase().includes(query));
 
@@ -76,7 +81,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
         <div>
           <h1 className="text-xl font-bold text-white tracking-tight">Master Patient Index</h1>
           <p className="text-xs text-slate-400">
-            Registered longitudinal records across {currentFacility.name} and clinical mesh nodes
+            Patient records available to {currentFacility.name}
           </p>
         </div>
 
@@ -89,9 +94,9 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
             <RefreshCw className="w-4 h-4" />
           </button>
 
-          {(can('patient.create') || can('patient:create')) && (
+          {onRegisterPatient && can('patient:create') && (
             <button
-              onClick={() => setIsRegisterOpen(true)}
+              onClick={onRegisterPatient}
               className="px-3.5 py-2 rounded-md bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm transition-colors"
             >
               <UserPlus className="w-4 h-4" /> Register New Patient
@@ -106,7 +111,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by MRN, Name, National ID, Phone, or Village..."
+            placeholder="Search by Jano MRN, patient name, phone, or village..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-950 border border-slate-700 rounded-md pl-9 pr-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
@@ -227,7 +232,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
                 <span className="text-slate-400 truncate max-w-[180px]">
                   {patient.allergiesSummary && patient.allergiesSummary.length > 0
                     ? `Allergies: ${patient.allergiesSummary[0]}`
-                    : 'No known allergies'}
+                     : 'Unknown / not yet assessed'}
                 </span>
 
                 <span className="text-teal-400 font-semibold hover:underline">
@@ -246,19 +251,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
         </div>
       )}
 
-      {/* Registration Modal */}
-      <RegisterPatientModal
-        isOpen={isRegisterOpen}
-        onClose={() => setIsRegisterOpen(false)}
-        onPatientRegistered={(newPat) => {
-          refreshList();
-          onSelectPatient(newPat.id);
-        }}
-        onOpenExistingPatient={(existingId) => {
-          setIsRegisterOpen(false);
-          onSelectPatient(existingId);
-        }}
-      />
+
     </div>
   );
 };
