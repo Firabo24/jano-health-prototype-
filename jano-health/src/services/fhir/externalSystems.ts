@@ -84,7 +84,7 @@ export class ExternalSystemRegistryService {
         id: 'sys-addis-referral-node',
         systemIdentifier: 'TZ-KIG-RRH-002',
         organizationName: 'Addis Ababa Demonstration Referral Hospital Node',
-        organizationId: 'org-kigoma-rrh',
+        organizationId: 'org-addis-demo-referral-hospital',
         endpoint: 'https://addis-demo-referral.example.invalid/fhir/r5',
         fhirVersion: '5.0.0',
         active: true,
