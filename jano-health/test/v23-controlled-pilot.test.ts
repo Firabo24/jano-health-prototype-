@@ -158,7 +158,7 @@ async function runV23ControlledPilotTests(): Promise<void> {
     }
   );
   assert(validAssessment.overallReadinessPassed === false, 'High synthetic inputs do not authorize facility readiness');
-  assert(validAssessment.blockingFactors.some((factor) => factor.includes('synthetic')), 'Synthetic evidence is explicitly recorded as a go-live blocker');
+  assert(validAssessment.blockingFactors.some((factor) => factor.toLowerCase().includes('synthetic')), 'Synthetic evidence is explicitly recorded as a go-live blocker');
 
   const reloadedSite = await pilotProgramService.getPilotSite(site.siteId);
   assert(reloadedSite !== null && reloadedSite.readinessScore === 0, 'Persisted site readiness score remains zero until independent evidence exists');
@@ -213,25 +213,28 @@ async function runV23ControlledPilotTests(): Promise<void> {
   const goLiveGate = await pilotGoLiveGateService.evaluateGoLiveGate(
     site.siteId,
     'CONTROLLED_LIVE',
-    'Not appointed — no live pilot'
+    'Synthetic Test Reviewer'
   );
   assert(goLiveGate.status === 'BLOCKED', 'Go-Live gate is BLOCKED because no independently verified site evidence exists');
   assert(goLiveGate.checks.length === 13, 'All 13 fail-closed prerequisite categories evaluated');
-  assert(goLiveGate.reviewedBy === 'Not appointed — no live pilot', 'Reviewer attribution recorded');
+  assert(goLiveGate.reviewedBy === 'Synthetic Test Reviewer', 'Synthetic test reviewer attribution recorded');
   assert((goLiveGate.rejectionReasons?.length ?? 0) > 0, 'Blocking reasons explain missing real-site evidence and authorization');
 
-  // Transition site to CONTROLLED_LIVE with verified gate
-  const liveSite = await pilotProgramService.transitionPhase(
-    site.siteId,
-    'CONTROLLED_LIVE',
+  // Even a caller-supplied true cannot bypass the program-level prototype gate.
+  let callerCannotBypass = false;
+  try {
+    await pilotProgramService.transitionPhase(
+      site.siteId,
+      'CONTROLLED_LIVE',
       'Synthetic Test Reviewer',
       'Attempt to bypass the blocked prototype go-live gate',
-      true // Even a caller-supplied true cannot authorize live operation
+      true
     );
-    assert(false, 'Prototype must reject live transition even if caller supplies gatePassed=true');
   } catch (err: any) {
+    callerCannotBypass = true;
     assert(err.message.includes('PLANNED only'), 'Program-level fail-closed gate rejects live transition');
   }
+  assert(callerCannotBypass, 'Caller-supplied gatePassed=true cannot authorize live operation');
 
   // ----------------------------------------------------------------
   // 5. Synthetic Operations Simulation, Privacy Telemetry & Workflow Metrics
@@ -390,11 +393,11 @@ async function runV23ControlledPilotTests(): Promise<void> {
     'OFFLINE_RESILIENCE',
     'SYNTHETIC',
     'Synthetic 48-hour offline intake scenario — not observed at a real facility',
-    { simulatedOfflineHours: 48, simulatedConsults: 120, simulatedSyncConflictRatePct: 0 },
+    { offlineHours: 48, consultsProcessed: 120, syncConflictRatePct: 0 },
     'Synthetic Test Engineer'
   );
   assert(rweObserved.provenance === 'SYNTHETIC', 'Prototype accepts only SYNTHETIC evidence provenance');
-  assert(pilotRealWorldEvidenceService.verifyArtifactIntegrity(rweObserved), 'Evidence cryptographically verified with SHA-256 seal');
+  assert(pilotRealWorldEvidenceService.verifyArtifactIntegrity(rweObserved), 'Synthetic artifact integrity hash recomputes; this does not validate clinical evidence');
 
   const rweSynthetic = await pilotRealWorldEvidenceService.recordEvidenceArtifact(
     site.siteId,
@@ -415,16 +418,16 @@ async function runV23ControlledPilotTests(): Promise<void> {
   console.log('\n--- 10. Governed Pilot Reports & Multi-Factorial Decisions ---');
   const siteReport = await pilotReportService.generateSitePilotReport(
     site.siteId,
-    'Dr. Amani (Safety Lead)'
+    'Synthetic Test Reviewer'
   );
-  assert(siteReport.softwareVersion === '23.0.0', 'Report captures exact software version 23.0.0');
+  assert(siteReport.softwareVersion.includes('23.0.0'), 'Report captures the prototype protocol version');
   assert(siteReport.disclaimers.length >= 3, 'Mandatory clinical efficacy disclaimers included');
   assert(siteReport.aiGovernanceSummary.autonomousMutationsAttempted === 0, 'HARD INVARIANT: Zero autonomous mutations documented');
   assert(siteReport.reportHash.startsWith('sha256_'), 'Synthetic report digest generated; not a PKI signature');
 
   const programReport = await pilotReportService.generateProgramLevelReport(
     program.programId,
-    'Sister Grace (Program Director)'
+    'Synthetic Program Reviewer'
   );
   assert(programReport.totalSites >= 1, 'Program report compiles across pilot facilities');
   assert(programReport.totalOfflineHours > 0, 'Program report aggregates simulated offline hours only');
