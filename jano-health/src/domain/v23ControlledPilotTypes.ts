@@ -130,6 +130,8 @@ export interface PilotSiteAssessment {
     technicalOwner: string;
     incidentContactsConfigured: boolean;
   };
+  evidenceProvenance: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
+  simulatedReadinessScore?: number;
   overallReadinessPassed: boolean;
   blockingFactors: string[];
 }
