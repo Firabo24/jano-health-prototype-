@@ -63,6 +63,9 @@ export class EvidenceProgramService {
 
     const program: EvidenceProgram = {
       ...input,
+      status: 'PLANNING',
+      participatingSiteIds: [],
+      governanceModel: 'CENTRALIZED_COORDINATION',
       programId,
       createdAt: now,
       updatedAt: now,
@@ -81,12 +84,12 @@ export class EvidenceProgramService {
   ): Promise<EvidenceProgram> {
     const prog = await this.getProgram(programId);
     if (!prog) throw new Error(`Program not found: ${programId}`);
-
-    prog.status = status;
-    prog.updatedAt = new Date().toISOString();
     if (status === 'ACTIVE' || status === 'COMPLETED') {
       throw new Error('Pilot activation and completion are disabled in this prototype until independently verified facility evidence and external authorization exist.');
     }
+
+    prog.status = status;
+    prog.updatedAt = new Date().toISOString();
     prog.integrityHash = 'NOT_GENERATED';
 
     this.memoryPrograms.set(programId, prog);
