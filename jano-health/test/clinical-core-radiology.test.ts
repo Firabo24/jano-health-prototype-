@@ -105,14 +105,15 @@ async function runTestSuite() {
   const patientResult = await patientService.registerPatient(
     patientAdminPrincipal,
     {
-      givenName: 'Abena',
-      familyName: 'Serwaa',
+      givenName: 'Hana',
+      familyName: 'Worku',
       sex: 'female',
       dateOfBirth: '1988-04-12',
-      nationalId: 'GHA-88412948-1',
-      phone: '+233244991122',
-      villageTown: 'Amanfrom Sub-district',
-      district: 'Adansi South',
+      phone: '+251911234567',
+      villageTown: 'Shambu',
+      district: 'Horo Guduru Wollega Zone',
+      region: 'Oromia',
+      country: 'Ethiopia',
       registrationFacilityId: 'AMGH-001',
     }
   );
