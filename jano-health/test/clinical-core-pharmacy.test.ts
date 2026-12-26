@@ -45,15 +45,15 @@ function assert(condition: boolean, message: string) {
 // Actors
 const pharmacistKofi: ClinicalActorContext = {
   userId: 'usr_pharm_kofi',
-  userName: 'Kofi Mensah, RPh',
+  userName: 'Selamawit Bekele, RPh',
   userRole: 'pharmacist',
   facilityId: 'AMGH-001',
   deviceId: 'dispensary-tab-01',
 };
 
-const doctorKwame: ClinicalActorContext = {
-  userId: 'usr_doc_kwame',
-  userName: 'Dr. Kwame Antwi',
+const doctorElias: ClinicalActorContext = {
+  userId: 'usr_doc_elias',
+  userName: 'Dr. Elias Kebede',
   userRole: 'physician',
   facilityId: 'AMGH-001',
   deviceId: 'tablet-doc-01',
@@ -220,7 +220,7 @@ async function runPharmacyTests() {
         prescriptionId: 'non_existent_rx',
         quantityDispensed: 10,
       },
-      doctorKwame
+      doctorElias
     );
   } catch (err: any) {
     physicianDispenseBlocked = err.message.includes('Unauthorized') || err.message.includes('permission');
@@ -250,10 +250,10 @@ async function runPharmacyTests() {
   // 1. Create a Patient
   const regResult = await patientService.registerPatient(
     {
-      id: doctorKwame.userId,
-      fullName: doctorKwame.userName,
-      role: doctorKwame.userRole as any,
-      facilityId: doctorKwame.facilityId,
+      id: doctorElias.userId,
+      fullName: doctorElias.userName,
+      role: doctorElias.userRole as any,
+      facilityId: doctorElias.facilityId,
     },
     {
       givenName: 'Tigist',
@@ -284,7 +284,7 @@ async function runPharmacyTests() {
       indication: 'Acute bacterial bronchitis',
       instructions: 'Take one capsule three times daily after meals for 7 days',
     },
-    doctorKwame,
+    doctorElias,
     {
       validityDays: 14,
     }
