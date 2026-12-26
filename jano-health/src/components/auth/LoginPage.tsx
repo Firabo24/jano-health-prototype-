@@ -91,6 +91,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   }, [categoryFilter, searchQuery]);
 
   const handleSelectDemoUser = (user: DemoUser) => {
+    if (authMode !== 'development') {
+      setAuthError('Demo identities are disabled outside the development environment.');
+      return;
+    }
     setCurrentUser(user);
     if (user.facilityId && DEMO_FACILITY_REGISTRY[user.facilityId]) {
       setCurrentFacility(DEMO_FACILITY_REGISTRY[user.facilityId]);
@@ -127,10 +131,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
         (u) => u.email.toLowerCase() === email.trim().toLowerCase()
       );
 
-      if (matched) {
+      const expectedPasscode = matched?.defaultPasswordHint || matched?.developmentCredentialHint;
+      if (matched && expectedPasscode && password === expectedPasscode) {
         handleSelectDemoUser(matched);
       } else {
-        setAuthError('Invalid credentials. In development mode, please select an account from the Demo Accounts directory below.');
+        setAuthError('Invalid demo credentials. Check the development passcode or choose a demo account below.');
       }
     }, 250);
   };
@@ -191,28 +196,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-4 sm:p-6 lg:p-8">
       {/* Brand Header */}
       <div className="w-full max-w-6xl flex flex-col items-center text-center mt-4 mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <img src="/jano-mark.svg" alt="Jano Health" className="w-12 h-12 rounded-xl shadow-lg shadow-black/40" />
-          <div className="text-left">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono">
-                Jano Health
-              </h1>
-              <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-teal-900/70 text-teal-300 border border-teal-700/60">
-                Sovereign Medical Intelligence
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">Care. Connected. Intelligent. Anywhere.</p>
-          </div>
-        </div>
+        <img
+          src="/jano-primary.svg"
+          alt="Jano Health — Care. Connected. Intelligent. Anywhere."
+          className="w-[min(100%,260px)] h-auto object-contain"
+          width="260"
+          height="306"
+        />
 
         {/* Environment Banner */}
         {authMode === 'production' ? (
           <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-semibold uppercase tracking-wider font-mono">Production Environment (Firebase Auth Fail-Closed)</span>
+            <span className="font-semibold uppercase tracking-wider font-mono">Production authentication is unavailable</span>
             <span className="text-slate-400">|</span>
-            <span className="text-slate-300">Strict Cryptographic ID Token Verification Enforced</span>
+            <span className="text-slate-300">Access remains blocked until a verified identity provider is configured.</span>
           </div>
         ) : (
           <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">

@@ -63,6 +63,7 @@ const JanoHealthApp: React.FC = () => {
       {/* Top Header Bar */}
       <Header
         onSearchPatient={handleGlobalSearch}
+        onRegisterPatient={() => setIsRegisterOpen(true)}
         onOpenPatient={handleOpenPatientChart}
       />
 

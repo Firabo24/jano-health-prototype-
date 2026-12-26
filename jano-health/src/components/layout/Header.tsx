@@ -15,6 +15,7 @@ import {
   Shield,
   Sparkles,
   UserCheck,
+  UserPlus,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -25,10 +26,11 @@ import { ROLE_DEFINITIONS } from '../../domain/permissions';
 
 interface HeaderProps {
   onSearchPatient?: (query: string) => void;
+  onRegisterPatient?: () => void;
   onOpenPatient?: (patientId: string) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
+export const Header: React.FC<HeaderProps> = ({ onSearchPatient, onRegisterPatient }) => {
   const {
     currentUser,
     currentFacility,
@@ -64,25 +66,17 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
     <header className="bg-slate-950 border-b border-slate-800 text-slate-100 px-4 py-2.5 flex items-center justify-between gap-4 sticky top-0 z-40">
       {/* Brand & Facility Info */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
-          <img src="/jano-mark.svg" alt="Jano Health" className="w-8 h-8 rounded-lg shadow-sm" />
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-base tracking-tight text-white">Jano Health</span>
-              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-teal-900/60 text-teal-300 border border-teal-700/50">
-                Sovereign Medical Intelligence
-              </span>
-              {authMode === 'development' && (
-                <span
-                  className="hidden xl:inline-flex items-center gap-1 text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30"
-                  title="Running in local development simulation environment with synthetic identities"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                  Dev / Demo
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-400 hidden sm:block">Care. Connected. Intelligent. Anywhere.</p>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/jano-mark.svg"
+            alt="Jano Health family emblem"
+            className="h-10 w-12 object-contain"
+            width="48"
+            height="32"
+          />
+          <div className="hidden sm:block">
+            <p className="text-[11px] text-slate-200 tracking-wide">Care. Connected. Intelligent. Anywhere.</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-[0.16em]">Clinical Workstation</p>
           </div>
         </div>
 
@@ -113,13 +107,26 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by Jano ID, name, phone, or Fayda verification status..."
+            placeholder="Search by Jano MRN, patient name, or phone..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-950/70 border border-slate-800 focus:border-teal-500 rounded-md pl-9 pr-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none transition-colors"
           />
         </div>
       </form>
+
+      {onRegisterPatient && (
+        <button
+          type="button"
+          onClick={onRegisterPatient}
+          className="inline-flex items-center gap-1.5 rounded-md border border-teal-500/50 bg-teal-600 px-3 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-teal-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+          aria-label="Register a new patient"
+        >
+          <UserPlus className="h-4 w-4" />
+          <span className="hidden sm:inline">Register patient</span>
+          <span className="sm:hidden">Register</span>
+        </button>
+      )}
 
       {/* Right Controls: Connectivity, Queue Badge, Demo User Switcher */}
       <div className="flex items-center gap-2 sm:gap-3">
@@ -187,6 +194,8 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
             </div>
           </div>
 
+          {authMode === 'development' && (
+            <>
           <div className="relative group">
             <select
               value={currentUser.id}
@@ -211,6 +220,8 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient }) => {
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span className="hidden xl:inline text-[11px] font-medium">Demo Directory</span>
           </button>
+            </>
+          )}
 
           {/* Sign Out Action */}
           <button
