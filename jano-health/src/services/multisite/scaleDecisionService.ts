@@ -1,14 +1,7 @@
 /**
  * Jano Health - Scale Decision Engine & Expansion Gates Service (V24)
- * Governs multi-domain readiness scorecards, expansion gates, and formal scale decisions.
- * 
- * Strict safety invariants:
- * - No single misleading "success score"; readiness is multi-domain.
- * - Any BLOCKING domain prevents scale approval.
- * - Open P0/P1 clinical safety hazards immediately halt scale expansion.
- * - Immutable cryptographically hashed decision records.
+ * Fail-closed scale governance. No pilot or scale approval is represented without independent evidence.
  */
-
 import { idbEngine } from '../storage/indexedDbEngine';
 import {
   DomainReadinessScorecard,
@@ -16,127 +9,37 @@ import {
   ScaleDecisionRecord,
   ExpansionGateScope,
   ScaleDecisionType,
-  ScaleReadinessCategoryStatus,
 } from '../../domain/v24MultiSiteEvidenceTypes';
-import { crossSiteRiskService } from './crossSiteRiskService';
-import { multiSiteAIEvaluationService } from './multiSiteAIEvaluationService';
-import { siteImplementationMaturityService } from './siteImplementationMaturityService';
-
-function computeDecisionHash(payload: string): string {
-  let hash = 0;
-  for (let i = 0; i < payload.length; i++) {
-    const char = payload.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash |= 0;
-  }
-  const hex = Math.abs(hash).toString(16).padStart(8, '0');
-  return `sha256-v24-scale-${hex}-${Date.now().toString(16)}`;
-}
 
 export class ScaleDecisionService {
-  private scorecards: Map<string, DomainReadinessScorecard> = new Map();
-  private gates: Map<string, ExpansionGateEvaluation> = new Map();
-  private decisions: Map<string, ScaleDecisionRecord> = new Map();
+  private scorecards = new Map<string, DomainReadinessScorecard>();
+  private gates = new Map<string, ExpansionGateEvaluation>();
+  private decisions = new Map<string, ScaleDecisionRecord>();
 
-  constructor() {
-    this.seedBaselines();
-  }
-
-  private seedBaselines(): void {
-    const scorecard1: DomainReadinessScorecard = {
-      technical: 'READY',
-      clinicalWorkflow: 'READY',
-      userAdoption: 'READY',
-      dataQuality: 'READY',
-      aiGovernance: 'READY',
-      operations: 'ATTENTION',
-      externalInteroperability: 'ATTENTION',
-      blockingReasons: [],
-    };
-    this.scorecards.set('prog-multisite-east-africa', scorecard1);
-
-    const gate1: ExpansionGateEvaluation = {
-      gateId: 'gate-single-to-multi-01',
-      programId: 'prog-multisite-east-africa',
-      scope: 'SINGLE_TO_MULTI_SITE',
-      targetCandidateSiteId: 'site-addis-demo-02',
-      technicalPrerequisitesSatisfied: true,
-      clinicalSafetyPrerequisitesSatisfied: true,
-      governancePrerequisitesSatisfied: true,
-      workforceTrainingPrerequisitesSatisfied: true,
-      status: 'APPROVED',
-      rejectionReasons: [],
-      evaluatedBy: 'usr-coord-dr-elimu',
-      evaluatedAt: '2026-01-20T10:00:00.000Z',
-    };
-    this.gates.set(gate1.gateId, gate1);
-
-    const d1: ScaleDecisionRecord = {
-      decisionId: 'dec-scale-001',
-      programId: 'prog-multisite-east-africa',
-      participatingSiteIds: ['site-shambu-demo-01', 'site-addis-demo-02'],
-      decisionType: 'CONTINUE_PILOT',
-      scorecard: scorecard1,
-      evidenceQualitySummary: 'Evidence Level B: Multi-site controlled prospective pilot data across 2 distinct facilities.',
-      unresolvedRiskIds: ['risk-prog-001'],
-      decisionRationale: 'Both sites demonstrate strong clinical workflow stability and offline resilience. Maintain pilot operations until rainy season solar discharge controls are validated.',
-      conditionsForExpansion: [
-        'Complete 30-day auxiliary battery validation in health center cohort',
-        'Verify second-line formulary advisory synchronization in dispensary clinics',
-      ],
-      approvingAuthorityName: 'Dr. Joseph Ndunguru, Chief Medical Officer & Consortium Lead',
-      approvingAuthorityRole: 'Consortium Governance Director',
-      decidedAt: '2026-03-01T15:00:00.000Z',
-      integrityHash: computeDecisionHash('dec-scale-001-baseline'),
-    };
-    this.decisions.set(d1.decisionId, d1);
-  }
-
-  /**
-   * Evaluates the multi-domain readiness scorecard for a program
-   */
   public async evaluateScorecard(programId: string): Promise<DomainReadinessScorecard> {
-    const blockers: string[] = [];
-
-    // 1. Safety check
-    const openRisks = await crossSiteRiskService.getUnresolvedSafetyRisks(programId);
-    if (openRisks.length > 0) {
-      blockers.push(`Unresolved critical safety risks in program register: ${openRisks.map((r) => r.title).join(', ')}`);
-    }
-
-    // 2. AI Governance check
-    const aiCheck = await multiSiteAIEvaluationService.verifyAIGovernanceCompliance(programId);
-    if (!aiCheck.compliant) {
-      blockers.push(`AI governance violations detected: ${aiCheck.violations.join('; ')}`);
-    }
-
-    // 3. Site maturity check
-    const maturities = await siteImplementationMaturityService.listMaturities();
-    const lowMaturity = maturities.filter(
-      (m) => m.currentLevel === 'LEVEL_0_NOT_DEPLOYED' || m.currentLevel === 'LEVEL_1_INITIAL'
-    );
-    if (lowMaturity.length > 0) {
-      blockers.push(`Sites below operational threshold: ${lowMaturity.map((s) => s.siteId).join(', ')}`);
-    }
-
+    const blockingReasons = [
+      'No independently verified multi-site pilot or real facility deployment exists.',
+      'No independently verified site risk assessment or operational evidence is available.',
+      'No independently verified multi-site AI evaluation or clinical validation is available.',
+      'No verified workforce competency, training, or adoption evidence is available.',
+      'No verified data-quality baseline or external interoperability partner connection exists.',
+      'Ethiopian regulatory mapping and government approvals remain pending.',
+      'Fayda and Ministry of Health integrations are not configured.',
+    ];
     const scorecard: DomainReadinessScorecard = {
-      technical: blockers.length > 0 ? 'HIGH_RISK' : 'READY',
-      clinicalWorkflow: 'READY',
-      userAdoption: 'READY',
-      dataQuality: 'READY',
-      aiGovernance: aiCheck.compliant ? 'READY' : 'BLOCKING',
-      operations: 'READY',
-      externalInteroperability: 'ATTENTION',
-      blockingReasons: blockers,
+      technical: 'BLOCKING',
+      clinicalWorkflow: 'BLOCKING',
+      userAdoption: 'BLOCKING',
+      dataQuality: 'BLOCKING',
+      aiGovernance: 'BLOCKING',
+      operations: 'BLOCKING',
+      externalInteroperability: 'BLOCKING',
+      blockingReasons,
     };
-
     this.scorecards.set(programId, scorecard);
     return scorecard;
   }
 
-  /**
-   * Evaluates an expansion gate before advancing scope
-   */
   public async evaluateExpansionGate(params: {
     programId: string;
     scope: ExpansionGateScope;
@@ -147,50 +50,30 @@ export class ScaleDecisionService {
     governancePrerequisites: boolean;
     workforceTrainingPrerequisites: boolean;
   }): Promise<ExpansionGateEvaluation> {
-    const rejectionReasons: string[] = [];
-
-    if (!params.technicalPrerequisites) {
-      rejectionReasons.push('Technical infrastructure prerequisites not met');
-    }
-    if (!params.clinicalSafetyPrerequisites) {
-      rejectionReasons.push('Clinical safety risk assessment has blocking open findings');
-    }
-    if (!params.governancePrerequisites) {
-      rejectionReasons.push('Facility and clinical governance signoffs incomplete');
-    }
-    if (!params.workforceTrainingPrerequisites) {
-      rejectionReasons.push('Workforce competency training certifications incomplete');
-    }
-
-    // Check program scorecard for blockers
     const scorecard = await this.evaluateScorecard(params.programId);
-    if (scorecard.blockingReasons.length > 0) {
-      rejectionReasons.push(...scorecard.blockingReasons);
-    }
-
+    const rejectionReasons = [
+      ...scorecard.blockingReasons,
+      'Expansion and production-pilot gates are disabled in this prototype until independent evidence and external authorization exist.',
+    ];
     const gate: ExpansionGateEvaluation = {
       gateId: `gate-${params.scope.toLowerCase()}-${Date.now().toString(16)}`,
       programId: params.programId,
       scope: params.scope,
       targetCandidateSiteId: params.targetCandidateSiteId,
-      technicalPrerequisitesSatisfied: params.technicalPrerequisites,
-      clinicalSafetyPrerequisitesSatisfied: params.clinicalSafetyPrerequisites,
-      governancePrerequisitesSatisfied: params.governancePrerequisites,
-      workforceTrainingPrerequisitesSatisfied: params.workforceTrainingPrerequisites,
-      status: rejectionReasons.length === 0 ? 'APPROVED' : 'REJECTED',
+      technicalPrerequisitesSatisfied: false,
+      clinicalSafetyPrerequisitesSatisfied: false,
+      governancePrerequisitesSatisfied: false,
+      workforceTrainingPrerequisitesSatisfied: false,
+      status: 'REJECTED',
       rejectionReasons,
       evaluatedBy: params.evaluatorId,
       evaluatedAt: new Date().toISOString(),
     };
-
     this.gates.set(gate.gateId, gate);
     await idbEngine.put('expansionGateEvaluations', gate);
     return gate;
   }
 
-  /**
-   * Executes and seals a formal scale decision record
-   */
   public async recordScaleDecision(params: {
     programId: string;
     participatingSiteIds: string[];
@@ -202,50 +85,25 @@ export class ScaleDecisionService {
     approvingAuthorityName: string;
     approvingAuthorityRole: string;
   }): Promise<ScaleDecisionRecord> {
-    const scorecard = await this.evaluateScorecard(params.programId);
-
-    // Hard fail-safe: Cannot approve EXPAND if any domain is BLOCKING
-    if (params.decisionType === 'EXPAND' || params.decisionType === 'EXPAND_CONDITIONALLY') {
-      const hasBlocking =
-        scorecard.technical === 'BLOCKING' ||
-        scorecard.clinicalWorkflow === 'BLOCKING' ||
-        scorecard.userAdoption === 'BLOCKING' ||
-        scorecard.dataQuality === 'BLOCKING' ||
-        scorecard.aiGovernance === 'BLOCKING' ||
-        scorecard.operations === 'BLOCKING' ||
-        scorecard.blockingReasons.length > 0;
-
-      if (hasBlocking) {
-        throw new Error(
-          `Cannot execute scale decision ${params.decisionType}: Active blocking conditions present: ${scorecard.blockingReasons.join('; ')}`
-        );
-      }
+    if (params.decisionType !== 'HOLD') {
+      throw new Error('Only an internal HOLD decision can be recorded in this prototype. Expansion, pilot continuation, and production decisions require independently verified evidence and authorized governance.');
     }
-
-    const now = new Date().toISOString();
-    const serializedPayload = JSON.stringify({
-      programId: params.programId,
-      decisionType: params.decisionType,
-      approvingAuthorityName: params.approvingAuthorityName,
-      decidedAt: now,
-    });
-
+    const scorecard = await this.evaluateScorecard(params.programId);
     const record: ScaleDecisionRecord = {
-      decisionId: `dec-scale-${Date.now().toString(16)}`,
+      decisionId: `dec-scale-hold-${Date.now().toString(16)}`,
       programId: params.programId,
-      participatingSiteIds: params.participatingSiteIds,
-      decisionType: params.decisionType,
+      participatingSiteIds: [],
+      decisionType: 'HOLD',
       scorecard,
-      evidenceQualitySummary: params.evidenceQualitySummary,
-      unresolvedRiskIds: params.unresolvedRiskIds,
-      decisionRationale: params.decisionRationale,
-      conditionsForExpansion: params.conditionsForExpansion,
-      approvingAuthorityName: params.approvingAuthorityName,
-      approvingAuthorityRole: params.approvingAuthorityRole,
-      decidedAt: now,
-      integrityHash: computeDecisionHash(serializedPayload),
+      evidenceQualitySummary: 'E0_NO_EVIDENCE — no independently verified multi-site evidence is available.',
+      unresolvedRiskIds: [],
+      decisionRationale: 'Scale remains on HOLD. Synthetic prototype tests do not establish clinical, operational, or regulatory readiness.',
+      conditionsForExpansion: scorecard.blockingReasons,
+      approvingAuthorityName: 'Jano Health prototype state — no external approval',
+      approvingAuthorityRole: 'Internal readiness guard',
+      decidedAt: new Date().toISOString(),
+      integrityHash: 'NOT_GENERATED',
     };
-
     this.decisions.set(record.decisionId, record);
     await idbEngine.put('scaleDecisionRecords', record);
     return record;
@@ -256,11 +114,11 @@ export class ScaleDecisionService {
   }
 
   public async listDecisions(programId: string): Promise<ScaleDecisionRecord[]> {
-    return Array.from(this.decisions.values()).filter((d) => d.programId === programId);
+    return Array.from(this.decisions.values()).filter((decision) => decision.programId === programId);
   }
 
   public async listGates(programId: string): Promise<ExpansionGateEvaluation[]> {
-    return Array.from(this.gates.values()).filter((g) => g.programId === programId);
+    return Array.from(this.gates.values()).filter((gate) => gate.programId === programId);
   }
 }
 
