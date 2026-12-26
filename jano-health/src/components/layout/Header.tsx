@@ -41,6 +41,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient, onRegisterPatie
     openLoginPortal,
     logout,
     authMode,
+    can,
   } = useAuth();
   const [syncStats, setSyncStats] = React.useState<SyncStats>(syncEngine.getStats());
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -115,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient, onRegisterPatie
         </div>
       </form>
 
-      {onRegisterPatient && (
+      {onRegisterPatient && can('patient.create') && (
         <button
           type="button"
           onClick={onRegisterPatient}
@@ -139,6 +140,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient, onRegisterPatie
 
             return (
               <>
+                {authMode === 'development' ? (
                 <button
                   onClick={toggleSimulatedOffline}
                   className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border transition-colors ${
@@ -164,6 +166,16 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPatient, onRegisterPatie
                     </>
                   )}
                 </button>
+                ) : (
+                  <span
+                    className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border ${isOffline ? 'bg-red-950/60 border-red-800/80 text-red-300' : 'bg-emerald-950/60 border-emerald-800/80 text-emerald-300'}`}
+                    role="status"
+                    aria-label={isOffline ? 'Network offline' : 'Network online'}
+                  >
+                    {isOffline ? <WifiOff className="w-3.5 h-3.5" /> : <Wifi className="w-3.5 h-3.5" />}
+                    <span className="font-medium text-[11px]">{isOffline ? 'Offline' : 'Online'}</span>
+                  </span>
+                )}
 
                 {/* Sync Queue State Indicator */}
                 <button
