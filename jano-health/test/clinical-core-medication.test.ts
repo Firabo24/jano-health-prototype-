@@ -34,9 +34,9 @@ import { ClinicalActorContext } from '../src/services/clinical/clinicalTransacti
 import { verifyPrescriptionSeal } from '../src/services/clinical/medicationService';
 
 // Test Actors
-const doctorKwame: ClinicalActorContext = {
-  userId: 'usr_doc_kwame',
-  userName: 'Dr. Kwame Antwi',
+const doctorElias: ClinicalActorContext = {
+  userId: 'usr_doc_elias',
+  userName: 'Dr. Elias Kebede',
   userRole: 'physician',
   facilityId: 'AMGH-001',
   deviceId: 'tablet-doc-01',
@@ -44,7 +44,7 @@ const doctorKwame: ClinicalActorContext = {
 
 const nurseGrace: ClinicalActorContext = {
   userId: 'usr_nur_grace',
-  userName: 'Nurse Grace Darko',
+  userName: 'Nurse Hana Worku',
   userRole: 'nurse',
   facilityId: 'AMGH-001',
   deviceId: 'tablet-ward-01',
@@ -90,18 +90,18 @@ async function runTests() {
   // Create a clean test patient for medication clinical trials
   const regResult = await patientService.registerPatient(
     {
-      id: doctorKwame.userId,
-      fullName: doctorKwame.userName,
-      role: doctorKwame.userRole as any,
-      facilityId: doctorKwame.facilityId,
+      id: doctorElias.userId,
+      fullName: doctorElias.userName,
+      role: doctorElias.userRole as any,
+      facilityId: doctorElias.facilityId,
     },
     {
       givenName: 'Kofi',
       familyName: 'Agyemang',
       dateOfBirth: '1985-06-15',
       sex: 'male',
-      villageTown: 'Ejisu',
-      district: 'Ejisu-Juaben',
+      villageTown: 'Shambu',
+      district: 'Horo Guduru Wollega Zone',
       registrationFacilityId: 'AMGH-001',
       allergiesSummary: ['Penicillin'],
     }
@@ -251,7 +251,7 @@ async function runTests() {
         quantity: 21,
         indication: 'Bacterial pneumonia',
       },
-      doctorKwame
+      doctorElias
     );
   } catch (err: any) {
     unacknowledgedBlocked = true;
@@ -278,7 +278,7 @@ async function runTests() {
       indication: 'Uncomplicated falciparum malaria',
       instructions: 'Take 4 tablets initially, 4 tablets after 8 hours, then 4 tablets twice daily for 2 days.',
     },
-    doctorKwame,
+    doctorElias,
     {
       validityDays: 30,
       refills: 0,
@@ -433,7 +433,7 @@ async function runTests() {
         prescriptionId: orderResult.prescription.id,
         quantityDispensed: 24,
       },
-      doctorKwame
+      doctorElias
     );
   } catch (err: any) {
     unauthorizedDispenseBlocked = true;
@@ -460,14 +460,14 @@ async function runTests() {
       quantity: 20,
       indication: 'Malarial fever and headache',
     },
-    doctorKwame
+    doctorElias
   );
 
   // Hold order
   const heldOrder = await medicationService.holdMedicationOrder(
     pcmOrderResult.order.id,
     'Hold pending liver function test results due to elevated AST/ALT',
-    doctorKwame
+    doctorElias
   );
 
   assert(heldOrder.status === 'HELD', 'Medication order status transitioned to HELD');
@@ -477,7 +477,7 @@ async function runTests() {
   const discontinuedOrder = await medicationService.discontinueMedicationOrder(
     pcmOrderResult.order.id,
     'Fever resolved, patient discharged from care episode',
-    doctorKwame
+    doctorElias
   );
 
   assert(discontinuedOrder.status === 'DISCONTINUED', 'Medication order status transitioned to DISCONTINUED');
@@ -505,16 +505,16 @@ async function runTests() {
         {
           checkType: 'ALLERGY',
           warningMessage: 'Penicillin allergy alert acknowledged',
-          clinicianId: doctorKwame.userId,
-          clinicianName: doctorKwame.userName,
-          clinicianRole: doctorKwame.userRole,
+          clinicianId: doctorElias.userId,
+          clinicianName: doctorElias.userName,
+          clinicianRole: doctorElias.userRole,
           response: 'ACKNOWLEDGE_AND_CONTINUE',
           justification: 'Desensitization protocol completed under intensive observation',
           timestamp: new Date().toISOString(),
         },
       ],
     },
-    doctorKwame
+    doctorElias
   );
 
   // Doctor amends the prescription (adjusts dosage instructions)
@@ -526,7 +526,7 @@ async function runTests() {
       durationValue: 10,
     },
     'Clinical response partial at day 3; expanding course with close monitoring',
-    doctorKwame
+    doctorElias
   );
 
   assert(amendedRx.version === 2, 'Prescription version incremented from 1 to 2 upon amendment');
