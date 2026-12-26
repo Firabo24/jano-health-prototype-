@@ -79,7 +79,7 @@ async function runOfflineArchitectureTestSuite() {
       {
         mrn: 'JH-2026-ONLINE-001',
         firstName: 'Kofi',
-        lastName: 'Mensah',
+        lastName: 'Bekele',
         dateOfBirth: '1988-04-12',
         gender: 'male',
         bloodGroup: 'O+',
@@ -147,12 +147,12 @@ async function runOfflineArchitectureTestSuite() {
     console.log('Scenario 3: Modify patient while offline...');
     const updatedP2 = await clinicalWorkflowService.updatePatient(
       patient2.id,
-      { phone: '+233-55-123-4567', triageUrgency: 'routine' },
+      { phone: '+251-911-123-4567', triageUrgency: 'routine' },
       clinicianContext
     );
 
     assert.strictEqual(updatedP2.version, 2, 'Aggregate version must increment to 2');
-    assert.strictEqual(updatedP2.phone, '+233-55-123-4567');
+    assert.strictEqual(updatedP2.phone, '+251-911-123-4567');
 
     const eventsAfterUpdate = await eventStore.getEventsForAggregate('Patient', patient2.id);
     assert.strictEqual(eventsAfterUpdate.length, 2, 'Event store must contain 2 events for patient');
@@ -363,7 +363,7 @@ async function runOfflineArchitectureTestSuite() {
       timestamp: new Date().toISOString(),
       sequence: 2,
       version: 2,
-      payload: { phone: '+233-55-999-0000', villageTown: 'Local Bedside Revision' },
+      payload: { phone: '+251-911-999-0000', villageTown: 'Local Bedside Revision' },
       metadata: {
         deviceId: clinicianContext.deviceId,
         appVersion: '1.0.0',
@@ -378,7 +378,7 @@ async function runOfflineArchitectureTestSuite() {
     const remoteServerState = {
       id: patient1.id,
       version: 4,
-      phone: '+233-20-444-1111',
+      phone: '+251-911-444-1111',
       villageTown: 'Central Hospital Dispatch',
     };
 
