@@ -188,22 +188,15 @@ let activeAdapter: IAuthAdapter | null = null;
 
 export function getAuthAdapter(): IAuthAdapter {
   if (!activeAdapter) {
-    const viteDev = typeof import.meta !== 'undefined' && import.meta.env?.DEV === true;
     const viteProd = typeof import.meta !== 'undefined' && import.meta.env?.PROD === true;
     const nodeMode = typeof process !== 'undefined' ? process.env?.NODE_ENV : undefined;
-    const defaultMode = viteDev || (!viteProd && nodeMode !== 'production') ? 'development' : 'production';
     const configuredMode = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AUTH_MODE)
       || (typeof process !== 'undefined' && process.env?.VITE_AUTH_MODE);
-    const authMode = configuredMode === 'development' || configuredMode === 'production'
-      ? configuredMode
-      : defaultMode;
-
-    if (authMode === 'production') {
-      // Production MUST fail closed: Never fall back to local development adapter!
-      activeAdapter = new FirebaseAuthAdapter();
-    } else {
-      activeAdapter = new LocalDevelopmentAuthAdapter();
-    }
+    // Production bundles and production Node processes can never be downgraded to demo auth.
+    const isProduction = viteProd || nodeMode === 'production' || configuredMode === 'production';
+    activeAdapter = isProduction
+      ? new FirebaseAuthAdapter()
+      : new LocalDevelopmentAuthAdapter();
   }
   return activeAdapter;
 }
