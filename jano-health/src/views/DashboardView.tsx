@@ -37,7 +37,7 @@ interface DashboardViewProps {
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onSelectPatient }) => {
-  const { currentFacility, currentUser } = useAuth();
+  const { currentFacility, currentUser, can } = useAuth();
   const [syncStats, setSyncStats] = React.useState<SyncStats>(syncEngine.getStats());
 
   React.useEffect(() => {
@@ -46,7 +46,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onSele
     });
   }, []);
 
-  const patients = filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role);
+  const patients = can('patient:read') ? filterPatientsForFacility(localDb.getPatients(), currentFacility.id, currentUser.role) : [];
   const encounters = localDb.getEncounters().filter((record) => currentUser.role === 'system_administrator' || record.facilityId === currentFacility.id);
   const activeEncounters = encounters.filter((e) => e.status === 'in_progress');
   const appointments = localDb.getAppointments().filter((record) => currentUser.role === 'system_administrator' || record.facilityId === currentFacility.id);
