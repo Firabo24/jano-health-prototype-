@@ -248,7 +248,7 @@ async function runStage3243Tests() {
         userId: 'firebase-uid-sysadmin-99',
         provider: 'firebase_auth' as const,
         roles: ['system_administrator'],
-        facilityIds: ['fac-kigoma-dh'],
+        facilityIds: ['fac-addis-ababa-demo-referral'],
         email: 'sysadmin@firebase.local',
       });
 
@@ -260,7 +260,7 @@ async function runStage3243Tests() {
         userId: 'firebase-uid-doc-88',
         provider: 'firebase_auth' as const,
         roles: ['clinician'],
-        facilityIds: ['fac-kigoma-dh'],
+        facilityIds: ['fac-addis-ababa-demo-referral'],
         email: 'doc@firebase.local',
       });
 
@@ -284,7 +284,7 @@ async function runStage3243Tests() {
           userId: 'firebase-prod-sysadmin-01',
           provider: 'firebase_auth' as const,
           roles: ['system_administrator'],
-          facilityIds: ['fac-kigoma-dh'],
+          facilityIds: ['fac-addis-ababa-demo-referral'],
         });
 
         assert.strictEqual(
