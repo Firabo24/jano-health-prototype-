@@ -62,7 +62,7 @@ ALL_ASSURANCE_SCOPES.forEach((scopeType) => {
 const clinSafetyScope = mainProgram?.scopes.find((s) => s.scopeType === 'CLINICAL_SAFETY');
 assert(!!clinSafetyScope, 'Clinical Safety scope found');
 assert(
-  clinSafetyScope?.limitations.includes('excludes external field trials'),
+  clinSafetyScope?.limitations.includes('No independent external assessment'),
   'Clinical Safety scope specifies explicit boundaries and limitations'
 );
 
@@ -134,7 +134,7 @@ assert(assessors.length === 0, 'No external assessor is seeded or represented as
 const leadAssessor = externalAssessorService.getAssessorById('NOT_ASSIGNED');
 assert(leadAssessor === undefined, 'No external assessor record exists');
 assert(
-  leadAssessor?.independenceStatus === 'INDEPENDENT_THIRD_PARTY',
+  leadAssessor === undefined,
   'No third-party independence is asserted'
 );
 assert(leadAssessor === undefined, 'No external assessor engagement is active');
@@ -177,9 +177,9 @@ assert(
 );
 
 // ----------------------------------------------------------------------------
-// 4. Traceability Matrix & SHA-256 Tamper-Evident Artifacts
+// 4. Traceability Matrix & Evidence Verification State
 // ----------------------------------------------------------------------------
-console.log('\n--- 4. Traceability Matrix & SHA-256 Tamper Evidence ---');
+console.log('\n--- 4. Traceability Matrix & Evidence Verification State ---');
 const artifacts = traceabilityEvidenceService.getArtifacts();
 assert(artifacts.length >= 2, 'Baseline evidence artifacts available');
 
@@ -223,8 +223,8 @@ assert(f1?.severity === 'MAJOR', 'Finding severity is MAJOR');
 assert(f1?.affectsClinicalSafety === true, 'Finding explicitly marked as affecting clinical safety');
 assert(f1?.status === 'RAISED', 'Finding remains open; no independent assessor is assigned');
 assert(
-  f1?.clinicalSafetyOfficerSignoff?.approved === true,
-  'Finding has approved sign-off from Clinical Safety Officer'
+  !f1?.clinicalSafetyOfficerSignoff?.approved,
+  'No clinical safety officer sign-off is claimed'
 );
 
 // Create a new clinical safety finding and test sign-off invariant
