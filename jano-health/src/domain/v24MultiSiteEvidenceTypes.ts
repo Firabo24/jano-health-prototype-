@@ -183,6 +183,7 @@ export interface ProgramMilestone {
 
 export interface SiteProfileDimensions {
   siteId: string;
+  evidenceProvenance?: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
   infrastructure: {
     hardwareClass: 'LOW_RESOURCE' | 'STANDARD_CLINIC' | 'ROBUST_SERVER';
     ramStorageClass: '2GB_LIMITED' | '4GB_ADEQUATE' | '8GB_PLUS';
@@ -279,6 +280,7 @@ export interface PilotMetricObservation {
     collectedAt: string;
     collectorId: string;
     dataHash: string;
+    evidenceProvenance?: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
   };
 }
 
@@ -364,6 +366,7 @@ export interface OperationalBenchmark {
 
 export interface SiteImplementationMaturity {
   maturityId: string;
+  evidenceProvenance?: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
   siteId: string;
   currentLevel: SiteImplementationMaturityLevel;
   workflowAdoptionScore: number; // 0-100
@@ -432,6 +435,7 @@ export interface CrossSiteIncidentCorrelation {
 
 export interface MultiSiteAIEvaluation {
   evaluationId: string;
+  evidenceProvenance?: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
   programId: string;
   siteId: string;
   modelVersion: string;
@@ -449,6 +453,7 @@ export interface MultiSiteAIEvaluation {
 
 export interface OfflineConditionAnalysis {
   analysisId: string;
+  evidenceProvenance?: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
   siteId: string;
   periodStart: string;
   periodEnd: string;
@@ -469,6 +474,7 @@ export interface OfflineConditionAnalysis {
 
 export interface PilotLearningRecord {
   learningId: string;
+  evidenceProvenance?: 'SYNTHETIC' | 'INDEPENDENTLY_VERIFIED';
   programId: string;
   siteId?: string; // Optional if cross-site
   phase: LearningLoopPhase;
