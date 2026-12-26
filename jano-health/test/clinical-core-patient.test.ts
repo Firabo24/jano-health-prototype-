@@ -195,7 +195,6 @@ async function runClinicalCorePatientTestSuite() {
       region: 'Oromia',
       country: 'Ethiopia',
       bloodGroup: 'B+',
-      triageUrgency: 'routine',
       registrationFacilityId: 'fac-rural-dispensary-01',
     });
 
