@@ -27,6 +27,7 @@ export interface PopulationAIResult {
   scope: string;
   period: string;
   dataCompletenessPercent: number;
+  evidenceProvenance: 'SYNTHETIC';
 }
 
 export class AIPopulationIntelligenceService {
@@ -73,16 +74,11 @@ export class AIPopulationIntelligenceService {
 
     const cited = Object.keys(params.contextMetrics);
 
-    let narrative = '';
-    if (params.capability === 'population.signal.explain') {
-      narrative = `Observed statistical elevation in acute respiratory symptoms (+65% over 30-day baseline). Evidence indicates seasonal clustering rather than epidemic spread. Recommended action: Intensify clinical triage monitoring while confirming laboratory test availability.`;
-    } else if (params.capability === 'supply.forecast.explain') {
-      narrative = `Amoxicillin consumption velocity increased by 14% over prior month due to seasonal respiratory presentations. Projected stock depletion is estimated in 22 days at current utilization without replenishment.`;
-    } else if (params.capability === 'referral.network.summary') {
-      narrative = `Referral throughput between Shambu Health Center and Addis Ababa Referral Hospital achieved 92% completion rate. Average acceptance latency is 3.8 hours, meeting district performance targets.`;
-    } else {
-      narrative = `Population & Health Intelligence Brief for ${params.facilityId} during ${params.reportingPeriod}. Primary operational metrics demonstrate stable outpatient utilization with robust reporting completeness.`;
-    }
+    const metricSummary = Object.entries(params.contextMetrics)
+      .map(([metric, value]) => `${metric}: ${value}`)
+      .join('; ') || 'No metric values supplied';
+
+    const narrative = `Prototype-generated summary for ${params.facilityId} during ${params.reportingPeriod}. Caller-supplied values: ${metricSummary}. These values are not connected to an independently verified facility data source and may be synthetic. This output is not an epidemiological finding, confirmed public-health signal, clinical diagnosis, or operational performance report. Source verification and qualified human review are required.`;
 
     const request: AIRequest = {
       id: requestId,
@@ -95,7 +91,7 @@ export class AIPopulationIntelligenceService {
       inputDataSummary: `Period: ${params.reportingPeriod}, Scope: ${params.facilityId}, Metrics: ${cited.join(', ')}`,
       requestedAt: now,
       status: 'COMPLETED',
-      disclaimerAcknowledged: true,
+      disclaimerAcknowledged: false,
       clinicianReviewRequired: true,
       isAutonomousMutationAllowed: false,
       provenance: {
@@ -109,17 +105,18 @@ export class AIPopulationIntelligenceService {
       id: responseId,
       requestId,
       capability: params.capability,
-      modelUsed: 'gemini-3.8-flash',
+      modelUsed: 'DEMO_TEMPLATE_ENGINE',
       generatedContent: narrative,
       generatedAt: now,
       safetyStatus: 'SAFE_FOR_REVIEW',
-      validationFindings: [],
+      validationFindings: ['No independently verified facility data source is connected; all supplied metrics are treated as synthetic or unverified.'],
       citationSources: cited,
       structuredOutput: {
         summary: narrative,
         citedMetrics: cited,
         period: params.reportingPeriod,
         scope: params.facilityId,
+        evidenceProvenance: 'SYNTHETIC',
       },
       provenance: {
         recordedAt: now,
@@ -135,7 +132,8 @@ export class AIPopulationIntelligenceService {
       citedMetrics: cited,
       scope: params.facilityId,
       period: params.reportingPeriod,
-      dataCompletenessPercent: 100,
+      dataCompletenessPercent: 0,
+      evidenceProvenance: 'SYNTHETIC',
     };
   }
 }
