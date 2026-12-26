@@ -370,7 +370,11 @@ for (const p of Object.values(DEVELOPMENT_PRINCIPALS)) {
 }
 
 export function isProductionMode(): boolean {
-  return process.env.NODE_ENV === 'production' || process.env.VITE_AUTH_MODE === 'production';
+  if (process.env.NODE_ENV === 'production' || process.env.VITE_AUTH_MODE === 'production') {
+    return true;
+  }
+  // Development principals are a deliberate local-only opt-in, never the implicit default.
+  return process.env.JANO_ALLOW_DEVELOPMENT_AUTH !== 'true';
 }
 
 /**
