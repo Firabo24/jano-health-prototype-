@@ -61,7 +61,10 @@ export class LocalDevelopmentAuthAdapter implements IAuthAdapter {
   public async signIn(credentials: AuthCredentials): Promise<AuthSession> {
     const normalizedEmail = credentials.email.trim().toLowerCase();
     const matched = CANONICAL_DEMO_USERS.find(
-      (user) => user.email.toLowerCase() === normalizedEmail && user.isDevelopmentOnly
+      (user) => user.email.toLowerCase() === normalizedEmail
+        && user.isDevelopmentOnly
+        && user.enabled !== false
+        && user.isActive !== false
     );
     const passwordMatches = Boolean(credentials.password && matched?.developmentCredentialHint === credentials.password);
     const pinMatches = Boolean(credentials.pin && matched?.developmentPin === credentials.pin);
