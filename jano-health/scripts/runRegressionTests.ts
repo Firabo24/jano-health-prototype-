@@ -50,11 +50,12 @@ const regressionSuites = [
 
 const env = {
   ...process.env,
-  // Explicit test-only controls; leave NODE_ENV unset so backend environment-change tests retain their original semantics.
+  // Explicit test-only controls; do not inherit deployment mode into isolated test processes.
   JANO_ALLOW_DEVELOPMENT_AUTH: 'true',
   JANO_DISABLE_AUTO_LISTEN: 'true',
   JANO_TEST_CLOUD_TRANSPORT_FALLBACK: 'true',
 };
+delete env.NODE_ENV;
 
 for (const suite of regressionSuites) {
   console.log(`\n===== Running ${suite} =====\n`);
