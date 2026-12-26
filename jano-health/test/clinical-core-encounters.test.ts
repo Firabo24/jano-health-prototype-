@@ -181,7 +181,8 @@ async function runTests() {
     doctorAmgh,
     deceasedPatient.id,
     'DECEASED',
-    'Cardiorespiratory arrest'
+    'Cardiorespiratory arrest',
+    new Date().toISOString()
   );
 
   let deceasedBlocked = false;
