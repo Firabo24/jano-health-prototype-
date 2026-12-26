@@ -72,8 +72,7 @@ export const PatientMergeTab: React.FC<PatientMergeTabProps> = ({
         p.firstName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.lastName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.mrn.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.phone && p.phone.includes(searchQuery)) ||
-        (p.nationalId && p.nationalId.toLowerCase().includes(searchQuery.toLowerCase())))
+        (p.phone && p.phone.includes(searchQuery)))
   );
 
   const selectedCandidate = candidatePatients.find((p) => p.id === selectedCandidateId);
