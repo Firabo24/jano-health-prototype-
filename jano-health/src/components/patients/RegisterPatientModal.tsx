@@ -858,12 +858,10 @@ export const RegisterPatientModal: React.FC<RegisterPatientModalProps> = ({
                   </div>
                 </div>
 
-                {true && (
-                  <div className="pt-2 border-t border-slate-800 text-xs">
+                <div className="pt-2 border-t border-slate-800 text-xs">
                     <span className="text-slate-400 font-medium">Allergies: </span>
                     <span className="text-red-300 font-mono">{formData.knownAllergies.trim() || 'Unknown / not yet assessed'}</span>
-                  </div>
-                )}
+                </div>
               </div>
             </div>
           )}
