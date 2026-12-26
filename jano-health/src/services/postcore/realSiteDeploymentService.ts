@@ -29,77 +29,50 @@ export class RealSiteDeploymentService {
   }
 
   private seedBaseline() {
-    // Initial real site deployment record
-    const depId = 'dep-site-tz-mkwawa-01';
+    // Synthetic planning fixture only — no real facility deployment exists.
+    const depId = 'dep-site-shambu-demo-01';
     const siteDeployment: RealSiteDeployment = {
       deploymentId: depId,
-      organizationId: 'org-tanzania-health',
-      facilityId: 'fac-amgh',
-      siteName: 'Amani Memorial General Hospital — Rural District Wing',
-      jurisdiction: 'East Africa Community / Tanzania',
-      deploymentVersion: '2.5.0-prod',
+      organizationId: 'org-jano-ethiopia-demo',
+      facilityId: 'fac-shambu-demo-hc',
+      siteName: 'Shambu Demonstration Health Centre — Synthetic Site Scenario',
+      jurisdiction: 'Horo Guduru Wollega Zone, Ethiopia — prototype scenario only',
+      deploymentVersion: '2.5.0-demo',
       databaseVersion: 25,
-      configurationVersion: 'cfg-amgh-v25-rural',
-      topology: 'FACILITY_LOCAL_HUB',
+      configurationVersion: 'cfg-shambu-demo-v25',
+      topology: 'NOT_CONFIGURED',
       hardwareSpec: {
-        deviceCount: 12,
-        primaryHardware: 'Samsung Active Tab Rugged Enterprise (Exynos/6GB)',
-        batteryBackupPresent: true,
-        localNetworkType: 'OFFLINE_MESH',
+        deviceCount: 0,
+        primaryHardware: 'No site hardware provisioned — synthetic scenario only',
+        batteryBackupPresent: false,
+        localNetworkType: 'NOT_CONFIGURED',
       },
-      enabledModules: [
-        'TRIAGE',
-        'SOAP_ENCOUNTER',
-        'OFFLINE_PHARMACY',
-        'LABORATORY',
-        'RADIOLOGY',
-        'EMERGENCY_CARE',
-        'SYNC_MESH',
-      ],
-      enabledAiCapabilities: [
-        'TRIAGE_ADVISORY_ASSISTANT', // Advisory only
-        'INTERACTION_CHECKER_ALERT',
-      ],
-      externalIntegrations: [
-        'MOH_DHIS2_MONTHLY_REPORTING',
-        'DISTRICT_LAB_INTERFACE',
-      ],
+      enabledModules: [],
+      enabledAiCapabilities: [],
+      externalIntegrations: [],
       responsiblePersonnel: {
-        siteLead: 'Dr. Joseph Ndunguru, MD',
-        deploymentEngineer: 'Eng. Sarah Kweka',
-        clinicalSafetyOfficer: 'Dr. Amina Said, CSO',
-        qualityManager: 'David Mrosso, QMS Lead',
+        siteLead: 'Not appointed — no live site deployment',
+        deploymentEngineer: 'Not appointed — no live site deployment',
+        clinicalSafetyOfficer: 'Not appointed — no live site deployment',
+        qualityManager: 'Not appointed — no live site deployment',
       },
-      state: 'ACTIVATED',
-      hasEmpiricalActivityEvidence: true,
-      activityEvidenceArtifacts: [
-        'SAT_EXECUTION_LOG_HASH_e3b0c442',
-        'HARDWARE_MAC_BLE_MESH_VERIFICATION_PASS',
-        'BATTERY_BACKUP_FAILOVER_TEST_PASS',
-      ],
-      plannedDate: '2026-09-01T08:00:00Z',
-      activatedDate: '2026-09-15T14:30:00Z',
-      handoverNotes: 'Formal site handover completed with District Health Medical Officer.',
+      state: 'PLANNED',
+      hasEmpiricalActivityEvidence: false,
+      activityEvidenceArtifacts: [],
+      plannedDate: '',
+      handoverNotes: 'No site deployment, activation, or handover has occurred. Synthetic planning fixture only.',
     };
 
     this.deployments.set(depId, siteDeployment);
 
-    // Initial 17-Category SAT Plan
+    // SAT template is pending; no site acceptance testing has been performed.
     const satPlan: SiteAcceptancePlan = {
       planId: `sat-${depId}`,
       deploymentId: depId,
-      facilityId: 'fac-amgh',
-      softwareVersion: '2.5.0-prod',
-      configurationVersion: 'cfg-amgh-v25-rural',
-      overallStatus: 'PASSED',
-      evaluatedAt: '2026-09-14T17:00:00Z',
-      evaluatedBy: 'David Mrosso, QMS Lead',
-      approvalRecord: {
-        approvedBy: 'Dr. Amina Said, CSO',
-        approvalRole: 'Clinical Safety Officer',
-        timestamp: '2026-09-14T18:00:00Z',
-        remarks: 'All 17 SAT categories verified on site under offline mesh conditions.',
-      },
+      facilityId: 'fac-shambu-demo-hc',
+      softwareVersion: '2.5.0-demo',
+      configurationVersion: 'cfg-shambu-demo-v25',
+      overallStatus: 'IN_PROGRESS',
       criteria: this.generateStandardSatCriteria(),
     };
 
@@ -134,11 +107,8 @@ export class RealSiteDeploymentService {
       description: `Formal verification of ${cat} subsystem operating according to clinical and offline specifications.`,
       isMandatory: true,
       expectedResult: `Subsystem operates reliably without data loss and complies with fail-closed requirements.`,
-      observedResult: `Verified pass on rugged hardware at facility site.`,
-      status: 'PASSED',
-      testerId: 'tester-eng-kweka',
-      testedAt: '2026-09-14T15:00:00Z',
-      evidenceArtifact: `EVIDENCE_${cat}_PASS_LOG`,
+      observedResult: 'Not assessed — no real facility evidence supplied.',
+      status: 'PENDING',
     }));
   }
 
@@ -179,6 +149,11 @@ export class RealSiteDeploymentService {
     if (evidenceArtifact) {
       dep.activityEvidenceArtifacts.push(evidenceArtifact);
       dep.hasEmpiricalActivityEvidence = true;
+    }
+
+    // Prototype safety gate: live site lifecycle transitions are disabled until real evidence and governance controls are connected.
+    if (targetState !== 'PLANNED') {
+      return { success: false, reason: 'REJECTED: This prototype cannot approve, verify, activate, monitor, hand over, or close a real facility deployment. The site remains PLANNED.' };
     }
 
     // HARD INVARIANT: Cannot ACTIVATE without empirical activity evidence
@@ -243,6 +218,10 @@ export class RealSiteDeploymentService {
 
     const crit = plan.criteria.find((c) => c.criterionId === criterionId);
     if (!crit) return { success: false, error: 'Criterion not found' };
+
+    if (result.status === 'PASSED' || result.status === 'CONDITIONALLY_ACCEPTED') {
+      return { success: false, error: 'SAT acceptance is disabled in this prototype. Passing criteria require independently verified evidence from a real facility.' };
+    }
 
     if (result.status === 'CONDITIONALLY_ACCEPTED') {
       if (!result.conditionalApprovalJustification || !result.conditionalApproverId) {
