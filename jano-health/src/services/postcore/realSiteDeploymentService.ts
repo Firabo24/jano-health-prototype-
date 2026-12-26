@@ -30,21 +30,21 @@ export class RealSiteDeploymentService {
 
   private seedBaseline() {
     // Initial real site deployment record
-    const depId = 'dep-site-tz-mkwawa-01';
+    const depId = 'dep-site-et-shambu-demo-01';
     const siteDeployment: RealSiteDeployment = {
       deploymentId: depId,
-      organizationId: 'org-tanzania-health',
-      facilityId: 'fac-amgh',
-      siteName: 'Amani Memorial General Hospital — Rural District Wing',
-      jurisdiction: 'East Africa Community / Tanzania',
-      deploymentVersion: '2.5.0-prod',
-      databaseVersion: 25,
-      configurationVersion: 'cfg-amgh-v25-rural',
+      organizationId: 'org-jano-health-demo',
+      facilityId: 'fac-uvinza-hc',
+      siteName: 'Shambu Demonstration Facility — Planning Scenario (Not Deployed)',
+      jurisdiction: 'Federal Democratic Republic of Ethiopia',
+      deploymentVersion: '0.1.0-demo',
+      databaseVersion: 1,
+      configurationVersion: 'cfg-amgh-v1-rural',
       topology: 'FACILITY_LOCAL_HUB',
       hardwareSpec: {
-        deviceCount: 12,
-        primaryHardware: 'Samsung Active Tab Rugged Enterprise (Exynos/6GB)',
-        batteryBackupPresent: true,
+        deviceCount: 0,
+        primaryHardware: 'Not selected — planning scenario only',
+        batteryBackupPresent: false,
         localNetworkType: 'OFFLINE_MESH',
       },
       enabledModules: [
@@ -56,30 +56,18 @@ export class RealSiteDeploymentService {
         'EMERGENCY_CARE',
         'SYNC_MESH',
       ],
-      enabledAiCapabilities: [
-        'TRIAGE_ADVISORY_ASSISTANT', // Advisory only
-        'INTERACTION_CHECKER_ALERT',
-      ],
-      externalIntegrations: [
-        'MOH_DHIS2_MONTHLY_REPORTING',
-        'DISTRICT_LAB_INTERFACE',
-      ],
+      enabledAiCapabilities: [],
+      externalIntegrations: [],
       responsiblePersonnel: {
-        siteLead: 'Dr. Joseph Ndunguru, MD',
-        deploymentEngineer: 'Eng. Sarah Kweka',
-        clinicalSafetyOfficer: 'Dr. Amina Said, CSO',
-        qualityManager: 'David Mrosso, QMS Lead',
+        siteLead: 'Unassigned — no real-site deployment',
+        deploymentEngineer: 'Unassigned — no real-site deployment',
+        clinicalSafetyOfficer: 'Unassigned — no real-site deployment',
+        qualityManager: 'Unassigned — no real-site deployment',
       },
-      state: 'ACTIVATED',
-      hasEmpiricalActivityEvidence: true,
-      activityEvidenceArtifacts: [
-        'SAT_EXECUTION_LOG_HASH_e3b0c442',
-        'HARDWARE_MAC_BLE_MESH_VERIFICATION_PASS',
-        'BATTERY_BACKUP_FAILOVER_TEST_PASS',
-      ],
-      plannedDate: '2026-09-01T08:00:00Z',
-      activatedDate: '2026-09-15T14:30:00Z',
-      handoverNotes: 'Formal site handover completed with District Health Medical Officer.',
+      state: 'PLANNED',
+      hasEmpiricalActivityEvidence: false,
+      activityEvidenceArtifacts: [],
+      plannedDate: '2027-01-15T08:00:00Z',
     };
 
     this.deployments.set(depId, siteDeployment);
@@ -88,14 +76,14 @@ export class RealSiteDeploymentService {
     const satPlan: SiteAcceptancePlan = {
       planId: `sat-${depId}`,
       deploymentId: depId,
-      facilityId: 'fac-amgh',
-      softwareVersion: '2.5.0-prod',
-      configurationVersion: 'cfg-amgh-v25-rural',
+      facilityId: 'fac-uvinza-hc',
+      softwareVersion: '0.1.0-demo',
+      configurationVersion: 'cfg-amgh-v1-rural',
       overallStatus: 'PASSED',
       evaluatedAt: '2026-09-14T17:00:00Z',
-      evaluatedBy: 'David Mrosso, QMS Lead',
+      evaluatedBy: 'Unassigned — no real-site deployment',
       approvalRecord: {
-        approvedBy: 'Dr. Amina Said, CSO',
+        approvedBy: 'Unassigned — no real-site deployment',
         approvalRole: 'Clinical Safety Officer',
         timestamp: '2026-09-14T18:00:00Z',
         remarks: 'All 17 SAT categories verified on site under offline mesh conditions.',

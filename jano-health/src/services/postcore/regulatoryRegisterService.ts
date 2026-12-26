@@ -27,24 +27,20 @@ export class RegulatoryRegisterService {
 
   private seedBaseline() {
     const r1: ExternalRequirement = {
-      requirementId: 'req-moh-tz-dhis2-v2',
-      sourceAuthority: 'Ministry of Health — Community Health Information Office',
-      jurisdiction: 'United Republic of Tanzania',
-      publicationVersion: 'Guideline Rev 2025.1',
-      effectiveDate: '2025-01-01',
-      requirementSection: 'Section 4.2 — Offline Clinic Aggregate Transmission',
-      requirementText: 'Primary healthcare centers operating offline must cache monthly aggregate disease tallies and sync within 30 days of connectivity resumption.',
-      applicability: 'APPLICABLE',
-      applicabilityRationale: 'Jano Health operates directly in district and rural health centers in Tanzania.',
-      evidenceStatus: 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE',
-      internalEvidenceLinks: [
-        'TEST_REPORT_DHIS2_MONTHLY_CACHE_v25',
-        'EXPORT_AGGREGATE_SCHEMA_COMPLIANCE_VERIFIED',
-      ],
-      knownGaps: [],
-      reviewedBy: 'Regulatory Affairs Specialist',
-      lastReviewedAt: '2026-09-01T10:00:00Z',
-      disclaimer: 'Internal engineering evidence only. Official MOH programmatic acceptance requires bilateral district authority sign-off.',
+      requirementId: 'req-moh-et-health-information-exchange',
+      sourceAuthority: 'Ethiopian Ministry of Health (authoritative publication to be confirmed)',
+      jurisdiction: 'Federal Democratic Republic of Ethiopia',
+      publicationVersion: 'Not yet verified',
+      requirementSection: 'National health information exchange and facility reporting requirements — to be confirmed',
+      requirementText: 'Identify and verify the current Ethiopian requirements for health information exchange, facility reporting, and offline synchronization before any clinical deployment.',
+      applicability: 'UNDER_EVALUATION',
+      applicabilityRationale: 'Ethiopia is the intended operating jurisdiction, but applicability has not been confirmed against an authoritative Ethiopian publication.',
+      evidenceStatus: 'UNASSESSED',
+      internalEvidenceLinks: [],
+      knownGaps: ['No authoritative Ethiopian Ministry of Health publication, applicability assessment, or written acceptance is attached to this prototype.'],
+      reviewedBy: 'Prototype seed — regulatory review pending',
+      lastReviewedAt: '2026-12-26T00:00:00Z',
+      disclaimer: 'Internal engineering tracking only. This is not a verified legal requirement, regulatory clearance, or Ministry of Health acceptance.',
     };
     this.requirements.set(r1.requirementId, r1);
 

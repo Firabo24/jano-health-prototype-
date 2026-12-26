@@ -72,31 +72,31 @@ async function runPostCoreTrack1Tests() {
   const deployments = realSiteDeploymentService.getAllDeployments();
   assert(deployments.length > 0, 'Real site deployment records initialized');
 
-  const mainDep = realSiteDeploymentService.getDeployment('dep-site-tz-mkwawa-01');
-  assert(!!mainDep, 'Target deployment dep-site-tz-mkwawa-01 retrieved');
-  assert(mainDep?.facilityId === 'fac-amgh', 'Deployment scoped to correct facility fac-amgh');
+  const mainDep = realSiteDeploymentService.getDeployment('dep-site-et-shambu-demo-01');
+  assert(!!mainDep, 'Target deployment dep-site-et-shambu-demo-01 retrieved');
+  assert(mainDep?.facilityId === 'fac-uvinza-hc', 'Deployment scoped to correct facility fac-uvinza-hc');
   assert(mainDep?.topology === 'FACILITY_LOCAL_HUB', 'Deployment models rugged FACILITY_LOCAL_HUB topology');
-  assert(mainDep?.hardwareSpec.deviceCount === 12, 'Tracks exact physical tablet count (12 rugged devices)');
-  assert(mainDep?.hardwareSpec.batteryBackupPresent === true, 'Tracks physical solar/battery backup infrastructure');
+  assert(mainDep?.hardwareSpec.deviceCount === 0, 'No physical devices are claimed as deployed');
+  assert(mainDep?.hardwareSpec.batteryBackupPresent === false, 'No unverified battery infrastructure is claimed');
   assert(mainDep?.hardwareSpec.localNetworkType === 'OFFLINE_MESH', 'Tracks local offline mesh communication');
 
   // --------------------------------------------------------------------------
   // 2. Empirical Activity Evidence Enforcement
   // --------------------------------------------------------------------------
   console.log('\n--- 2. Empirical Activity Evidence Enforcement ---');
-  assert(mainDep?.hasEmpiricalActivityEvidence === true, 'Real deployment has empirical activity evidence');
-  assert(mainDep?.activityEvidenceArtifacts.length >= 3, 'Multiple empirical deployment artifacts recorded');
+  assert(mainDep?.hasEmpiricalActivityEvidence === false, 'Demo planning scenario has no empirical deployment evidence');
+  assert(mainDep?.activityEvidenceArtifacts.length === 0, 'No deployment artifacts are fabricated for the demo scenario');
 
   // Test fail-closed: new deployment without empirical evidence cannot be ACTIVATED
   const unverifiedDep = realSiteDeploymentService.createDeployment({
     deploymentId: 'dep-unverified-site-02',
-    organizationId: 'org-tanzania-health',
+    organizationId: 'org-jano-health-demo',
     facilityId: 'fac-rural-02',
-    siteName: 'Kilombero Outpost Clinic',
-    jurisdiction: 'Tanzania',
-    deploymentVersion: '2.5.0-prod',
-    databaseVersion: 25,
-    configurationVersion: 'cfg-outpost-v25',
+    siteName: 'Ambo Demonstration Rural Clinic — Synthetic Scenario',
+    jurisdiction: 'Ethiopia',
+    deploymentVersion: '0.1.0-demo',
+    databaseVersion: 1,
+    configurationVersion: 'cfg-ambo-demo-v1',
     topology: 'STANDALONE_RUGGED_TABLET',
     hardwareSpec: {
       deviceCount: 2,
@@ -108,10 +108,10 @@ async function runPostCoreTrack1Tests() {
     enabledAiCapabilities: [],
     externalIntegrations: [],
     responsiblePersonnel: {
-      siteLead: 'Clinical Officer Peter',
-      deploymentEngineer: 'Eng. Sarah Kweka',
-      clinicalSafetyOfficer: 'Dr. Amina Said, CSO',
-      qualityManager: 'David Mrosso, QMS Lead',
+      siteLead: 'Unassigned',
+      deploymentEngineer: 'Unassigned',
+      clinicalSafetyOfficer: 'Unassigned',
+      qualityManager: 'Unassigned',
     },
     plannedDate: '2026-10-01T08:00:00Z',
   });
@@ -120,7 +120,7 @@ async function runPostCoreTrack1Tests() {
   const activateAttempt = realSiteDeploymentService.advanceDeploymentLifecycle(
     'dep-unverified-site-02',
     'ACTIVATED',
-    'eng-kweka'
+    'eng-demo-operator'
   );
   assert(activateAttempt.success === false, 'HARD INVARIANT: Activation rejected without empirical evidence');
   assert(
@@ -142,9 +142,9 @@ async function runPostCoreTrack1Tests() {
   // 3. Formal 17-Category Site Acceptance Testing (SAT) Subsystem
   // --------------------------------------------------------------------------
   console.log('\n--- 3. Site Acceptance Testing (SAT) 17 Categories ---');
-  const satPlan = realSiteDeploymentService.getSatPlan('sat-dep-site-tz-mkwawa-01');
+  const satPlan = realSiteDeploymentService.getSatPlan('sat-dep-site-et-shambu-demo-01');
   assert(!!satPlan, 'SAT Plan retrieved');
-  assert(satPlan?.overallStatus === 'PASSED', 'SAT Plan overall status is PASSED');
+  assert(satPlan?.overallStatus === 'IN_PROGRESS', 'Demo SAT plan remains in progress until real site evidence exists');
   assert(satPlan?.criteria.length === 17, 'SAT Plan contains all 17 mandatory acceptance categories');
 
   const requiredCategories = [
@@ -177,7 +177,7 @@ async function runPostCoreTrack1Tests() {
   console.log('\n--- 4. SAT Mandatory Pass & Governed Conditional Acceptance ---');
   // Attempt conditional acceptance without approver or justification
   const condFail = realSiteDeploymentService.recordCriterionResult(
-    'sat-dep-site-tz-mkwawa-01',
+    'sat-dep-site-et-shambu-demo-01',
     'crit-sat-10-offline',
     {
       status: 'CONDITIONALLY_ACCEPTED',
@@ -189,7 +189,7 @@ async function runPostCoreTrack1Tests() {
 
   // Provide proper governance justification
   const condSuccess = realSiteDeploymentService.recordCriterionResult(
-    'sat-dep-site-tz-mkwawa-01',
+    'sat-dep-site-et-shambu-demo-01',
     'crit-sat-10-offline',
     {
       status: 'CONDITIONALLY_ACCEPTED',
@@ -202,7 +202,7 @@ async function runPostCoreTrack1Tests() {
   assert(condSuccess.success === true, 'Governed conditional SAT acceptance accepted with documentation');
 
   // Restore criterion to PASSED for downstream invariants
-  realSiteDeploymentService.recordCriterionResult('sat-dep-site-tz-mkwawa-01', 'crit-sat-10-offline', {
+  realSiteDeploymentService.recordCriterionResult('sat-dep-site-et-shambu-demo-01', 'crit-sat-10-offline', {
     status: 'PASSED',
     observedResult: 'Verified pass on rugged hardware at facility site.',
     testerId: 'tester-eng-kweka',
@@ -320,13 +320,13 @@ async function runPostCoreTrack1Tests() {
   const reqs = regulatoryRegisterService.getAllRequirements();
   assert(reqs.length >= 3, 'External requirements registered');
 
-  const tzReq = regulatoryRegisterService.getRequirement('req-moh-tz-dhis2-v2');
-  assert(!!tzReq, 'Tanzania MOH offline reporting requirement registered');
-  assert(tzReq?.applicability === 'APPLICABLE', 'Requirement applicability is APPLICABLE');
-  assert(tzReq?.evidenceStatus === 'SUBSTANTIATED_BY_INTERNAL_EVIDENCE', 'Evidence status is SUBSTANTIATED_BY_INTERNAL_EVIDENCE');
-  assert(tzReq?.internalEvidenceLinks.length === 2, 'Substantiating internal test reports linked');
+  const etReq = regulatoryRegisterService.getRequirement('req-moh-et-health-information-exchange');
+  assert(!!etReq, 'Ethiopia MOH offline reporting requirement registered');
+  assert(etReq?.applicability === 'UNDER_EVALUATION', 'Ethiopian regulatory applicability remains under evaluation');
+  assert(etReq?.evidenceStatus === 'UNASSESSED', 'No unsupported Ethiopian regulatory evidence claim is made');
+  assert(etReq?.internalEvidenceLinks.length === 0, 'No unverified compliance artifacts are linked');
   assert(
-    tzReq?.disclaimer.includes('Internal engineering evidence only') === true,
+    etReq?.disclaimer.includes('Internal engineering evidence only') === true,
     'Mandatory statutory disclaimer present on requirement'
   );
 
@@ -380,7 +380,7 @@ async function runPostCoreTrack1Tests() {
 
   // Test fail-closed on unauthorized incident closure (IT technician cannot close clinical safety incident)
   const newInc = clinicalSafetySurveillanceService.reportClinicalIncident({
-    facilityId: 'fac-amgh',
+    facilityId: 'fac-uvinza-hc',
     reportedAt: '2026-09-15T10:00:00Z',
     reportedBy: 'Nurse In-Charge',
     clinicalSummary: 'Offline dosage advisory display test',
@@ -449,7 +449,7 @@ async function runPostCoreTrack1Tests() {
     userId: 'usr-new-resident-01',
     userName: 'Dr. New Resident',
     role: 'physician',
-    facilityId: 'fac-amgh',
+    facilityId: 'fac-uvinza-hc',
     moduleCode: 'MOD-CLIN-01',
     moduleTitle: 'Offline Clinical Procedures',
     completionDate: '2026-09-18T10:00:00Z',
@@ -469,7 +469,7 @@ async function runPostCoreTrack1Tests() {
     userId: 'usr-new-resident-02',
     userName: 'Dr. Second Resident',
     role: 'physician',
-    facilityId: 'fac-amgh',
+    facilityId: 'fac-uvinza-hc',
     moduleCode: 'MOD-CLIN-01',
     moduleTitle: 'Offline Clinical Procedures',
     completionDate: '2026-09-19T10:00:00Z',
