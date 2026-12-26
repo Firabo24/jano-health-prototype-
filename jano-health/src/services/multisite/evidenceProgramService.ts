@@ -12,17 +12,6 @@ import {
   ProgramLifecycleStatus,
 } from '../../domain/v24MultiSiteEvidenceTypes';
 
-function simpleHash(data: string): string {
-  let hash = 0;
-  for (let i = 0; i < data.length; i++) {
-    const char = data.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash |= 0;
-  }
-  const hex = Math.abs(hash).toString(16).padStart(8, '0');
-  return `sha256-v24-prog-${hex}-${Date.now().toString(16)}`;
-}
-
 export class EvidenceProgramService {
   private memoryPrograms: Map<string, EvidenceProgram> = new Map();
   private memoryGroups: Map<string, PilotSiteGroup> = new Map();
@@ -35,79 +24,26 @@ export class EvidenceProgramService {
 
   private seedBaseline(): void {
     const defaultProg: EvidenceProgram = {
-      programId: 'prog-multisite-east-africa',
-      name: 'East Africa Multi-Site Primary Care Digital Health Evidence Program',
-      protocolNumber: 'JANO-EVD-2026-001',
-      protocolVersion: '1.0.0',
-      sponsor: 'Ministry of Health & Jano Clinical Research Consortium',
-      status: 'ACTIVE',
-      leadCoordinatorId: 'usr-coord-dr-elimu',
-      safetyOfficerId: 'usr-safety-dr-faraji',
-      participatingSiteIds: ['site-shambu-demo-01', 'site-addis-demo-02', 'site-ambo-demo-03'],
-      governanceModel: 'INDEPENDENT_FEDERATED',
-      startDate: '2026-01-15T00:00:00.000Z',
-      createdAt: '2026-01-15T00:00:00.000Z',
-      updatedAt: '2026-01-15T00:00:00.000Z',
-      integrityHash: simpleHash('prog-multisite-east-africa-baseline'),
+      programId: 'prog-jano-ethiopia-demo-v24',
+      name: 'Jano Ethiopia Multi-Site Readiness Plan — Synthetic Only',
+      protocolNumber: 'JANO-ET-DEMO-2026-001',
+      protocolVersion: '0.1.0-demo',
+      sponsor: 'Jano Health prototype team — no external sponsor or pilot agreement',
+      status: 'PLANNING',
+      leadCoordinatorId: 'NOT_ASSIGNED',
+      safetyOfficerId: 'NOT_APPOINTED',
+      participatingSiteIds: [],
+      governanceModel: 'CENTRALIZED_COORDINATION',
+      startDate: 'NOT_SCHEDULED',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      integrityHash: 'NOT_GENERATED',
     };
     this.memoryPrograms.set(defaultProg.programId, defaultProg);
-
-    const group1: PilotSiteGroup = {
-      groupId: 'grp-rural-primary',
-      programId: defaultProg.programId,
-      groupName: 'Rural Dispensary & Health Center Cohort',
-      description: 'Primary facilities operating with intermittent grid power and solar backup',
-      cohortType: 'RURAL_PRIMARY',
-      siteIds: ['site-shambu-demo-01', 'site-addis-demo-02'],
-      createdAt: '2026-01-15T00:00:00.000Z',
-    };
-    this.memoryGroups.set(group1.groupId, group1);
-
-    const enr1: SiteEnrollment = {
-      enrollmentId: 'enr-site-shambu-demo-01',
-      programId: defaultProg.programId,
-      siteId: 'site-shambu-demo-01',
-      facilityName: 'Shambu Demonstration Health Centre',
-      phase: 'CONTROLLED_LIVE',
-      groupId: group1.groupId,
-      enrolledAt: '2026-01-15T00:00:00.000Z',
-      isSuspended: false,
-      isLocallyGoverned: true,
-      governanceLeadId: 'usr-dr-amani',
-      enabledModules: ['PATIENTS', 'ENCOUNTERS', 'LAB', 'PHARMACY', 'EMERGENCY'],
-    };
-    const enr2: SiteEnrollment = {
-      enrollmentId: 'enr-site-addis-demo-02',
-      programId: defaultProg.programId,
-      siteId: 'site-addis-demo-02',
-      facilityName: 'Addis Ababa Health Post',
-      phase: 'LIMITED_GO_LIVE',
-      groupId: group1.groupId,
-      enrolledAt: '2026-02-01T00:00:00.000Z',
-      isSuspended: false,
-      isLocallyGoverned: true,
-      governanceLeadId: 'usr-nurse-bahati',
-      enabledModules: ['PATIENTS', 'ENCOUNTERS', 'PHARMACY'],
-    };
-    const enr3: SiteEnrollment = {
-      enrollmentId: 'enr-site-ambo-demo-03',
-      programId: defaultProg.programId,
-      siteId: 'site-ambo-demo-03',
-      facilityName: 'Ambo District Hospital',
-      phase: 'TRAINING',
-      enrolledAt: '2026-02-15T00:00:00.000Z',
-      isSuspended: false,
-      isLocallyGoverned: true,
-      governanceLeadId: 'usr-dr-ziwa-lead',
-      enabledModules: ['PATIENTS', 'ENCOUNTERS', 'LAB', 'RADIOLOGY', 'PHARMACY', 'EMERGENCY'],
-    };
-
-    this.memoryEnrollments.set(enr1.enrollmentId, enr1);
-    this.memoryEnrollments.set(enr2.enrollmentId, enr2);
-    this.memoryEnrollments.set(enr3.enrollmentId, enr3);
   }
 
   public async getProgram(programId: string): Promise<EvidenceProgram | null> {
+    if (programId === 'prog-multisite-east-africa') return null; // Retired fabricated pilot fixture.
     const fromIdb = await idbEngine.get<EvidenceProgram>('evidencePrograms', programId);
     if (fromIdb) return fromIdb;
     return this.memoryPrograms.get(programId) || null;
@@ -123,7 +59,7 @@ export class EvidenceProgramService {
   ): Promise<EvidenceProgram> {
     const programId = `prog-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
     const now = new Date().toISOString();
-    const hash = simpleHash(`${programId}:${input.protocolNumber}:${input.protocolVersion}`);
+    const hash = 'NOT_GENERATED';
 
     const program: EvidenceProgram = {
       ...input,
@@ -148,7 +84,10 @@ export class EvidenceProgramService {
 
     prog.status = status;
     prog.updatedAt = new Date().toISOString();
-    prog.integrityHash = simpleHash(`${prog.programId}:${status}:${justification}`);
+    if (status === 'ACTIVE' || status === 'COMPLETED') {
+      throw new Error('Pilot activation and completion are disabled in this prototype until independently verified facility evidence and external authorization exist.');
+    }
+    prog.integrityHash = 'NOT_GENERATED';
 
     this.memoryPrograms.set(programId, prog);
     await idbEngine.put('evidencePrograms', prog);
@@ -165,6 +104,7 @@ export class EvidenceProgramService {
   ): Promise<SiteEnrollment> {
     const prog = await this.getProgram(programId);
     if (!prog) throw new Error(`Program not found: ${programId}`);
+    throw new Error('Site enrollment is disabled in this prototype. No live pilot facility or external site agreement is configured.');
 
     const enrollmentId = `enr-${siteId}-${Date.now().toString(36)}`;
     const enrollment: SiteEnrollment = {
