@@ -4,7 +4,7 @@
  * conflict resolution manager, and rural network simulation.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -27,9 +27,13 @@ import { syncEngine, SyncStats } from '../services/sync/syncEngine';
 import { useAuth } from '../services/security/authContext';
 
 export const SynchronizationView: React.FC = () => {
-  const { currentFacility } = useAuth();
+  const { currentFacility, currentUser } = useAuth();
   const [syncStats, setSyncStats] = useState<SyncStats>(syncEngine.getStats());
-  const [queue, setQueue] = useState<SyncEvent[]>(() => localDb.getSyncQueue());
+  const loadVisibleQueue = useCallback(
+    () => localDb.getSyncQueue().filter((event) => currentUser.role === 'system_administrator' || event.facilityId === currentFacility.id),
+    [currentFacility.id, currentUser.id, currentUser.role]
+  );
+  const [queue, setQueue] = useState<SyncEvent[]>(loadVisibleQueue);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [activeConflict, setActiveConflict] = useState<SyncEvent | null>(null);
   const [isClearing, setIsClearing] = useState(false);
@@ -40,7 +44,7 @@ export const SynchronizationView: React.FC = () => {
       setSyncStats(stats);
       setQueue(loadVisibleQueue());
     });
-  }, []);
+  }, [loadVisibleQueue]);
 
   const handleManualSync = async () => {
     await syncEngine.triggerSync();
