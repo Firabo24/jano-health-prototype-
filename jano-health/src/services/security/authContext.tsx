@@ -73,12 +73,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const parsed = JSON.parse(saved);
         const matched = DEMO_FACILITY_REGISTRY[parsed?.id];
-        if (matched) return matched;
+        const allowed = (currentUser as DemoUser).allowedFacilities;
+        if (matched && (!allowed || allowed.includes(matched.id))) return matched;
       } catch {
         // Ignore malformed or stale browser state.
       }
     }
-    return DEMO_FACILITY_REGISTRY['fac-uvinza-hc'] || DEMO_FACILITIES[0];
+    return DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITY_REGISTRY['fac-uvinza-hc'] || DEMO_FACILITIES[0];
   });
 
   // Keep cloud repository security boundary in sync
@@ -126,6 +127,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const setCurrentFacility = (facility: Facility) => {
+    const demoUser = currentUser as DemoUser;
+    const allowedFacilityIds = demoUser.allowedFacilities || [currentUser.facilityId];
+    if (currentUser.role !== 'system_administrator' && !allowedFacilityIds.includes(facility.id)) return;
     setCurrentFacilityState(facility);
     auditService.record(
       {
@@ -216,6 +220,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       [...DEMO_FACILITIES, ...Object.values(DEMO_FACILITY_REGISTRY)].map((f) => [f.id, f])
     ).values()
   ).filter((f) => !f.id.endsWith('-01') || ['fac-rural-dispensary-01', 'fac-district-hospital-01', 'fac-mobile-outreach-01'].includes(f.id));
+  const demoUser = currentUser as DemoUser;
+  const permittedFacilityIds = demoUser.allowedFacilities || [currentUser.facilityId];
+  const scopedFacilities = currentUser.role === 'system_administrator'
+    ? facilitiesList
+    : facilitiesList.filter((facility) => permittedFacilityIds.includes(facility.id));
 
   return (
     <AuthContext.Provider
@@ -223,7 +232,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentUser,
         currentFacility,
         availableUsers: CANONICAL_DEMO_USERS,
-        availableFacilities: facilitiesList.length > 0 ? facilitiesList : DEMO_FACILITIES,
+        availableFacilities: scopedFacilities.length > 0 ? scopedFacilities : [DEMO_FACILITY_REGISTRY[currentUser.facilityId] || DEMO_FACILITIES[0]],
         authMode,
         authProviderName: getAuthAdapter().providerName,
         isAuthenticated,
