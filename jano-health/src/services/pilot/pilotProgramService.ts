@@ -34,9 +34,15 @@ export class PilotProgramService {
   public async initializeBaselineProgram(): Promise<PilotProgram> {
     const existing = await idbEngine.get<PilotProgram>('pilotPrograms', 'prog-jano-ethiopia-demo-v23');
     if (existing) return existing;
+    const legacy = await idbEngine.get<PilotProgram>('pilotPrograms', 'prog-tz-pilot-v23');
+    if (legacy) {
+      const migrated: PilotProgram = { ...legacy, programId: 'prog-jano-ethiopia-demo-v23', name: 'Jano Ethiopia Pilot Readiness Simulation — Synthetic Only', sponsor: 'Jano Health prototype team — no external sponsor or pilot agreement', governingSafetyOfficer: 'Not appointed — no live pilot or clinical safety delegation', targetFacilities: ['fac-shambu-demo-hc', 'fac-addis-ababa-demo-referral', 'fac-ambo-demo-clinic'], status: 'PLANNED' };
+      await idbEngine.put('pilotPrograms', migrated);
+      return migrated;
+    }
 
     const baselineProgram: PilotProgram = {
-      programId: 'prog-tz-pilot-v23',
+      programId: 'prog-jano-ethiopia-demo-v23',
       name: 'Jano Ethiopia Pilot Readiness Simulation — Synthetic Only',
       sponsor: 'Jano Health prototype team — no external sponsor or pilot agreement',
       protocolVersion: '23.0.0-DEMO-ONLY',
@@ -99,6 +105,15 @@ export class PilotProgramService {
    */
   public async listPilotSites(): Promise<PilotSite[]> {
     const list = await idbEngine.list<PilotSite>('pilotSites');
+    if (list.length > 0) {
+      const migrated = list.map((site) => {
+        const legacyFacility = site.facilityId === 'fac-amgh' || site.facilityId === 'fac-amgh-pilot';
+        const livePhase = ['LIMITED_GO_LIVE', 'CONTROLLED_LIVE', 'MONITORED_OPERATION'].includes(site.currentPhase);
+        return { ...site, programId: site.programId === 'prog-tz-pilot-v23' ? 'prog-jano-ethiopia-demo-v23' : site.programId, facilityId: legacyFacility ? 'fac-shambu-demo-hc' : site.facilityId, facilityName: legacyFacility ? 'Shambu Demonstration Health Centre' : site.facilityName, currentPhase: livePhase ? 'PLANNING' as PilotLifecyclePhase : site.currentPhase, readinessScore: 0, assignedSupervisor: legacyFacility ? 'Not assigned — planning fixture only' : site.assignedSupervisor, safetyLead: legacyFacility ? 'Not appointed — no live pilot' : site.safetyLead };
+      });
+      for (const site of migrated) await idbEngine.put('pilotSites', site);
+      return migrated;
+    }
     if (list.length === 0) {
       // Initialize default primary site
       const prog = await this.initializeBaselineProgram();
