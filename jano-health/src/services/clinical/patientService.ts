@@ -612,8 +612,6 @@ export class PatientService {
       : filterPatientsForFacility(localDb.getPatients(), principal.facilityId, principal.role);
 
     const filtered = all.filter((p) => {
-        return false;
-      }
       if (!q) return true;
 
       const fullName = `${p.firstName} ${p.lastName}`.toLowerCase();
