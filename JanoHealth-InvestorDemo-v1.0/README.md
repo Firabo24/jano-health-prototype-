@@ -66,6 +66,7 @@ assets/
   app.js
   styles.css
   jano-mark.svg
+  jano-wordmark.svg
 README.md
 vercel.json
 ```
