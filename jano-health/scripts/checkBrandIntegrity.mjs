@@ -20,6 +20,8 @@ assert.match(mark, /Jano Health family emblem/i, 'The compact mark must identify
 assert.match(mark, /#D8BC78/i, 'The emblem must retain the approved champagne-gold artwork.');
 assert.doesNotMatch(mark, /M17 12h30v7H27/, 'The generic J monogram must not return.');
 assert.match(primary, /Jano Health primary logo/i, 'The primary lockup asset must be present.');
+assert.ok(primary.includes('Care. Connected. Intelligent. Anywhere.'), 'Primary lockup must retain the exact approved tagline.');
+assert.ok(header.includes('Care. Connected. Intelligent. Anywhere.'), 'Header must use the exact approved tagline.');
 assert.ok(login.includes('src="/brand/jano-primary-dark.svg"'), 'Login must use the complete approved primary lockup.');
 assert.ok(header.includes('src="/brand/jano-family-emblem.svg"'), 'Header must use the approved family emblem.');
 assert.ok(header.includes('src="/brand/jano-wordmark.svg"'), 'Header must use the approved custom Jano wordmark.');
