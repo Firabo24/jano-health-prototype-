@@ -1,6 +1,6 @@
 /**
  * Jano Health - Main Application Root
- * Offline-first, AI-powered Electronic Health Record (EHR) & Clinical Decision-Support.
+ * Healthcare infrastructure prototype for connected identity, information continuity, interoperability, and governed intelligence.
  */
 
 import React, { useState, useEffect } from 'react';
