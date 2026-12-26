@@ -34,6 +34,7 @@ const JanoHealthApp: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveNavTab>('dashboard');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [patientListVersion, setPatientListVersion] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [syncStats, setSyncStats] = useState<SyncStats>(syncEngine.getStats());
 
@@ -90,6 +91,7 @@ const JanoHealthApp: React.FC = () => {
             <PatientsView
               onSelectPatient={handleOpenPatientChart}
               externalSearchQuery={searchQuery}
+              refreshVersion={patientListVersion}
               onRegisterPatient={() => setIsRegisterOpen(true)}
             />
           )}
@@ -155,6 +157,8 @@ const JanoHealthApp: React.FC = () => {
         isOpen={isRegisterOpen}
         onClose={() => setIsRegisterOpen(false)}
         onPatientRegistered={(patient) => {
+          setIsRegisterOpen(false);
+          setPatientListVersion((version) => version + 1);
           setSelectedPatientId(patient.id);
         }}
         onOpenExistingPatient={(existingId) => {

@@ -30,12 +30,14 @@ interface PatientsViewProps {
   onSelectPatient: (patientId: string) => void;
   externalSearchQuery?: string;
   onRegisterPatient?: () => void;
+  refreshVersion?: number;
 }
 
 export const PatientsView: React.FC<PatientsViewProps> = ({
   onSelectPatient,
   externalSearchQuery = '',
   onRegisterPatient,
+  refreshVersion = 0,
 }) => {
   const { currentFacility, currentUser, can } = useAuth();
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery);
@@ -52,7 +54,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
 
   useEffect(() => {
     setPatients(loadVisiblePatients());
-  }, [loadVisiblePatients]);
+  }, [loadVisiblePatients, refreshVersion]);
 
   const refreshList = () => setPatients(loadVisiblePatients());
 
