@@ -40,45 +40,47 @@ export class PilotFacilityReadinessService {
       assessedAt: new Date().toISOString(),
       assessor,
       infrastructure: {
-        deviceCount: 12,
-        ramStorageClassOk: true,
-        powerReliabilityScore: 4,
-        backupPowerAvailable: true,
-        localNetworkOk: true,
-        connectivityClass: 'INTERMITTENT',
-        localSyncTopology: 'HYBRID_MESH_LOCAL_PRIMARY',
+        deviceCount: 0,
+        ramStorageClassOk: false,
+        powerReliabilityScore: 1,
+        backupPowerAvailable: false,
+        localNetworkOk: false,
+        connectivityClass: 'PROLONGED_OFFLINE',
+        localSyncTopology: 'NOT_CONFIGURED',
         ...partialAssessment?.infrastructure,
       },
       clinicalCapability: {
-        servicesProvided: ['OUTPATIENT', 'EMERGENCY', 'MATERNITY', 'PEDIATRICS', 'SURGICAL'],
-        departments: ['OPD', 'ED', 'LAB', 'PHARMACY', 'IMAGING', 'WARDS'],
-        activeWorkflows: ['REGISTRATION', 'ENCOUNTER', 'VITALS', 'LAB_ORDER', 'PHARMACY_DISPENSE', 'EMERGENCY_TRIAGE'],
-        labAvailable: true,
-        pharmacyAvailable: true,
-        radiologyAvailable: true,
-        emergencyActive: true,
-        referralActive: true,
+        servicesProvided: [],
+        departments: [],
+        activeWorkflows: [],
+        labAvailable: false,
+        pharmacyAvailable: false,
+        radiologyAvailable: false,
+        emergencyActive: false,
+        referralActive: false,
         ...partialAssessment?.clinicalCapability,
       },
       workforce: {
-        designatedSafetyLead: 'Dr. Amani (Clinical Safety Officer)',
-        clinicianCount: 8,
-        nurseCount: 18,
-        pharmacistCount: 3,
-        labTechCount: 4,
-        radTechCount: 2,
-        adminCount: 3,
-        trainingCompletionRate: 94,
-        competencyVerifiedRate: 91,
+        designatedSafetyLead: '',
+        clinicianCount: 0,
+        nurseCount: 0,
+        pharmacistCount: 0,
+        labTechCount: 0,
+        radTechCount: 0,
+        adminCount: 0,
+        trainingCompletionRate: 0,
+        competencyVerifiedRate: 0,
         ...partialAssessment?.workforce,
       },
       governance: {
-        facilityApprovalReceived: true,
-        sopAcknowledged: true,
-        technicalOwner: 'Eng. Baraka (Field Lead)',
-        incidentContactsConfigured: true,
+        facilityApprovalReceived: false,
+        sopAcknowledged: false,
+        technicalOwner: 'Not assigned — synthetic planning fixture',
+        incidentContactsConfigured: false,
         ...partialAssessment?.governance,
       },
+      evidenceProvenance: 'SYNTHETIC',
+      simulatedReadinessScore: 0,
       overallReadinessPassed: false,
       blockingFactors: [],
     };
@@ -94,9 +96,10 @@ export class PilotFacilityReadinessService {
     if (!assessment.governance.facilityApprovalReceived) blockers.push('Facility administrative leadership approval missing.');
     if (!assessment.governance.sopAcknowledged) blockers.push('Operational clinical SOP acknowledgement missing.');
     if (!assessment.governance.incidentContactsConfigured) blockers.push('Emergency incident escalation contact protocol unconfigured.');
+    blockers.push('Readiness inputs are synthetic; independent facility verification is required before any pilot decision.');
 
     assessment.blockingFactors = blockers;
-    assessment.overallReadinessPassed = blockers.length === 0;
+    assessment.overallReadinessPassed = false; // Synthetic fixture data can never authorize a live pilot.
 
     // Calculate normalized score (0 - 100)
     let score = 0;
@@ -110,6 +113,8 @@ export class PilotFacilityReadinessService {
     if (assessment.governance.incidentContactsConfigured) score += 5;
 
     score = Math.min(100, Math.round(score));
+    assessment.simulatedReadinessScore = score;
+    const persistedReadinessScore = assessment.evidenceProvenance === 'INDEPENDENTLY_VERIFIED' ? score : 0;
 
     await idbEngine.put('pilotSiteAssessments', assessment);
 
@@ -118,7 +123,7 @@ export class PilotFacilityReadinessService {
     if (site) {
       const updatedSite: PilotSite = {
         ...site,
-        readinessScore: score,
+        readinessScore: persistedReadinessScore,
         lastEvaluatedAt: new Date().toISOString(),
       };
       await idbEngine.put('pilotSites', updatedSite);
