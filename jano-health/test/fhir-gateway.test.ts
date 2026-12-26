@@ -42,7 +42,7 @@ async function runGatewayTestSuite() {
     sex: 'female',
     villageTown: 'Shambu',
     district: 'Horo Guduru Wollega Zone',
-    primaryFacilityId: 'fac-uvinza-hc',
+    primaryFacilityId: 'fac-shambu-demo-hc',
     patientStatus: 'ACTIVE',
     triageUrgency: 'routine',
     version: 1,
@@ -79,22 +79,22 @@ async function runGatewayTestSuite() {
     assert.strictEqual(permCheck.allowed, false, 'Untrusted system must be denied exchange permission');
 
     // Suspend and restore lifecycle
-    externalSystemRegistryService.updateTrust('sys-kigoma-referral-node', 'SUSPENDED', 'UNTRUSTED', 'test-admin');
+    externalSystemRegistryService.updateTrust('sys-addis-referral-node', 'SUSPENDED', 'UNTRUSTED', 'test-admin');
     const suspendedCheck = externalSystemRegistryService.evaluateSystemPermission(
-      'sys-kigoma-referral-node',
+      'sys-addis-referral-node',
       'Patient',
       'read',
       'INBOUND'
     );
     assert.strictEqual(suspendedCheck.allowed, false, 'Suspended system must be denied');
 
-    externalSystemRegistryService.updateTrust('sys-kigoma-referral-node', 'TRUSTED', 'LIMITED', 'test-admin');
+    externalSystemRegistryService.updateTrust('sys-addis-referral-node', 'TRUSTED', 'LIMITED', 'test-admin');
     const restoredCheck = externalSystemRegistryService.evaluateSystemPermission(
-      'sys-kigoma-referral-node',
+      'sys-addis-referral-node',
       'Patient',
       'read',
       'INBOUND',
-      'fac-uvinza-hc'
+      'fac-shambu-demo-hc'
     );
     assert.strictEqual(restoredCheck.allowed, true, 'Restored system within facility jurisdiction must be allowed');
 
@@ -161,7 +161,7 @@ async function runGatewayTestSuite() {
     const gcpMetaCheck = externalSystemRegistryService.validateDestinationUrl('http://metadata.google.internal/computeMetadata/v1');
     assert.strictEqual(gcpMetaCheck.safe, false, 'GCP internal metadata host must be blocked');
 
-    const safeCheck = externalSystemRegistryService.validateDestinationUrl('https://hie.moh.go.tz/fhir/r5');
+    const safeCheck = externalSystemRegistryService.validateDestinationUrl('https://ethiopia-hie.example.invalid/fhir/r5');
     assert.strictEqual(safeCheck.safe, true, 'Valid HTTPS national HIE URL must be permitted');
 
     console.log('  -> PASSED: Anti-SSRF safeguards block metadata services and loopback spoofing.');
@@ -252,7 +252,7 @@ async function runGatewayTestSuite() {
 
     const importResp = await fhirExchangeGateway.processInbound(conflictingPat, {
       authHeader: `Bearer ${validToken}`,
-      facilityHeader: 'fac-uvinza-hc',
+      facilityHeader: 'fac-shambu-demo-hc',
     });
 
     assert.strictEqual(importResp.status, 409, 'Ambiguous identity conflict must return 409 Conflict');
@@ -279,7 +279,7 @@ async function runGatewayTestSuite() {
       'obs-test-01',
       'read',
       { resourceType: 'Observation', id: 'obs-test-01' },
-      'fac-uvinza-hc'
+      'fac-shambu-demo-hc'
     );
 
     assert.ok(queuedItem.id);
