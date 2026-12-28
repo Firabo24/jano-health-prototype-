@@ -135,8 +135,8 @@ export function evaluateServerReadiness(): ReadinessResult {
       ready: false,
       statusCode: 503,
       operationalState: 'UNAVAILABLE',
-      error: 'PERSISTENCE_NOT_DURABLE_FOR_HOSTED_RUNTIME',
-      reason: 'Hosted production requires shared PostgreSQL persistence; local file storage is not accepted.',
+      error: 'PERSISTENCE_NOT_DURABLE_FOR_CLOUD_RUN',
+      reason: 'Local filesystem persistence is ephemeral and unsafe for multi-instance replication; hosted production requires shared PostgreSQL persistence.',
       persistence,
       environment: 'cloud_run',
       timestamp,
@@ -188,10 +188,13 @@ export function guardCloudRunSyncPersistence(req: Request, res: Response, next: 
     return;
   }
   res.status(503).json({
-    error: 'UNSAFE_HOSTED_PERSISTENCE',
+    status: 'error',
+    error: 'UNSAFE_CLOUD_RUN_PERSISTENCE',
     code: 'PERSISTENCE_NOT_SHARED_DURABLE',
-    message: 'Hosted synchronization requires a ready shared PostgreSQL backend. Local file persistence is disabled in production.',
+    message: 'Local filesystem persistence is ephemeral and unsafe for multi-instance replication. Hosted synchronization requires a ready shared PostgreSQL backend.',
     path: req.path,
+    processedCount: 0,
+    acknowledgedEventIds: [],
     timestamp: new Date().toISOString(),
   });
 }
