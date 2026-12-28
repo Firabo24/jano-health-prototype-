@@ -560,20 +560,32 @@ export class DirectoryProvisioningService {
         const where = type === 'facility'
           ? [uid, tenantId, facilityId]
           : [uid, tenantId];
-        const sqlWhere = type === 'facility' ? 'user_id=$1 AND tenant_id=$2 AND facility_id=$3' : 'user_id=$1 AND tenant_id=$2';
+        const sqlWhere = type === 'facility'
+          ? 'user_id=$1 AND tenant_id=$2 AND facility_id=$3'
+          : 'user_id=$1 AND tenant_id=$2';
         const prior = await client.query(`SELECT * FROM ${table} WHERE ${sqlWhere} FOR UPDATE`, where);
         if (!prior.rows[0]) throw new Error('MEMBERSHIP_NOT_FOUND');
         const oldRow = prior.rows[0];
-        const result = await client.query(
-          `UPDATE ${table} SET
-             roles = CASE WHEN $3::text[] IS NULL THEN roles ELSE $3::text[] END,
-             capabilities = CASE WHEN $4::text[] IS NULL THEN capabilities ELSE $4::text[] END,
-             membership_version = membership_version + 1,
-             updated_at = NOW()
-           WHERE ${sqlWhere}
-           RETURNING *`,
-          [uid, tenantId, roles || null, capabilities || null, ...(type === 'facility' ? [facilityId] : [])]
-        );
+        const result = type === 'facility'
+          ? await client.query(
+              `UPDATE jano_facility_memberships SET
+                 capabilities = COALESCE($4::text[], capabilities),
+                 membership_version = membership_version + 1,
+                 updated_at = NOW()
+               WHERE user_id=$1 AND tenant_id=$2 AND facility_id=$3
+               RETURNING *`,
+              [uid, tenantId, facilityId, capabilities || null]
+            )
+          : await client.query(
+              `UPDATE jano_tenant_memberships SET
+                 roles = COALESCE($3::text[], roles),
+                 capabilities = COALESCE($4::text[], capabilities),
+                 membership_version = membership_version + 1,
+                 updated_at = NOW()
+               WHERE user_id=$1 AND tenant_id=$2
+               RETURNING *`,
+              [uid, tenantId, roles || null, capabilities || null]
+            );
         const auditLogId = await this.recordAudit(client, operator, 'UPDATE_MEMBERSHIP', type === 'facility' ? 'facility_membership' : 'tenant_membership', uid, tenantId, oldRow, result.rows[0], input.reason?.trim() || 'Membership updated.');
         return { success: true, data: result.rows[0], auditLogId };
       });
