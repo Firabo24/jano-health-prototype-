@@ -1,6 +1,8 @@
 import { spawnSync } from 'node:child_process';
 
 const regressionSuites = [
+  'test/security-hardening.test.ts',
+  'test/stage-1-auth-ai-security.test.ts',
   'test/postgres-auth.test.ts',
   'test/offline-architecture.test.ts',
   'test/failure-recovery.test.ts',
