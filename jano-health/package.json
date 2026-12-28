@@ -13,7 +13,8 @@
     "check:release-artifacts": "tsx scripts/checkReleaseArtifacts.ts",
     "test": "node scripts/checkBrandIntegrity.mjs && bun run scripts/runRegressionTests.ts",
     "check:brand": "node scripts/checkBrandIntegrity.mjs",
-    "build:server": "esbuild server-entry.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs"
+    "build:server": "esbuild server-entry.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "migrate:db": "tsx scripts/migratePostgres.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -27,7 +28,8 @@
     "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
@@ -38,6 +40,7 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "@types/pg": "^8.15.5"
   }
 }
