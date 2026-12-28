@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 
 import { serverLedger } from './server/serverLedger';
-import { getLedgerBackend, ensureBackendInitialized } from './server/ledgerBackend';
+import { getLedgerBackend, ensureBackendInitialized, initializeLedgerBackend } from './server/ledgerBackend';
 import {
   authenticateRequest,
   requireFacilityAuthorization,
@@ -464,8 +464,14 @@ app.get('/api/health', (req: Request, res: Response) => {
 });
 
 // Authoritative Readiness Endpoint (Evaluates ledger state & Cloud Run persistence capability)
-app.get('/api/ready', (req: Request, res: Response) => {
+app.get('/api/ready', async (_req: Request, res: Response) => {
+  try {
+    await initializeLedgerBackend();
+  } catch {
+    // The readiness evaluator returns a structured, non-secret 503 response.
+  }
   const result = evaluateServerReadiness();
+  res.setHeader('Cache-Control', 'no-store');
   res.status(result.statusCode).json({
     status: result.ready ? 'ready' : 'not_ready',
     ready: result.ready,
