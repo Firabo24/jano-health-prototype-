@@ -20,6 +20,7 @@ export interface PasswordIdentity {
 export interface ActiveDatabaseSession {
   sessionTokenHash: string;
   csrfTokenHash: string;
+  csrfToken?: string;
   userId: string;
   email: string;
   displayName: string;
@@ -250,18 +251,32 @@ export async function getActiveDatabaseSession(req: Request): Promise<ActiveData
     }
   }
 
-  // Throttle last_seen writes to avoid turning every API request into a write.
-  await getDatabasePool().query(
-    `UPDATE jano_sessions
-        SET last_seen_at = NOW()
-      WHERE session_token_hash = $1
-        AND last_seen_at < NOW() - INTERVAL '5 minutes'`,
-    [sessionTokenHash]
-  ).catch(() => undefined);
+  let csrfToken: string | undefined;
+  let csrfTokenHash = row.csrf_token_hash;
+  // The session bootstrap endpoint rotates CSRF secrets so a page reload can
+  // restore a cookie session without ever exposing the HttpOnly auth cookie.
+  if (req.method === 'GET' && req.path === '/api/auth/session') {
+    csrfToken = randomBytes(32).toString('base64url');
+    csrfTokenHash = sha256(csrfToken);
+    await getDatabasePool().query(
+      'UPDATE jano_sessions SET csrf_token_hash = $1, last_seen_at = NOW() WHERE session_token_hash = $2 AND revoked_at IS NULL',
+      [csrfTokenHash, sessionTokenHash]
+    );
+  } else {
+    // Throttle last_seen writes to avoid turning every API request into a write.
+    await getDatabasePool().query(
+      `UPDATE jano_sessions
+          SET last_seen_at = NOW()
+        WHERE session_token_hash = $1
+          AND last_seen_at < NOW() - INTERVAL '5 minutes'`,
+      [sessionTokenHash]
+    ).catch(() => undefined);
+  }
 
   return {
     sessionTokenHash,
-    csrfTokenHash: row.csrf_token_hash,
+    csrfTokenHash,
+    csrfToken,
     userId: row.user_id,
     email: row.email,
     displayName: row.display_name,
