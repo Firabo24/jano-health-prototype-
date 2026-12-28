@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express",
+  "buildCommand": "bun run build",
+  "functions": {
+    "server.ts": {
+      "includeFiles": "dist/**"
+    }
+  },
   "git": {
     "deploymentEnabled": {
       "main": true,
