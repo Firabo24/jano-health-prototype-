@@ -3,7 +3,6 @@
  * Jano Health PostgreSQL directory administration CLI.
  * Secrets are read interactively or from stdin; never pass passwords as CLI arguments.
  */
-import readline from 'node:readline';
 import { getDatabasePool } from '../server/database';
 import { verifyPassword } from '../server/passwordSecurity';
 import { getAuthorizationDirectory } from '../server/authorizationDirectory';
@@ -27,9 +26,7 @@ export function parseArguments(argv: string[]): { command: string; options: Reco
 
 async function readHidden(prompt: string): Promise<string> {
   if (!process.stdin.isTTY) {
-    const chunks: Buffer[] = [];
-    for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
-    return Buffer.concat(chunks).toString('utf8').trim();
+    throw new Error('An interactive terminal is required to enter passwords. Do not pass passwords as command-line arguments.');
   }
 
   const input = process.stdin;
@@ -154,7 +151,7 @@ Passwords are requested without echo and must never be supplied in command-line 
 
     case 'bootstrap': {
       if (process.env.JANO_BOOTSTRAP_ENABLED !== 'true') throw new Error('Bootstrap is disabled. Set JANO_BOOTSTRAP_ENABLED=true for this one-time operation.');
-      const deploymentId = required(options, 'deployment-id') || process.env.JANO_DEPLOYMENT_ID?.trim();
+      const deploymentId = options['deployment-id']?.trim() || process.env.JANO_DEPLOYMENT_ID?.trim() || '';
       const configuredDeploymentId = process.env.JANO_DEPLOYMENT_ID?.trim();
       if (!configuredDeploymentId || deploymentId !== configuredDeploymentId) {
         throw new Error('The supplied deployment ID must match JANO_DEPLOYMENT_ID.');
@@ -197,7 +194,7 @@ Passwords are requested without echo and must never be supplied in command-line 
         bootstrappedAt: result.data?.bootstrappedAt,
         deploymentId: configuredDeploymentId,
         tenantId: result.data?.tenant.tenantId,
-        facilityId: result.data?.adminTenantMembership.tenantId ? facilityId : undefined,
+        facilityId,
         adminUserId: result.data?.adminUser.uid,
         auditLogId: result.auditLogId,
       }, null, 2));
