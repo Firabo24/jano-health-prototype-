@@ -839,7 +839,7 @@ export function requireLedgerRecoveryAuth(req: Request, res: Response, next: Nex
 
 /**
  * Directory Administration Authorization Middleware
- * Authorizes operations on the persistent Firestore directory.
+ * Authorizes operations on the persistent PostgreSQL directory.
  * Fails closed in production if local development principals are used.
  * Requires system_administrator, tenant_administrator, facility_administrator, or directory:provision capability.
  */
