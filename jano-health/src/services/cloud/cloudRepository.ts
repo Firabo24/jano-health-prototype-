@@ -4,7 +4,7 @@
  * Strict boundary separating:
  * 1. MockCloudRepository (Development / Unit Testing Transport)
  * 2. HttpCloudRepository (Production Full-Stack REST / Express Transport)
- * 3. FirestoreCloudRepository (Production Direct Cloud Firestore Transport)
+ * 3. Server-side PostgreSQL ledger transport (all cloud access via authenticated HTTP)
  * 
  * Shields clinical domain code from third-party vendor SDK dependencies.
  */
@@ -176,14 +176,20 @@ export class HttpCloudRepository implements ICloudRepository {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         'X-Client-Device-Id': request.deviceId,
-        'X-User-Id': this.currentUserId,
         'X-Facility-Id': this.currentFacilityId,
-        'Authorization': effectiveToken.startsWith('Bearer ') ? effectiveToken : `Bearer ${effectiveToken}`,
       };
+      // Development identities are explicit local-only bearer tokens. Production
+      // authenticates through an HttpOnly Jano session cookie plus a CSRF token.
+      if (effectiveToken.startsWith('dev-offline-token-') || effectiveToken.startsWith('Bearer ')) {
+        headers.Authorization = effectiveToken.startsWith('Bearer ') ? effectiveToken : `Bearer ${effectiveToken}`;
+      } else {
+        headers['X-Jano-CSRF'] = effectiveToken;
+      }
 
       const response = await fetch(`${effectiveBase}/api/sync/push`, {
         method: 'POST',
         headers,
+        credentials: 'same-origin',
         body: JSON.stringify(request),
       });
 
@@ -230,15 +236,19 @@ export class HttpCloudRepository implements ICloudRepository {
     const effectiveToken = freshToken || `dev-offline-token-${this.currentUserId}`;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      'X-User-Id': this.currentUserId,
       'X-Facility-Id': facilityId || this.currentFacilityId,
-      'Authorization': effectiveToken.startsWith('Bearer ') ? effectiveToken : `Bearer ${effectiveToken}`,
     };
+    if (effectiveToken.startsWith('dev-offline-token-') || effectiveToken.startsWith('Bearer ')) {
+      headers.Authorization = effectiveToken.startsWith('Bearer ') ? effectiveToken : `Bearer ${effectiveToken}`;
+    } else {
+      headers['X-Jano-CSRF'] = effectiveToken;
+    }
 
     try {
       const response = await fetch(`${effectiveBase}/api/sync/pull?${params.toString()}`, {
         method: 'GET',
         headers,
+        credentials: 'same-origin',
       });
 
       if (!response.ok) {
@@ -283,12 +293,7 @@ export class HttpCloudRepository implements ICloudRepository {
 }
 
 /**
- * 3. FIRESTORE PRODUCTION TRANSPORT
- * Direct SDK cloud persistence into Cloud Firestore collections:
- * - /domain_events
- * - /aggregates
- * - /conflicts
- * - /audit_events
+ * 3. Legacy placeholder retained for compatibility; the active transport is HTTP to Jano's PostgreSQL-backed API.
  */
 export class FirestoreCloudRepository implements ICloudRepository {
   constructor(private readonly firestoreInstance?: any) {}
@@ -297,7 +302,7 @@ export class FirestoreCloudRepository implements ICloudRepository {
     const detail = this.firestoreInstance
       ? 'The browser Firestore transport is not implemented; use the authenticated server-side FirestoreServerLedgerBackend.'
       : 'No Firestore instance is configured.';
-    return new Error(`FIRESTORE_TRANSPORT_UNAVAILABLE: ${detail}`);
+    return new Error(`POSTGRES_TRANSPORT_UNAVAILABLE: ${detail}`);
   }
 
   public async pushEvents(_request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
