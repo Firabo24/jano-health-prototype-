@@ -5,7 +5,7 @@
  * 1. Ledger domain processing and validation contracts.
  * 2. Durable authoritative persistence interfaces.
  * 3. Local-development filesystem persistence (FileServerLedgerBackend).
- * 4. Shared multi-instance Cloud Firestore persistence (FirestoreServerLedgerBackend).
+ * 4. Shared multi-instance PostgreSQL persistence (PostgresServerLedgerBackend).
  * 
  * Preserves existing ServerLedger public behavior, API response contracts,
  * multi-tenant security boundaries, and strict idempotency semantics.
@@ -20,9 +20,9 @@ import {
   DEFAULT_TENANT_ID,
 } from './serverLedger';
 import { AuthenticatedPrincipal } from './authMiddleware';
-import { FirestoreServerLedgerBackend } from './firestoreLedgerBackend';
+import { PostgresServerLedgerBackend } from './postgresLedgerBackend';
 
-export type LedgerBackendType = 'file' | 'firestore' | 'unconfigured';
+export type LedgerBackendType = 'file' | 'postgres' | 'unconfigured';
 
 export type LedgerBackendOperationalStatus =
   | 'OPERATIONAL'
@@ -377,21 +377,25 @@ let initPromise: Promise<IServerLedgerBackend> | null = null;
 let initError: Error | null = null;
 let isBackendInitialized = false;
 
-function isCloudRunDetected(): boolean {
+function isHostedProductionRuntime(): boolean {
   return Boolean(
     process.env.K_SERVICE ||
     process.env.K_REVISION ||
-    process.env.K_CONFIGURATION
+    process.env.K_CONFIGURATION ||
+    process.env.VERCEL === '1'
   );
 }
 
 export function resolveConfiguredBackendType(): LedgerBackendType {
-  const env = process.env.JANO_LEDGER_BACKEND;
-  if (env === 'firestore') return 'firestore';
-  if (env === 'file') return 'file';
-  if (env && env !== 'file' && env !== 'firestore') return 'unconfigured';
-  // Cloud Run without explicit backend fails closed to unconfigured
-  if (isCloudRunDetected()) return 'unconfigured';
+  const env = process.env.JANO_LEDGER_BACKEND?.trim().toLowerCase();
+  if (env === 'postgres') return 'postgres';
+  if (env === 'file') {
+    return process.env.NODE_ENV === 'production' || isHostedProductionRuntime()
+      ? 'unconfigured'
+      : 'file';
+  }
+  // Never select a local in-process file ledger by default in production/hosted runtimes.
+  if (env || process.env.NODE_ENV === 'production' || isHostedProductionRuntime()) return 'unconfigured';
   return 'file';
 }
 
@@ -402,8 +406,8 @@ export function getLedgerBackend(): IServerLedgerBackend {
   // In test mode, allow re-instantiation if the configured backend type changed dynamically.
   if (!activeBackendInstance || (process.env.NODE_ENV === 'test' && activeBackendType !== currentConfiguredType)) {
     activeBackendType = currentConfiguredType;
-    if (currentConfiguredType === 'firestore') {
-      activeBackendInstance = new FirestoreServerLedgerBackend();
+    if (currentConfiguredType === 'postgres') {
+      activeBackendInstance = new PostgresServerLedgerBackend();
     } else if (currentConfiguredType === 'file') {
       activeBackendInstance = new FileServerLedgerBackend();
     } else {
