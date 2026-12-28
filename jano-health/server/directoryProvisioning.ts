@@ -662,21 +662,46 @@ export class DirectoryProvisioningService {
 
   public async inspectDirectory(operator: AdministrativeOperator, query: InspectDirectoryQuery): Promise<ProvisioningResult<DirectoryInspectionResult>> {
     const globalAdmin = operator?.roles?.includes('system_administrator');
+    const tenantAdmin = operator?.roles?.includes('tenant_administrator');
+    const facilityAdmin = operator?.roles?.includes('facility_administrator') && !tenantAdmin && !globalAdmin;
+    if (!operator?.userId || (!globalAdmin && !tenantAdmin && !facilityAdmin && !operator.capabilities?.includes('directory:read') && !operator.syncCapabilities?.includes('directory:read'))) {
+      return { success: false, error: 'DIRECTORY_READ_FORBIDDEN' };
+    }
     if (!globalAdmin && query.tenantId && operator.tenantId !== query.tenantId) {
       return { success: false, error: 'CROSS_TENANT_INSPECTION_FORBIDDEN' };
     }
     const tenantId = query.tenantId || operator.tenantId;
     if (!globalAdmin && !tenantId) return { success: false, error: 'TENANT_SCOPE_REQUIRED' };
+
+    if (facilityAdmin) {
+      const permitted = operator.facilityIds || [];
+      if (!query.facilityId || !permitted.includes(query.facilityId)) {
+        return { success: false, error: 'FACILITY_SCOPE_REQUIRED', message: 'Facility administrators must specify a facility within their active facility memberships.' };
+      }
+      if (query.includeAuditLogs) {
+        return { success: false, error: 'FACILITY_AUDIT_SCOPE_UNAVAILABLE', message: 'Facility-scoped audit export is not enabled until facility-tagged audit records are available.' };
+      }
+    }
+
     try {
       const pool = getDatabasePool();
       const result: DirectoryInspectionResult = {};
-      const tenantQuery = tenantId
-        ? await pool.query('SELECT * FROM jano_tenants WHERE tenant_id=$1', [tenantId])
-        : await pool.query('SELECT * FROM jano_tenants ORDER BY tenant_id');
-      if (tenantId) result.tenant = tenantQuery.rows[0] ? mapTenantRow(tenantQuery.rows[0]) : null;
-      else result.tenants = tenantQuery.rows.map(mapTenantRow);
+      if (!facilityAdmin) {
+        const tenantQuery = tenantId
+          ? await pool.query('SELECT * FROM jano_tenants WHERE tenant_id=$1', [tenantId])
+          : await pool.query('SELECT * FROM jano_tenants ORDER BY tenant_id');
+        if (tenantId) result.tenant = tenantQuery.rows[0] ? mapTenantRow(tenantQuery.rows[0]) : null;
+        else result.tenants = tenantQuery.rows.map(mapTenantRow);
+      }
 
-      if (query.facilityId) {
+      if (facilityAdmin) {
+        const facility = await pool.query(
+          "SELECT * FROM jano_facilities WHERE facility_id=$1 AND tenant_id=$2 AND status='active'",
+          [query.facilityId, tenantId]
+        );
+        result.facility = facility.rows[0] ? mapFacilityRow(facility.rows[0]) : null;
+        if (!result.facility) return { success: false, error: 'FACILITY_NOT_FOUND' };
+      } else if (query.facilityId) {
         const facility = await pool.query('SELECT * FROM jano_facilities WHERE facility_id=$1', [query.facilityId]);
         if (facility.rows[0] && tenantId && facility.rows[0].tenant_id !== tenantId) return { success: false, error: 'CROSS_TENANT_INSPECTION_FORBIDDEN' };
         result.facility = facility.rows[0] ? mapFacilityRow(facility.rows[0]) : null;
@@ -688,21 +713,38 @@ export class DirectoryProvisioningService {
       }
 
       if (query.uid) {
+        if (facilityAdmin) {
+          const membership = await pool.query(
+            "SELECT 1 FROM jano_facility_memberships WHERE user_id=$1 AND tenant_id=$2 AND facility_id=$3 AND status='active'",
+            [query.uid, tenantId, query.facilityId]
+          );
+          if (!membership.rows[0] && query.uid !== operator.userId) {
+            return { success: false, error: 'FACILITY_USER_SCOPE_FORBIDDEN' };
+          }
+        }
         const user = await pool.query('SELECT * FROM jano_users WHERE user_id=$1', [query.uid]);
         result.user = user.rows[0] ? mapUserRow(user.rows[0]) : null;
-        const tenantMemberships = tenantId
-          ? await pool.query('SELECT * FROM jano_tenant_memberships WHERE user_id=$1 AND tenant_id=$2', [query.uid, tenantId])
-          : await pool.query('SELECT * FROM jano_tenant_memberships WHERE user_id=$1', [query.uid]);
-        result.tenantMemberships = tenantMemberships.rows.map(mapTenantMembershipRow);
-        const facilityMemberships = tenantId
-          ? await pool.query('SELECT * FROM jano_facility_memberships WHERE user_id=$1 AND tenant_id=$2', [query.uid, tenantId])
-          : await pool.query('SELECT * FROM jano_facility_memberships WHERE user_id=$1', [query.uid]);
-        result.facilityMemberships = facilityMemberships.rows.map(mapFacilityMembershipRow);
+        if (facilityAdmin) {
+          const facilityMemberships = await pool.query(
+            'SELECT * FROM jano_facility_memberships WHERE user_id=$1 AND tenant_id=$2 AND facility_id=$3',
+            [query.uid, tenantId, query.facilityId]
+          );
+          result.facilityMemberships = facilityMemberships.rows.map(mapFacilityMembershipRow);
+        } else {
+          const tenantMemberships = tenantId
+            ? await pool.query('SELECT * FROM jano_tenant_memberships WHERE user_id=$1 AND tenant_id=$2', [query.uid, tenantId])
+            : await pool.query('SELECT * FROM jano_tenant_memberships WHERE user_id=$1', [query.uid]);
+          result.tenantMemberships = tenantMemberships.rows.map(mapTenantMembershipRow);
+          const facilityMemberships = tenantId
+            ? await pool.query('SELECT * FROM jano_facility_memberships WHERE user_id=$1 AND tenant_id=$2', [query.uid, tenantId])
+            : await pool.query('SELECT * FROM jano_facility_memberships WHERE user_id=$1', [query.uid]);
+          result.facilityMemberships = facilityMemberships.rows.map(mapFacilityMembershipRow);
+        }
       }
 
       if (query.includeAuditLogs) {
         const audit = tenantId
-          ? await pool.query('SELECT * FROM jano_auth_audit_logs WHERE details->>\'tenantId\'=$1 ORDER BY created_at DESC LIMIT $2', [tenantId, Math.min(query.auditLogLimit || 50, 200)])
+          ? await pool.query("SELECT * FROM jano_auth_audit_logs WHERE details->>'tenantId'=$1 ORDER BY created_at DESC LIMIT $2", [tenantId, Math.min(query.auditLogLimit || 50, 200)])
           : await pool.query('SELECT * FROM jano_auth_audit_logs ORDER BY created_at DESC LIMIT $1', [Math.min(query.auditLogLimit || 50, 200)]);
         result.auditLogs = audit.rows.map((row) => ({
           logId: row.audit_id,
@@ -720,12 +762,21 @@ export class DirectoryProvisioningService {
           details: row.details || {},
         }));
       }
-      const counts = await Promise.all([
-        pool.query('SELECT COUNT(*)::int AS count FROM jano_tenants'),
-        pool.query('SELECT COUNT(*)::int AS count FROM jano_facilities'),
-        pool.query('SELECT COUNT(*)::int AS count FROM jano_users'),
-      ]);
-      result.summary = { totalTenants: counts[0].rows[0].count, totalFacilities: counts[1].rows[0].count, totalUsers: counts[2].rows[0].count };
+
+      if (facilityAdmin) {
+        const count = await pool.query(
+          "SELECT COUNT(DISTINCT user_id)::int AS count FROM jano_facility_memberships WHERE tenant_id=$1 AND facility_id=$2",
+          [tenantId, query.facilityId]
+        );
+        result.summary = { totalTenants: 0, totalFacilities: 1, totalUsers: count.rows[0].count };
+      } else {
+        const counts = await Promise.all([
+          pool.query('SELECT COUNT(*)::int AS count FROM jano_tenants'),
+          pool.query('SELECT COUNT(*)::int AS count FROM jano_facilities WHERE tenant_id = COALESCE($1, tenant_id)', [tenantId || null]),
+          pool.query('SELECT COUNT(*)::int AS count FROM jano_users u WHERE $1::text IS NULL OR EXISTS (SELECT 1 FROM jano_tenant_memberships m WHERE m.user_id=u.user_id AND m.tenant_id=$1)', [tenantId || null]),
+        ]);
+        result.summary = { totalTenants: globalAdmin ? counts[0].rows[0].count : (tenantId ? 1 : 0), totalFacilities: counts[1].rows[0].count, totalUsers: counts[2].rows[0].count };
+      }
       return { success: true, data: result };
     } catch (error: any) {
       return { success: false, error: 'DIRECTORY_INSPECTION_FAILED', message: error.message };
