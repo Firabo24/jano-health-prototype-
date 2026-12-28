@@ -444,6 +444,10 @@ export class DirectoryProvisioningService {
     const check = this.verifyOperator(operator, 'global', undefined, undefined, uid);
     if (!check.valid) return { success: false, error: check.error, message: check.message };
     if (!password) return { success: false, error: 'INITIAL_PASSWORD_REQUIRED', message: 'A one-time initial password is required when creating a Jano user.' };
+    const configuredPrimaryRole = input.metadata?.primaryRole;
+    if (configuredPrimaryRole !== undefined && !VALID_PROVISIONING_ROLES.includes(configuredPrimaryRole as any)) {
+      return { success: false, error: 'INVALID_PRIMARY_ROLE', message: 'metadata.primaryRole must be a recognized Jano role.' };
+    }
     try {
       const passwordHash = await hashPassword(password);
       return await withDatabaseTransaction(async (client) => {
@@ -487,9 +491,16 @@ export class DirectoryProvisioningService {
     try {
       return await withDatabaseTransaction(async (client) => {
         const tenant = await client.query("SELECT status FROM jano_tenants WHERE tenant_id = $1 FOR SHARE", [tenantId]);
-        const user = await client.query("SELECT account_status FROM jano_users WHERE user_id = $1 FOR SHARE", [uid]);
+        const user = await client.query("SELECT account_status, metadata FROM jano_users WHERE user_id = $1 FOR SHARE", [uid]);
         if (tenant.rows[0]?.status !== 'active') throw new Error('TENANT_NOT_ACTIVE');
         if (user.rows[0]?.account_status !== 'active') throw new Error('USER_NOT_ACTIVE');
+        const configuredPrimaryRole = user.rows[0]?.metadata?.primaryRole;
+        if (roles.length > 1 && (!configuredPrimaryRole || !roles.includes(configuredPrimaryRole))) {
+          throw new Error('PRIMARY_ROLE_METADATA_REQUIRED');
+        }
+        if (configuredPrimaryRole && !roles.includes(configuredPrimaryRole)) {
+          throw new Error('PRIMARY_ROLE_NOT_IN_MEMBERSHIP');
+        }
         const inserted = await client.query(
           `INSERT INTO jano_tenant_memberships (user_id, tenant_id, status, roles, capabilities)
            VALUES ($1, $2, 'active', $3::text[], $4::text[])
