@@ -374,7 +374,7 @@ async function runStage1SecurityTests() {
   console.log('\n--- Group 4: POST /api/ai/clinical-assist Request Validation ---');
 
   const fs = await import('fs');
-  const serverCode = fs.readFileSync('./server.ts', 'utf-8');
+  const serverCode = fs.readFileSync('./server-entry.ts', 'utf-8');
 
   test('POST /api/ai/clinical-assist mounts authenticateRequest and requireClinicalAIAuth middleware', () => {
     assert.ok(

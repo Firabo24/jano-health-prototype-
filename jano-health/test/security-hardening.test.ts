@@ -50,7 +50,7 @@ async function runSecurityHardeningTestSuite() {
   // ----------------------------------------------------
   console.log('Test 1: Verifying primary Gemini model configuration (gemini-3.8-flash)...');
   const fs = await import('fs');
-  const serverCode = fs.readFileSync('./server.ts', 'utf-8');
+  const serverCode = fs.readFileSync('./server-entry.ts', 'utf-8');
   assert.ok(
     serverCode.includes("PRIMARY_MODEL = 'gemini-3.8-flash'") ||
       serverCode.includes('PRIMARY_MODEL = "gemini-3.8-flash"'),
