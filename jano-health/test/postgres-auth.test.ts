@@ -159,7 +159,7 @@ async function run(): Promise<void> {
   const restored = await getActiveDatabaseSession(request('GET', '/api/auth/session', cookie));
   assert.equal(restored?.userId, identity.userId);
   assert.ok(restored?.csrfToken);
-  assert.notEqual(restored?.csrfToken, createdSession.csrfToken, 'CSRF token rotates after a page restore');
+  assert.equal(restored?.csrfToken, createdSession.csrfToken, 'session-bound CSRF token is stable across page restores and tabs');
 
   const missingCsrf = await getActiveDatabaseSession(request('POST', '/api/auth/logout', cookie));
   assert.equal(missingCsrf, null);
