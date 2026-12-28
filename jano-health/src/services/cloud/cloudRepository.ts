@@ -292,31 +292,7 @@ export class HttpCloudRepository implements ICloudRepository {
   }
 }
 
-/**
- * 3. Legacy placeholder retained for compatibility; the active transport is HTTP to Jano's PostgreSQL-backed API.
- */
-export class FirestoreCloudRepository implements ICloudRepository {
-  constructor(private readonly firestoreInstance?: any) {}
-
-  private unavailableReason(): Error {
-    const detail = this.firestoreInstance
-      ? 'The browser Firestore transport is not implemented; use the authenticated server-side FirestoreServerLedgerBackend.'
-      : 'No Firestore instance is configured.';
-    return new Error(`POSTGRES_TRANSPORT_UNAVAILABLE: ${detail}`);
-  }
-
-  public async pushEvents(_request: CloudSyncPushRequest): Promise<CloudSyncPushResponse> {
-    throw this.unavailableReason();
-  }
-
-  public async pullEvents(_sinceCursor: string, _facilityId?: string): Promise<CloudSyncPullResponse> {
-    throw this.unavailableReason();
-  }
-
-  public async checkHealth(): Promise<{ online: boolean; latencyMs?: number; serverTime?: string }> {
-    return { online: false };
-  }
-}
+// PostgreSQL is accessed only through the authenticated Jano HTTP API above.
 
 // Global default cloud repository instance
 export const cloudRepository = new HttpCloudRepository();
