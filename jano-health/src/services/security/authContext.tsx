@@ -21,7 +21,7 @@ interface AuthContextType {
   availableUsers: (User | DemoUser)[];
   availableFacilities: Facility[];
   authMode: AuthMode;
-  authProviderName: 'local_development' | 'firebase_auth';
+  authProviderName: 'local_development' | 'jano_postgres';
   isAuthenticated: boolean;
   lastAuthError: AuthorizationError | null;
   setCurrentUser: (user: User | DemoUser) => void;
@@ -68,7 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
   const [sessionFacilities, setSessionFacilities] = useState<Facility[]>([]);
 
-  // Restore a Firebase identity only after the server revalidates its token and Jano directory access.
+  // Restore the HttpOnly Jano session only after the server revalidates its database session and directory access.
   useEffect(() => {
     const adapter = getAuthAdapter();
     cloudRepository.setAuthTokenProvider(() => adapter.getAuthToken());
@@ -79,7 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSessionFacilities([]);
         return;
       }
-      if (authMode === 'production' && session.provider !== 'firebase_auth') {
+      if (authMode === 'production' && session.provider !== 'jano_postgres') {
         cloudRepository.clearSecurityContext();
         setIsAuthenticated(false);
         setSessionFacilities([]);
