@@ -8,7 +8,6 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { serverLedger } from './serverLedger';
-import { databaseHealthCheck } from './database';
 import {
   getLedgerBackend,
   resolveConfiguredBackendType,
