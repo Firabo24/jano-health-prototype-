@@ -25,9 +25,8 @@ import {
   isFacilityAdmin,
 } from '../src/domain/permissions';
 import { authenticateRequest, isProductionMode } from '../server/authMiddleware';
-import { LocalDevelopmentAuthAdapter, FirebaseAuthAdapter } from '../src/services/security/authAdapter';
-import { resolveJanoFirebaseWebConfig } from '../src/services/security/firebaseConfig';
-import { FirestoreCloudRepository, HttpCloudRepository } from '../src/services/cloud/cloudRepository';
+import { LocalDevelopmentAuthAdapter, PostgresAuthAdapter } from '../src/services/security/authAdapter';
+import { HttpCloudRepository } from '../src/services/cloud/cloudRepository';
 
 async function runMultiRoleSecurityTestSuite() {
   console.log('\n=============================================================');
@@ -297,23 +296,15 @@ async function runMultiRoleSecurityTestSuite() {
   console.log('  ✓ Passed Test 11: Server-side demo identity and facility scopes match the canonical directory.');
 
   // -------------------------------------------------------------------------
-  // Test 12: Unimplemented browser Firestore transport must never fake success
+  // Test 12: Production identity is a Jano-managed database session
   // -------------------------------------------------------------------------
-  console.log('Test 12: Verifying the legacy browser Firestore transport fails closed...');
-  const firestoreTransport = new FirestoreCloudRepository();
-  await assert.rejects(
-    () => firestoreTransport.pushEvents({ deviceId: 'test-device', events: [] } as any),
-    /FIRESTORE_TRANSPORT_UNAVAILABLE/,
-    'Unconfigured Firestore transport must not acknowledge a write'
-  );
-  await assert.rejects(
-    () => firestoreTransport.pullEvents('0'),
-    /FIRESTORE_TRANSPORT_UNAVAILABLE/,
-    'Unimplemented Firestore transport must not return an empty successful pull'
-  );
-  assert.strictEqual((await firestoreTransport.checkHealth()).online, false);
+  console.log('Test 12: Verifying production auth uses Jano-managed PostgreSQL sessions...');
+  const postgresAdapter = new PostgresAuthAdapter();
+  assert.strictEqual(postgresAdapter.isConfigured(), true);
+  assert.strictEqual(postgresAdapter.getCurrentSession(), null);
+  assert.strictEqual(await postgresAdapter.getAuthToken(), null);
   passed++;
-  console.log('  ✓ Passed Test 12: Unimplemented Firestore transport fails closed.');
+  console.log('  ✓ Passed Test 12: PostgreSQL adapter starts without inventing an authenticated identity.');
 
   // -------------------------------------------------------------------------
   // Test 13: Server authentication is production-default and demo auth is explicit
@@ -363,17 +354,15 @@ async function runMultiRoleSecurityTestSuite() {
   console.log('  ✓ Passed Test 14: HTTP cloud transport fails closed outside isolated test mode.');
 
   // -------------------------------------------------------------------------
-  // Test 15: Production Firebase authentication uses the selected Jano web project
+  // Test 15: Production Jano authentication is configured without an SDK identity
   // -------------------------------------------------------------------------
-  console.log('Test 15: Verifying production Firebase authentication is configured for my-jano-mvp...');
-  const firebaseAdapter = new FirebaseAuthAdapter();
-  const firebaseWebConfig = resolveJanoFirebaseWebConfig();
-  assert.strictEqual(firebaseAdapter.isConfigured(), true, 'The selected Jano Firebase Web App configuration must be available by default');
-  assert.strictEqual(firebaseWebConfig.projectId, 'my-jano-mvp', 'Production Firebase auth must target the selected Jano Firebase project');
-  assert.strictEqual(firebaseWebConfig.authDomain, 'my-jano-mvp.firebaseapp.com', 'Production Firebase auth domain must match the selected project');
-  assert.strictEqual(firebaseAdapter.getCurrentSession(), null, 'Configured Firebase settings alone must never create an authenticated session');
+  console.log('Test 15: Verifying Jano PostgreSQL auth is configured and unauthenticated by default...');
+  const janoAdapter = new PostgresAuthAdapter();
+  assert.strictEqual(janoAdapter.isConfigured(), true, 'Jano server-managed auth adapter is selected');
+  assert.strictEqual(janoAdapter.getCurrentSession(), null, 'Adapter must not invent a signed-in user');
+  assert.strictEqual(await janoAdapter.getAuthToken(), null, 'No CSRF/session token exists before server session restore');
   passed++;
-  console.log('  ✓ Passed Test 15: Production Firebase auth uses my-jano-mvp and does not invent a signed-in user.');
+  console.log('  ✓ Passed Test 15: Jano PostgreSQL authentication is ready without a third-party identity SDK.');
 
   console.log('\n=============================================================');
   console.log(`ALL ${passed} MULTI-ROLE SECURITY TESTS PASSED PERFECTLY!`);
