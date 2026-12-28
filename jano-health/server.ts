@@ -221,6 +221,11 @@ const PORT = portResolution.port;
 
 app.use(express.json({ limit: '10mb' }));
 
+// Public deployment probe; this reports process health without exposing configuration.
+app.get('/healthz', (_req: Request, res: Response) => {
+  res.status(200).json({ status: 'ok', service: 'jano-health' });
+});
+
 /**
  * Returns a minimal Jano profile for the current Firebase identity.
  * Roles, tenant membership and facility access come only from the server directory.
@@ -3870,6 +3875,7 @@ async function startServer() {
 }
 
 export { app, startServer };
+export default app;
 
 const isDirectExecution = process.argv[1] && (
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) ||
@@ -3877,7 +3883,7 @@ const isDirectExecution = process.argv[1] && (
   process.argv[1].endsWith('server.cjs')
 );
 
-if (isDirectExecution && process.env.NODE_ENV !== 'test' && !process.env.JANO_DISABLE_AUTO_LISTEN) {
+if (isDirectExecution && process.env.NODE_ENV !== 'test' && !process.env.JANO_DISABLE_AUTO_LISTEN && process.env.VERCEL !== '1') {
   startServer();
 }
 
