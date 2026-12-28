@@ -1,7 +1,19 @@
 import { randomBytes, scrypt as nodeScrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import type { ScryptOptions } from 'node:crypto';
 
-const scrypt = promisify(nodeScrypt);
+function deriveScrypt(
+  password: string,
+  salt: Buffer,
+  keyLength: number,
+  options: ScryptOptions
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    nodeScrypt(password, salt, keyLength, options, (error, derived) => {
+      if (error) reject(error);
+      else resolve(derived);
+    });
+  });
+}
 const SCRYPT_N = 32_768;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
@@ -20,7 +32,7 @@ export function validateNewPassword(password: string): void {
 export async function hashPassword(password: string): Promise<string> {
   validateNewPassword(password);
   const salt = randomBytes(16);
-  const derived = await scrypt(password, salt, KEY_LENGTH, {
+  const derived = await deriveScrypt(password, salt, KEY_LENGTH, {
     N: SCRYPT_N,
     r: SCRYPT_R,
     p: SCRYPT_P,
@@ -56,7 +68,7 @@ export async function verifyPassword(password: string, encoded: string): Promise
 
   try {
     const expected = Buffer.from(expectedHex, 'hex');
-    const actual = await scrypt(password, Buffer.from(saltHex, 'hex'), expected.length, {
+    const actual = await deriveScrypt(password, Buffer.from(saltHex, 'hex'), expected.length, {
       N: n,
       r,
       p,
