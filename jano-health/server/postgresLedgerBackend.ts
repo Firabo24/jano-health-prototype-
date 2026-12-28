@@ -318,7 +318,12 @@ export class PostgresServerLedgerBackend implements IServerLedgerBackend {
       'SELECT COALESCE(MAX(server_sequence), 0)::bigint AS max_sequence FROM jano_ledger_events WHERE tenant_id=$1',
       [callerTenantId]
     );
-    const lastSequence = Math.max(since, Number(sequenceResult.rows[0]?.max_sequence || 0));
+    const observedGlobalSequence = Number(sequenceResult.rows[0]?.max_sequence || 0);
+    // If the page is full, stop at the last returned row. Advancing directly
+    // to the global high-water mark would skip eligible rows beyond the limit.
+    const lastSequence = query.rows.length >= MAX_PULL_EVENTS
+      ? Number(query.rows[query.rows.length - 1].server_sequence)
+      : Math.max(since, observedGlobalSequence);
     if (deviceId && facilityId) {
       await getDatabasePool().query(
         `INSERT INTO jano_ledger_device_cursors (tenant_id, device_id, facility_id, last_pulled_sequence)
