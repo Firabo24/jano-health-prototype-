@@ -11,7 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "check:release-artifacts": "tsx scripts/checkReleaseArtifacts.ts",
-    "test": "node scripts/checkBrandIntegrity.mjs && bun run scripts/runRegressionTests.ts",
+    "test": "node scripts/checkBrandIntegrity.mjs && bun run build:server && bun run scripts/runRegressionTests.ts",
     "check:brand": "node scripts/checkBrandIntegrity.mjs",
     "build:server": "esbuild server-entry.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "migrate:db": "tsx scripts/migratePostgres.ts"
