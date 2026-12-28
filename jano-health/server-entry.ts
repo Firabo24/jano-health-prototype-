@@ -20,7 +20,7 @@ import {
   isProductionMode,
 } from './server/authMiddleware';
 import { getDirectoryProvisioningService } from './server/directoryProvisioning';
-import { authenticatePassword, createSessionForUser, revokeCurrentSession } from './server/authSessions';
+import { authenticatePassword, createSessionForUser, getActiveDatabaseSession, revokeCurrentSession, clearSessionCookie } from './server/authSessions';
 import { getAuthorizationDirectory } from './server/authorizationDirectory';
 import type { Facility, User } from './src/domain/types';
 import { resolveServerPort } from './server/portConfig';
@@ -259,8 +259,19 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/auth/logout', authenticateRequest, async (req: Request, res: Response) => {
-  await revokeCurrentSession(req, res);
+app.post('/api/auth/logout', async (req: Request, res: Response) => {
+  try {
+    // Logout requires only the current Jano session plus its CSRF token. It must
+    // remain possible when tenant or facility membership has been suspended.
+    const session = await getActiveDatabaseSession(req);
+    if (session) await revokeCurrentSession(req, res);
+    else clearSessionCookie(res);
+  } catch {
+    // Always remove the browser cookie even when the database is temporarily
+    // unavailable; the server-side session will expire at its bounded TTL.
+    clearSessionCookie(res);
+  }
+  res.setHeader('Cache-Control', 'no-store, private');
   res.status(204).end();
 });
 
