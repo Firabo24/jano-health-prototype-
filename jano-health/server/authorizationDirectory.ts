@@ -245,15 +245,15 @@ export class AuthorizationDirectory {
     if (!tenantMembership || tenantMembership.status !== 'active') {
       return { authorized: false, facility, code: 'TENANT_MEMBERSHIP_INACTIVE', message: 'Active tenant membership is required.' };
     }
-    if (tenantMembership.capabilities.includes('sync:cross_facility')) return { authorized: true, facility };
 
     const facilityMembership = await this.getFacilityMembership(uid, tenantId, facilityId);
-    if (!facilityMembership) return { authorized: false, facility, code: 'FACILITY_MEMBERSHIP_MISSING', message: 'Facility membership is required.' };
-    if (facilityMembership.status !== 'active') {
+    if (facilityMembership && facilityMembership.status !== 'active') {
       const code = facilityMembership.status === 'suspended' ? 'FACILITY_MEMBERSHIP_SUSPENDED' : facilityMembership.status === 'revoked' ? 'FACILITY_MEMBERSHIP_REVOKED' : 'FACILITY_MEMBERSHIP_INACTIVE';
-      return { authorized: false, facility, code, message: 'Facility membership is not active.' };
+      return { authorized: false, facility, facilityMembership, code, message: 'An explicitly suspended or revoked facility membership blocks access, including through cross-facility capability.' };
     }
-    return { authorized: true, facility, facilityMembership };
+    if (facilityMembership?.status === 'active') return { authorized: true, facility, facilityMembership };
+    if (tenantMembership.capabilities.includes('sync:cross_facility')) return { authorized: true, facility };
+    return { authorized: false, facility, code: 'FACILITY_MEMBERSHIP_MISSING', message: 'Facility membership is required.' };
   }
 
   public async hasCrossFacilityCapability(uid: string, tenantId: string): Promise<boolean> {
@@ -327,8 +327,10 @@ export class AuthorizationDirectory {
       );
       if (membershipResult.rows[0]) {
         const membership = mapFacilityMembership(membershipResult.rows[0]);
-        if (membership.status === 'active') facilityMemberships.set(facilityId, membership);
-        else if (!crossFacility) return { authorized: false, account, tenant, tenantMembership, code: 'FACILITY_MEMBERSHIP_INACTIVE', reason: `Facility membership for '${facilityId}' is not active.` };
+        if (membership.status !== 'active') {
+          return { authorized: false, account, tenant, tenantMembership, code: membership.status === 'suspended' ? 'FACILITY_MEMBERSHIP_SUSPENDED' : membership.status === 'revoked' ? 'FACILITY_MEMBERSHIP_REVOKED' : 'FACILITY_MEMBERSHIP_INACTIVE', reason: `Facility membership for '${facilityId}' is not active.` };
+        }
+        facilityMemberships.set(facilityId, membership);
       } else if (!crossFacility) {
         return { authorized: false, account, tenant, tenantMembership, code: 'FACILITY_MEMBERSHIP_MISSING', reason: `Facility membership for '${facilityId}' is missing.` };
       }
