@@ -42,6 +42,7 @@ jobs:
     env:
       JANO_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jano_test
       JANO_DEPLOYMENT_ID: jano-ci-test
+      JANO_ALLOW_DEVELOPMENT_AUTH: 'true'
     defaults:
       run:
         working-directory: jano-health
