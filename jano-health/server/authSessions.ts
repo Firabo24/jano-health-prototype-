@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { getDatabasePool } from './database';
 import { hashPassword, verifyPassword } from './passwordSecurity';
@@ -67,9 +67,22 @@ export function clearSessionCookie(res: Response): void {
 }
 
 function clientNetworkHash(req: Request): string {
+  // Vercel appends the actual client address to X-Forwarded-For. Use the last
+  // hop rather than the first, which may be a caller-supplied spoofed value.
   const forwarded = req.headers['x-forwarded-for'];
-  const address = (Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0]) || req.socket.remoteAddress || 'unknown';
+  const forwardedList = Array.isArray(forwarded)
+    ? forwarded.join(',').split(',')
+    : String(forwarded || '').split(',');
+  const forwardedAddress = forwardedList.map((item) => item.trim()).filter(Boolean).at(-1);
+  const address = req.headers['x-real-ip'] || forwardedAddress || req.socket.remoteAddress || 'unknown';
   return sha256(String(address).trim());
+}
+
+function deriveCsrfToken(sessionToken: string): string {
+  // The random 256-bit session token is HttpOnly and never exposed to browser
+  // JavaScript. Use it as a per-session key so all tabs can restore one stable
+  // CSRF token without persisting the raw token in PostgreSQL or localStorage.
+  return createHmac('sha256', sessionToken).update('jano-csrf-v1', 'utf8').digest('base64url');
 }
 
 function loginIdentityHash(email: string, networkHash: string): string {
@@ -181,7 +194,7 @@ export async function createSessionForUser(
   }
 
   const sessionToken = randomBytes(32).toString('base64url');
-  const csrfToken = randomBytes(32).toString('base64url');
+  const csrfToken = deriveCsrfToken(sessionToken);
   const sessionTokenHash = sha256(sessionToken);
   const csrfTokenHash = sha256(csrfToken);
   const userAgentHash = sha256(String(req.headers['user-agent'] || 'unknown'));
@@ -251,27 +264,22 @@ export async function getActiveDatabaseSession(req: Request): Promise<ActiveData
     }
   }
 
-  let csrfToken: string | undefined;
-  let csrfTokenHash = row.csrf_token_hash;
-  // The session bootstrap endpoint rotates CSRF secrets so a page reload can
-  // restore a cookie session without ever exposing the HttpOnly auth cookie.
-  if (req.method === 'GET' && req.path === '/api/auth/session') {
-    csrfToken = randomBytes(32).toString('base64url');
-    csrfTokenHash = sha256(csrfToken);
-    await getDatabasePool().query(
-      'UPDATE jano_sessions SET csrf_token_hash = $1, last_seen_at = NOW() WHERE session_token_hash = $2 AND revoked_at IS NULL',
-      [csrfTokenHash, sessionTokenHash]
-    );
-  } else {
-    // Throttle last_seen writes to avoid turning every API request into a write.
-    await getDatabasePool().query(
-      `UPDATE jano_sessions
-          SET last_seen_at = NOW()
-        WHERE session_token_hash = $1
-          AND last_seen_at < NOW() - INTERVAL '5 minutes'`,
-      [sessionTokenHash]
-    ).catch(() => undefined);
+  const csrfToken = deriveCsrfToken(rawToken);
+  const csrfTokenHash = sha256(csrfToken);
+  const expectedHash = Buffer.from(row.csrf_token_hash, 'hex');
+  const derivedHash = Buffer.from(csrfTokenHash, 'hex');
+  if (expectedHash.length !== derivedHash.length || !timingSafeEqual(expectedHash, derivedHash)) {
+    return null;
   }
+
+  // Throttle last_seen writes to avoid turning every API request into a write.
+  await getDatabasePool().query(
+    `UPDATE jano_sessions
+        SET last_seen_at = NOW()
+      WHERE session_token_hash = $1
+        AND last_seen_at < NOW() - INTERVAL '5 minutes'`,
+    [sessionTokenHash]
+  ).catch(() => undefined);
 
   return {
     sessionTokenHash,
