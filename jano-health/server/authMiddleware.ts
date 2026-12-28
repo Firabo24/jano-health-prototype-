@@ -431,7 +431,7 @@ export async function authenticateRequest(req: Request, res: Response, next: Nex
  * Authorizes sync requests with server-controlled tenant, facility, account status,
  * and capability checks. Rejects unauthorized multi-facility scope and actor spoofing.
  */
-export function requireSyncAuthorization(req: Request, res: Response, next: NextFunction): void {
+export async function requireSyncAuthorization(req: Request, res: Response, next: NextFunction): Promise<void> {
   const principal = req.authenticatedPrincipal;
   if (!principal) {
     res.status(401).json({
@@ -474,6 +474,72 @@ export function requireSyncAuthorization(req: Request, res: Response, next: Next
     });
     return;
   }
+  if (isProductionMode()) {
+    try {
+      const directory = getAuthorizationDirectory();
+      if (req.method === 'GET') {
+        const requestedFacility = String(req.query.facilityId || '');
+        if (requestedFacility === 'all' || requestedFacility === '*') {
+          const canCross = await directory.hasCrossFacilityCapability(principal.userId, tenantId);
+          if (!canCross) {
+            res.status(403).json({ error: 'CROSS_FACILITY_ACCESS_DENIED', message: 'Cross-facility synchronization capability is required.' });
+            return;
+          }
+          const active = await directory.getActiveFacilitiesForTenant(tenantId);
+          if (active.length === 0) {
+            res.status(403).json({ error: 'FACILITY_MEMBERSHIP_REQUIRED', message: 'No active facilities exist in this tenant.' });
+            return;
+          }
+        } else if (requestedFacility) {
+          const access = await directory.validateFacilityAccess(principal.userId, tenantId, requestedFacility);
+          if (!access.authorized) {
+            res.status(403).json({ error: access.code || 'FACILITY_ACCESS_FORBIDDEN', message: access.message || 'Facility access denied.' });
+            return;
+          }
+        } else if (principal.facilityIds.length === 0) {
+          res.status(403).json({ error: 'FACILITY_MEMBERSHIP_REQUIRED', message: 'An active facility membership is required.' });
+          return;
+        }
+        next();
+        return;
+      }
+
+      if (req.method === 'POST') {
+        const { deviceId, events } = req.body || {};
+        if (!typeof deviceId === 'string' && deviceId.trim().length > 0) {
+          res.status(400).json({ error: 'INVALID_REQUEST', message: 'Sync push request must include a valid deviceId string.' });
+          return;
+        }
+        const eventList = Array.isArray(events) ? events : [];
+        if (eventList.length > 250) {
+          res.status(413).json({ error: 'BATCH_SIZE_EXCEEDS_TRANSACTION_LIMIT', message: 'Sync batches are limited to 250 events.' });
+          return;
+        }
+        const delegation = principal.roles.includes('system_administrator')
+          || Boolean(principal.syncCapabilities?.includes('sync:delegation'));
+        for (const event of eventList) {
+          if (!event || typeof event !== 'object' || !isNonEmptySyncString(event.facilityId)) {
+            res.status(400).json({ error: 'MALFORMED_EVENT_BATCH', message: 'Every sync event must include a facility ID.' });
+            return;
+          }
+          const assertedActor = event.actorId || event.metadata?.actorId;
+          if (assertedActor && assertedActor !== principal.userId && !delegation) {
+            res.status(403).json({ error: 'ACTOR_ATTRIBUTION_FORBIDDEN', message: 'Sync event actor must match the authenticated Jano identity.' });
+            return;
+          }
+        }
+        // Tenant, facility and membership are revalidated with row locks in the
+        // same PostgreSQL transaction that commits the ledger mutations.
+        next();
+        return;
+      }
+    } catch (error: any) {
+      console.error('[Jano Sync Auth] PostgreSQL authorization lookup failed:', error?.message || 'Unknown error');
+      res.status(503).json({ error: 'AUTHORIZATION_DIRECTORY_UNAVAILABLE', message: 'Jano could not verify synchronization authorization.' });
+      return;
+    }
+  }
+
   const hasCrossFacility = (principal.syncCapabilities && principal.syncCapabilities.includes('sync:cross_facility'))
     || (!isProductionMode() && serverLedger.hasCrossFacilitySyncCapability(principal.userId));
 
@@ -610,72 +676,83 @@ export function requireSyncAuthorization(req: Request, res: Response, next: Next
  * Never trusts client-supplied facilityId as proof of authority.
  * Independently validates that the authenticated principal has permission for the facility.
  */
-export function requireFacilityAuthorization(req: Request, res: Response, next: NextFunction): void {
+export async function requireFacilityAuthorization(req: Request, res: Response, next: NextFunction): Promise<void> {
   const principal = req.authenticatedPrincipal;
   if (!principal) {
-    res.status(401).json({
-      error: 'UNAUTHENTICATED',
-      message: 'Authentication required before facility authorization check.',
-    });
+    res.status(401).json({ error: 'UNAUTHENTICATED', message: 'Authentication required before facility authorization check.' });
     return;
   }
-
-  if (principal.accountStatus === 'suspended') {
+  if (principal.accountStatus !== 'active') {
     res.status(403).json({
-      error: 'ACCOUNT_SUSPENDED',
-      message: `Principal '${principal.userId}' account is suspended.`,
+      error: principal.accountStatus === 'suspended' ? 'ACCOUNT_SUSPENDED' : 'ACCOUNT_REVOKED',
+      message: 'Jano account is not active.',
     });
     return;
   }
 
-  if (principal.accountStatus === 'revoked') {
-    res.status(403).json({
-      error: 'ACCOUNT_REVOKED',
-      message: `Principal '${principal.userId}' account has been revoked.`,
-    });
-    return;
+  const requestedFacilityId = String(req.query.facilityId || req.body?.facilityId || '').trim();
+  if (isProductionMode()) {
+    try {
+      const directory = getAuthorizationDirectory();
+      if (!principal.tenantId) {
+        res.status(403).json({ error: 'TENANT_IDENTITY_MISSING', message: 'An active tenant assignment is required.' });
+        return;
+      }
+      if (!requestedFacilityId) {
+        if (principal.facilityIds.length === 0) {
+          res.status(403).json({ error: 'FACILITY_MEMBERSHIP_REQUIRED', message: 'An active facility membership is required.' });
+          return;
+        }
+        next();
+        return;
+      }
+      if (requestedFacilityId === 'all' || requestedFacilityId === '*') {
+        const canCross = await directory.hasCrossFacilityCapability(principal.userId, principal.tenantId);
+        if (!canCross) {
+          res.status(403).json({ error: 'CROSS_FACILITY_ACCESS_DENIED', message: 'Cross-facility access is not granted.' });
+          return;
+        }
+        next();
+        return;
+      }
+      const access = await directory.validateFacilityAccess(principal.userId, principal.tenantId, requestedFacilityId);
+      if (!access.authorized) {
+        res.status(403).json({ error: access.code || 'FACILITY_ACCESS_FORBIDDEN', message: access.message || 'Facility access denied.' });
+        return;
+      }
+      next();
+      return;
+    } catch (error: any) {
+      console.error('[Jano Facility Auth] Directory lookup failed:', error?.message || 'Unknown error');
+      res.status(503).json({ error: 'AUTHORIZATION_DIRECTORY_UNAVAILABLE', message: 'Facility authorization could not be verified.' });
+      return;
+    }
   }
 
-  // Extract requested facility context from query or body (do not trust arbitrary caller headers)
-  const requestedFacilityId = (req.query.facilityId as string) || req.body?.facilityId;
-
-  // If no specific facility requested, verify principal has at least one active facility
   if (!requestedFacilityId) {
     if (!principal.facilityIds || principal.facilityIds.length === 0) {
-      res.status(403).json({
-        error: 'FACILITY_AUTHORIZATION_DENIED',
-        message: `Principal '${principal.userId}' is not associated with any healthcare facility.`,
-      });
+      res.status(403).json({ error: 'FACILITY_AUTHORIZATION_DENIED', message: 'Principal has no facility membership.' });
       return;
     }
     next();
     return;
   }
 
-  // If 'all' is requested, require explicit cross-facility capability
   if (requestedFacilityId === 'all' || requestedFacilityId === '*') {
     const hasCrossFacility = (principal.syncCapabilities && principal.syncCapabilities.includes('sync:cross_facility'))
       || serverLedger.hasCrossFacilitySyncCapability(principal.userId);
     if (!hasCrossFacility) {
-      res.status(403).json({
-        error: 'CROSS_FACILITY_ACCESS_DENIED',
-        message: `Principal '${principal.userId}' lacks explicit cross-facility authorization.`,
-      });
+      res.status(403).json({ error: 'CROSS_FACILITY_ACCESS_DENIED', message: 'Explicit cross-facility capability is required.' });
       return;
     }
     next();
     return;
   }
 
-  const isAuthorized = serverLedger.verifyFacilityAccess(principal.userId, requestedFacilityId, principal.tenantId);
-  if (!isAuthorized) {
-    res.status(403).json({
-      error: 'FACILITY_ACCESS_FORBIDDEN',
-      message: `Access denied: Principal '${principal.userId}' is not authorized to access or mutate facility '${requestedFacilityId}'.`,
-    });
+  if (!serverLedger.verifyFacilityAccess(principal.userId, requestedFacilityId, principal.tenantId)) {
+    res.status(403).json({ error: 'FACILITY_ACCESS_FORBIDDEN', message: 'Facility access denied.' });
     return;
   }
-
   next();
 }
 
