@@ -164,6 +164,7 @@ export class PostgresAuthAdapter implements IAuthAdapter {
   }
 
   public async signIn(credentials: AuthCredentials): Promise<AuthSession> {
+    this.observerVersion++;
     const email = credentials.email.trim().toLowerCase();
     const password = credentials.password || '';
     if (!email || !password) throw new Error('Enter your work email and password.');
@@ -220,16 +221,16 @@ export class PostgresAuthAdapter implements IAuthAdapter {
     this.listeners.add(callback);
     callback(this.currentSession);
 
-    const version = ++this.observerVersion;
     if (!this.restorePromise) {
+      const restoreVersion = this.observerVersion;
       this.restorePromise = this.readSession()
         .then((session) => {
-          if (version !== this.observerVersion) return;
+          if (restoreVersion !== this.observerVersion) return;
           this.currentSession = session;
           this.notify();
         })
         .catch(() => {
-          if (version !== this.observerVersion) return;
+          if (restoreVersion !== this.observerVersion) return;
           this.currentSession = null;
           this.notify();
         })
