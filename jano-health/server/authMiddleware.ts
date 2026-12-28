@@ -2,7 +2,7 @@
  * Jano Health - Server Authentication & Authorization Middleware
  * 
  * Strict enterprise security boundary:
- * - Production: Verifies Firebase ID tokens, fails closed, rejects development identities.
+ * - Production: Verifies Jano-managed PostgreSQL sessions, fails closed, rejects development identities.
  * - Development: Accepts authenticated development principals with explicit tokens.
  * - Zero trust for raw, arbitrary client-supplied x-user-id headers.
  * - Server-authoritative facility verification (facility ID is context, not authorization).
@@ -59,10 +59,6 @@ export function resolvePrimaryAuthorizedRole(
   if (!requested || !roles.includes(requested as RoleType)) return null;
   return { roles, primaryRole: requested as RoleType };
 }
-
-// Firebase compatibility exports are intentionally inert while older tests migrate.
-export function getFirebaseAdminApp(): null { return null; }
-export function resetFirebaseAdminForTesting(): void { /* No external identity SDK is used. */ }
 
 /**
  * Explicit development principals for offline simulation, unit testing, and clinical demos.
