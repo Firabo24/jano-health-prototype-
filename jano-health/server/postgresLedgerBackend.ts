@@ -111,7 +111,8 @@ export class PostgresServerLedgerBackend implements IServerLedgerBackend {
     for (const event of eventList) {
       if (!event || typeof event !== 'object' || !isNonEmptyString(event.eventId) ||
           !isNonEmptyString(event.aggregateType) || !isNonEmptyString(event.aggregateId) ||
-          !isNonEmptyString(event.eventType) || !isNonEmptyString(event.facilityId)) {
+          !isNonEmptyString(event.eventType) || !isNonEmptyString(event.facilityId) ||
+          !event.payload || typeof event.payload !== 'object') {
         return emptyPushResult('rejected', receivedAt, 'MALFORMED_EVENT', 'Every event must include eventId, eventType, aggregateType, aggregateId and facilityId.');
       }
       const bytes = Buffer.byteLength(JSON.stringify(event), 'utf8');
@@ -164,7 +165,19 @@ export class PostgresServerLedgerBackend implements IServerLedgerBackend {
           );
           const aggregate = aggregateResult.rows[0];
           const serverVersion = Number(aggregate?.version || 0);
-          const baseVersion = Number.isInteger(Number(event.baseVersion)) ? Number(event.baseVersion) : serverVersion;
+          let baseVersion = 0;
+          if (typeof event.baseVersion === 'number') baseVersion = event.baseVersion;
+          else if (typeof event.expectedVersion === 'number') baseVersion = event.expectedVersion;
+          else if (typeof event.clientBaseVersion === 'number') baseVersion = event.clientBaseVersion;
+          else if (typeof event.version === 'number') baseVersion = aggregate ? event.version - 1 : 0;
+          if (!Number.isInteger(baseVersion) || baseVersion < 0) {
+            result.rejectedEvents.push({
+              eventId: event.eventId,
+              reason: 'Event base version must be a non-negative integer.',
+              code: 'INVALID_BASE_VERSION',
+            });
+            continue;
+          }
 
           if (baseVersion !== serverVersion) {
             const conflictId = randomUUID();
@@ -188,20 +201,37 @@ export class PostgresServerLedgerBackend implements IServerLedgerBackend {
 
           nextSequence += 1;
           const newVersion = serverVersion + 1;
-          const eventTimestamp = Number.isFinite(Date.parse(event.timestamp || batchTimestamp))
+          const clientTimestamp = Number.isFinite(Date.parse(event.timestamp || batchTimestamp))
             ? new Date(event.timestamp || batchTimestamp).toISOString()
             : receivedAt;
-          const payload = event.payload && typeof event.payload === 'object' ? event.payload : {};
+          const payload = event.payload as Record<string, unknown>;
           const newData = { ...(aggregate?.data || {}), ...payload };
+          const assertedActor = event.actorId || event.metadata?.actorId;
+          const systemDelegation = principal.roles?.includes('system_administrator') === true
+            || principal.syncCapabilities?.includes('sync:delegation') === true;
+          const committedActorId = systemDelegation && isNonEmptyString(assertedActor)
+            ? assertedActor
+            : principal.userId;
           const record = {
             ...event,
+            eventId: event.eventId,
+            eventType: event.eventType,
+            aggregateType: event.aggregateType,
+            aggregateId: event.aggregateId,
+            facilityId: event.facilityId,
             tenantId: principal.tenantId,
             deviceId,
-            actorId: principal.userId,
+            actorId: committedActorId,
+            sequence: nextSequence,
             serverSequence: nextSequence,
+            version: newVersion,
             serverVersion: newVersion,
+            payload,
+            clientTimestamp,
+            serverReceivedAt: receivedAt,
+            serverCommittedAt: receivedAt,
             receivedAt,
-            timestamp: eventTimestamp,
+            timestamp: receivedAt,
             syncStatus: 'SYNCED',
           };
 
@@ -211,7 +241,7 @@ export class PostgresServerLedgerBackend implements IServerLedgerBackend {
                 facility_id, device_id, actor_id, event_timestamp, payload, event_record)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb)`,
             [principal.tenantId, nextSequence, event.eventId, event.eventType, event.aggregateType,
-              event.aggregateId, event.facilityId, deviceId, principal.userId, eventTimestamp,
+              event.aggregateId, event.facilityId, deviceId, committedActorId, clientTimestamp,
               JSON.stringify(payload), JSON.stringify(record)]
           );
           await client.query(
@@ -221,7 +251,7 @@ export class PostgresServerLedgerBackend implements IServerLedgerBackend {
              ON CONFLICT (tenant_id, aggregate_type, aggregate_id) DO UPDATE SET
                version=EXCLUDED.version, data=EXCLUDED.data, last_modified=EXCLUDED.last_modified,
                facility_id=EXCLUDED.facility_id, last_event_id=EXCLUDED.last_event_id`,
-            [principal.tenantId, event.aggregateType, event.aggregateId, newVersion, JSON.stringify(newData), eventTimestamp, event.facilityId, event.eventId]
+            [principal.tenantId, event.aggregateType, event.aggregateId, newVersion, JSON.stringify(newData), receivedAt, event.facilityId, event.eventId]
           );
           await client.query(
             'INSERT INTO jano_ledger_processed_events (tenant_id, event_id, server_sequence) VALUES ($1,$2,$3)',
@@ -265,21 +295,30 @@ export class PostgresServerLedgerBackend implements IServerLedgerBackend {
     const query = allowed && allowed.length > 0
       ? await getDatabasePool().query(
           `SELECT event_record, server_sequence FROM jano_ledger_events
-            WHERE tenant_id=$1 AND server_sequence > $2 AND facility_id = ANY($3::text[])
-            ORDER BY server_sequence ASC LIMIT $4`,
-          [callerTenantId, since, allowed, MAX_PULL_EVENTS]
+            WHERE tenant_id=$1 AND server_sequence > $2
+              AND facility_id = ANY($3::text[])
+              AND ($4::text IS NULL OR device_id <> $4)
+            ORDER BY server_sequence ASC LIMIT $5`,
+          [callerTenantId, since, allowed, deviceId || null, MAX_PULL_EVENTS]
         )
       : allowed && allowed.length === 0
         ? { rows: [] as any[] }
         : await getDatabasePool().query(
             `SELECT event_record, server_sequence FROM jano_ledger_events
               WHERE tenant_id=$1 AND server_sequence > $2
-              ORDER BY server_sequence ASC LIMIT $3`,
-            [callerTenantId, since, MAX_PULL_EVENTS]
+                AND ($3::text IS NULL OR device_id <> $3)
+              ORDER BY server_sequence ASC LIMIT $4`,
+            [callerTenantId, since, deviceId || null, MAX_PULL_EVENTS]
           );
 
     const deltas = query.rows.map((row: any) => row.event_record);
-    const lastSequence = query.rows.length ? Number(query.rows[query.rows.length - 1].server_sequence) : since;
+    // Match the global tenant sequence so cursors advance even when all events
+    // since the last pull originated from this device or another facility.
+    const sequenceResult = await getDatabasePool().query(
+      'SELECT COALESCE(MAX(server_sequence), 0)::bigint AS max_sequence FROM jano_ledger_events WHERE tenant_id=$1',
+      [callerTenantId]
+    );
+    const lastSequence = Math.max(since, Number(sequenceResult.rows[0]?.max_sequence || 0));
     if (deviceId && facilityId) {
       await getDatabasePool().query(
         `INSERT INTO jano_ledger_device_cursors (tenant_id, device_id, facility_id, last_pulled_sequence)
