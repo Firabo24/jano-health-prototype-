@@ -23,7 +23,10 @@
  * - Fails closed in production mode (no synthetic development principals).
  */
 
-import { getFirebaseAdminApp, isProductionMode } from './authMiddleware';
+import { isProductionMode } from './authMiddleware';
+import { randomUUID } from 'node:crypto';
+import { withDatabaseTransaction, getDatabasePool } from './database';
+import { hashPassword } from './passwordSecurity';
 import {
   AuthorizationDirectory,
   getAuthorizationDirectory,
@@ -113,6 +116,7 @@ export interface AdministrativeOperator {
   facilityIds?: string[];
   accountStatus?: 'active' | 'suspended' | 'revoked';
   capabilities?: string[];
+  syncCapabilities?: string[];
   isBootstrapOperator?: boolean;
 }
 
@@ -173,6 +177,8 @@ export interface ProvisionFacilityInput {
 
 export interface ProvisionUserInput {
   uid: string;
+  email: string;
+  password: string;
   metadata?: Record<string, unknown>;
   reason?: string;
 }
@@ -253,6 +259,9 @@ export interface BootstrapFirstAdminParams {
   tenantId: string;
   adminUid: string;
   adminEmail?: string;
+  adminPassword?: string;
+  firstFacilityId?: string;
+  firstFacilityMetadata?: Record<string, unknown>;
   reason?: string;
   initiatingOperator?: {
     operatorId?: string;
@@ -263,11 +272,9 @@ export interface BootstrapFirstAdminParams {
   };
 }
 
-export function resolveAuthoritativeProjectId(app?: any | null): string | undefined {
-  if (app && app.options && typeof app.options.projectId === 'string' && app.options.projectId.trim()) {
-    return app.options.projectId.trim();
-  }
-  return undefined;
+export function resolveAuthoritativeProjectId(): string | undefined {
+  const deploymentId = process.env.JANO_DEPLOYMENT_ID?.trim();
+  return deploymentId || undefined;
 }
 
 export interface BootstrapResult {
@@ -433,7 +440,7 @@ export class DirectoryProvisioningService {
     }
   }
 
-  public async provisionUser(operator: AdministrativeOperator, input: ProvisionUserInput & { email?: string; password?: string }): Promise<ProvisioningResult<DirectoryUserAccount>> {
+  public async provisionUser(operator: AdministrativeOperator, input: ProvisionUserInput): Promise<ProvisioningResult<DirectoryUserAccount>> {
     const uid = input.uid?.trim();
     const email = String(input.email || input.metadata?.email || '').trim();
     const password = String(input.password || '');
@@ -826,7 +833,7 @@ function safeErrorCode(error: any, fallback: string): string {
 }
 
 export function getDirectoryProvisioningService(): DirectoryProvisioningService {
-  return new DirectoryProvisioningService();
+  return testService || new DirectoryProvisioningService();
 }
 
 let testService: DirectoryProvisioningService | null = null;
