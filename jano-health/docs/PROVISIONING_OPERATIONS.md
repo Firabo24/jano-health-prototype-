@@ -1,219 +1,115 @@
-# Jano Health — Firestore Authorization Directory Provisioning Guide
+# Jano Health — PostgreSQL Directory Provisioning
 
-## Operational Runbook & Security Handover
+## Scope
 
-This document specifies the operational procedure for securely bootstrapping, provisioning, and maintaining Jano Health's persistent Cloud Firestore authorization directory across staging and production environments.
+This runbook describes the Jano-managed identity and authorization directory. PostgreSQL is the authoritative store for users, credentials, tenants, facilities, memberships, active sessions, login throttles, audit events and synchronization ledger records.
 
----
+The application does not use Firebase Authentication, Firebase Admin, or Cloud Firestore.
 
-### 1. Architectural Overview & Collections
+## PostgreSQL schema
 
-The authorization directory serves as the authoritative access control registry for all Jano Health tenants, facilities, user accounts, and synchronization capabilities.
+Apply `db/migrations/0001_postgres_core.sql` using the migration runner. It creates:
+- `jano_users` and `jano_user_credentials`
+- `jano_tenants` and `jano_facilities`
+- `jano_tenant_memberships` and `jano_facility_memberships`
+- `jano_sessions` and `jano_login_attempts`
+- `jano_auth_audit_logs`
+- `jano_ledger_sequences`, `jano_ledger_events`, `jano_ledger_aggregates`, `jano_ledger_processed_events`, `jano_ledger_conflicts`, and `jano_ledger_device_cursors`
 
-Canonical Firestore collections:
-- `directory_tenants/{tenantId}`: Tenant registration, status (`active` | `suspended`), policy metadata.
-- `directory_facilities/{facilityId}`: Healthcare facility registry, owning `tenantId`, status (`active` | `decommissioned`).
-- `directory_users/{uid}`: Global user identity records, `accountStatus` (`active` | `suspended` | `revoked`), `revocationVersion`.
-- `directory_users/{uid}/tenant_memberships/{tenantId}`: User tenant assignment, roles, capabilities, `membershipVersion`.
-- `directory_users/{uid}/tenant_memberships/{tenantId}/facility_memberships/{facilityId}`: User facility assignment, capabilities, `membershipVersion`.
-- `directory_audit_logs/{logId}`: Immutable, in-transaction administrative audit logs.
+Use a managed PostgreSQL service with encrypted connections, automated backups, point-in-time recovery where available, and restricted database credentials. Do not expose the database connection string to the browser.
 
----
+## Environment configuration
 
-### 2. Environment & IAM Prerequisites
+Vercel Production requires:
 
-#### 2.1 Firebase Project Configuration
-- A dedicated Google Cloud / Firebase project configured with Cloud Firestore in Native Mode.
-- Security Rules configured to deny client-direct access to all `directory_*` collections (server-authoritative access only via Firebase Admin SDK).
+| Variable | Purpose |
+|---|---|
+| `JANO_DATABASE_URL` | Server-only PostgreSQL connection string (secret, TLS enabled) |
+| `JANO_LEDGER_BACKEND` | Must be `postgres` |
+| `JANO_DEPLOYMENT_ID` | Stable production environment identity |
 
-#### 2.2 Required Google Cloud IAM Permissions
-The operational service account or operator running administrative CLI commands requires:
-- `roles/datastore.user` (Cloud Datastore User): To execute transactional reads and writes against Firestore collections.
-- `roles/firebaseauth.admin` (Firebase Authentication Admin): To verify and inspect user identities.
-- `roles/serviceusage.serviceUsageConsumer`: To invoke Cloud APIs.
+Optional pool sizing: `JANO_DATABASE_POOL_MAX` (default 3, capped at 5).
 
-#### 2.3 Application Default Credentials (ADC) Setup
-For local administrative operator workstations or deployment runners:
-```bash
-# 1. Authenticate Google Cloud operator identity
-gcloud auth application-default login
+Hosted runtimes reject `JANO_LEDGER_BACKEND=file` and do not silently fall back to local filesystem storage. The `/api/ready` endpoint initializes the configured backend and returns ready only after the schema check succeeds.
 
-# 2. Set active target project
-gcloud config set project <TARGET_FIREBASE_PROJECT_ID>
-export FIREBASE_PROJECT_ID=<TARGET_FIREBASE_PROJECT_ID>
+## Apply the database migration
+
+From the `jano-health` directory, with `JANO_DATABASE_URL` provided securely in the local operator environment:
+
+```powershell
+bun install
+bun run migrate:db
 ```
 
----
+The migration is idempotent. The application does not run schema changes during ordinary Vercel builds or requests. Run migrations intentionally and verify the result before deploying code that depends on them.
 
-### 3. First-Administrator Bootstrap Procedure
+## One-time first administrator bootstrap
 
-The bootstrap operation initializes the first root healthcare tenant and assigns the initial `system_administrator` operator account with `directory:provision` capability.
+Bootstrap is allowed only when:
+- `JANO_BOOTSTRAP_ENABLED=true` is set in the one-time operator terminal.
+- `JANO_DEPLOYMENT_ID` matches the expected deployment identity.
+- The PostgreSQL directory is empty and no bootstrap marker exists.
+- The operator supplies a unique tenant ID, unique administrator user ID, email, unique facility ID, facility name, recognized facility type, region and district.
+- An audit operator ID and reason are supplied.
 
-#### 3.1 Safety Invariants
-- **Concurrency-Safe Singleton Lock**: Bootstrap acquires an Optimistic Concurrency Control (OCC) lock on `directory_system/bootstrap_marker`. Concurrent bootstrap attempts (even with divergent tenant or admin IDs) collide on this marker, ensuring strictly one execution can commit.
-- **Empty Directory Guard**: Bootstrap refuses execution if the directory already contains any provisioned tenant or user account.
-- **Authoritative Project Match Guard**: The CLI requires an explicit `--project-id` flag that MUST match the active Firebase Admin SDK project identity resolved from the environment.
-- **Separation of Operator Attribution**: The bootstrap audit record strictly separates the physical operator / execution principal (e.g., `gcp_application_default_credentials`) from the newly created system administrator identity.
-- **No Hardcoded Credentials**: Identities and tenant IDs must be explicitly passed by the operator.
-- **Replay Protection**: Duplicate executions abort with `BOOTSTRAP_ALREADY_COMPLETED`.
+Example PowerShell invocation (replace all angle-bracket placeholders with approved real values):
 
-#### 3.2 Executing Bootstrap
-```bash
-npx tsx scripts/provisionDirectory.ts bootstrap \
-  --project-id=jano-health-prod \
-  --tenant-id=tenant-prod-ea-moh \
-  --admin-uid=usr-ops-admin-01 \
-  --admin-email=ops-admin@janohealth.org \
-  --operator-id=gcp-deployer-sa \
-  --reason="Initial production deployment bootstrap"
+```powershell
+$env:JANO_BOOTSTRAP_ENABLED = "true"
+$env:JANO_DEPLOYMENT_ID = "<the-same-stable-id-configured-in-vercel>"
+
+bun run scripts/provisionDirectory.ts bootstrap `
+  --tenant-id="<approved-tenant-id>" `
+  --admin-uid="<approved-admin-user-id>" `
+  --admin-email="<administrator-work-email>" `
+  --facility-id="<approved-facility-id>" `
+  --facility-name="<real-facility-name>" `
+  --facility-type="<hospital|health_center|rural_clinic|mobile_unit|district_hospital>" `
+  --region="<real-region>" `
+  --district="<real-district>" `
+  --operator-id="<operator-audit-id>" `
+  --reason="Initial production directory bootstrap"
+Remove-Item Env:JANO_BOOTSTRAP_ENABLED
 ```
 
----
+The CLI prompts for the administrator password twice without echoing it. Passwords must not be passed as command-line arguments or committed to source control. The administrator and first facility are created in the same PostgreSQL transaction, with active tenant and facility memberships and an audit record. The system never creates a placeholder facility or demo administrator.
 
-### 4. Administrative Provisioning Workflows
+The `operator-id` is an audit attribution string for the one-time bootstrap execution. The bootstrap CLI does not claim that this identifier was independently authenticated; the resulting audit record marks the execution principal as unverified.
 
-All provisioning operations require authentication and explicit administrative authority.
+After bootstrap, unset `JANO_BOOTSTRAP_ENABLED` and do not enable it again. The database-level bootstrap marker and empty-directory guard prevent replay.
 
-**Operator Token Handling & Security**:
-- **Strict In-Transit Credential Protection**: Passing bearer tokens via command-line arguments (`--operator-token`) or environment variables (`JANO_ADMIN_TOKEN`, `FIREBASE_AUTH_TOKEN`) exposes credentials to process table inspection (`ps aux`), shell histories, and subshell environments. In production mode, any attempt to use these mechanisms is rejected immediately with error code `INSECURE_OPERATOR_TOKEN_INPUT`.
-- **Approved Credential Ingestion**:
-  1. **Standard Input (`--token-stdin`)**: Pipe the token directly without writing it to disk or command arguments:
-     ```bash
-     cat /run/secrets/operator_token | npx tsx scripts/provisionDirectory.ts <command> --token-stdin ...
-     ```
-  2. **Interactive TTY Prompt**: When running in an interactive terminal without `--token-stdin`, the CLI prompts `Enter operator Firebase ID token: ` with terminal echo disabled via `readline`. Terminal state is safely restored upon completion, exit, or SIGINT.
-- **Identity Anti-Spoofing**: The authenticated token identity is verified against `--actor-uid` to prevent identity spoofing (`OPERATOR_IDENTITY_MISMATCH` protection).
+## Later user and membership operations
 
-#### 4.1 Anti-Privilege Escalation Rules
-- **Global Role Protection**: Role `system_administrator` can ONLY be granted or updated by active, verified global system administrators. The legacy `'system'` alias has been eliminated across all operational middleware and directory services. Scoped administrators attempting to assign global roles are rejected with `PRIVILEGE_ELEVATION_FORBIDDEN`.
-- **Privileged Capability Protection**: Capabilities `directory:provision` and `sync:manage` can ONLY be granted or updated by global system administrators. Scoped administrators attempting to grant them are rejected with `CAPABILITY_ELEVATION_FORBIDDEN`.
-- **Anti-Self-Provisioning**: Operators cannot grant themselves new memberships or change their own account status (`SELF_PROVISIONING_FORBIDDEN`).
+The CLI requires an active Jano operator's email/password and resolves the operator's role and scope from PostgreSQL. Password entry is interactive and hidden.
 
-#### 4.2 Provision a New Tenant (Global Administrator Only)
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts provision-tenant \
-  --tenant-id=tenant-prod-tz-health \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin \
-  --reason="Onboarding Tanzania National Health Authority"
-```
+Available commands:
+- `provision-user`: creates a Jano user with a scrypt password hash.
+- `provision-tenant`: creates a tenant (global system administrator only).
+- `provision-facility`: creates a facility under an active tenant.
+- `create-tenant-membership`: assigns approved tenant roles and capabilities.
+- `create-facility-membership`: assigns a user to a facility.
+- `set-user-status`: activates, suspends or revokes a Jano user.
+- `inspect`: inspects directory records within the operator's authority scope.
 
-#### 4.3 Provision a Healthcare Facility under a Tenant
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts provision-facility \
-  --facility-id=fac-mwanza-regional-01 \
-  --tenant-id=tenant-prod-tz-health \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin \
-  --reason="Commissioning Mwanza Regional Hospital"
-```
+Run `bun run scripts/provisionDirectory.ts help` for the current CLI syntax. Role and capability assignment is validated against server-side allowlists; scoped administrators cannot grant global system privileges or elevate themselves.
 
-#### 4.4 Provision a User Account Record
-User provisioning verifies that the account exists and is not disabled in Firebase Authentication before creating the directory record.
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts provision-user \
-  --uid=usr-dr-amani \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin \
-  --reason="Clinician credential verification approved"
-```
+## Security invariants
 
-#### 4.5 Assign Tenant Membership
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts create-tenant-membership \
-  --uid=usr-dr-amani \
-  --tenant-id=tenant-prod-tz-health \
-  --roles=physician,clinician \
-  --capabilities=sync:facility \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin \
-  --reason="Staff onboarding to regional authority"
-```
+1. User, tenant, facility, membership and audit mutations are performed inside PostgreSQL transactions.
+2. Passwords are stored as scrypt hashes with random salts; plaintext passwords are not stored.
+3. Session tokens are random opaque values; only SHA-256 hashes are stored.
+4. Session cookies are HttpOnly, Secure in production, Path=/ and SameSite=Strict.
+5. State-changing requests require the separate CSRF token.
+6. Account suspension/revocation increments the revocation version and revokes active sessions.
+7. Tenant and facility access is checked against the current PostgreSQL directory on each request.
+8. Sync event authorization is rechecked under database row locks inside the same transaction that commits the ledger event.
+9. Audit records are committed in the same transaction as directory changes. Audit write failure rolls the change back.
+10. Production cannot select the local file ledger or synthetic development authentication.
 
-#### 4.6 Assign Facility Membership
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts create-facility-membership \
-  --uid=usr-dr-amani \
-  --tenant-id=tenant-prod-tz-health \
-  --facility-id=fac-mwanza-regional-01 \
-  --capabilities=sync:facility \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin \
-  --reason="Primary facility deployment"
-```
+## Legacy records and migration
 
-#### 4.7 Update Membership Roles or Capabilities
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts update-membership \
-  --type=tenant \
-  --uid=usr-dr-amani \
-  --tenant-id=tenant-prod-tz-health \
-  --roles=physician,clinical_supervisor \
-  --capabilities=sync:facility,sync:cross_facility \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin \
-  --reason="Promotion to district clinical supervisor"
-```
+No historic Firebase Authentication or Firestore data has been imported by this rebuild. Do not assume that a Firebase UID, directory record, facility record, password, session, patient record or audit item exists in PostgreSQL.
 
----
+If historic records must be retained, export them under a separately approved data-migration plan. Validate source provenance, identifiers, facility ownership, consent/legal basis, row counts and cryptographic checksums before import. Do not import user passwords or active session tokens; issue new Jano credentials through the provisioning workflow.
 
-### 5. Suspension and Revocation Procedures
-
-#### 5.1 Suspend or Revoke a User Account
-Suspension temporarily denies all operations across all tenants and facilities; revocation is permanent.
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts set-user-status \
-  --uid=usr-dr-amani \
-  --status=suspended \
-  --reason="Routine security credential review" \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin
-```
-
-#### 5.2 Suspend or Revoke a Tenant or Facility Membership
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts set-membership-status \
-  --type=facility \
-  --uid=usr-dr-amani \
-  --tenant-id=tenant-prod-tz-health \
-  --facility-id=fac-mwanza-regional-01 \
-  --status=revoked \
-  --reason="Transfer to different facility" \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin
-```
-
----
-
-### 6. Directory Inspection & Scoping Isolation
-
-Directory inspection is strictly tenant- and facility-scoped:
-- **Global Administrators**: Can inspect across all tenants, facilities, and audit logs.
-- **Tenant Administrators**: Are strictly scoped to their own `tenantId`. Omitting `tenantId` defaults safely to the operator's tenant; specifying a different tenant returns `CROSS_TENANT_INSPECTION_FORBIDDEN`. All facility, membership, and audit queries are strictly filtered to the operator's tenant.
-- **Facility Administrators**:
-  - Restricted to their assigned facilities within their tenant.
-  - When inspecting a user (`--uid=<uid>`), the target user MUST have an active facility membership within the operator's authorized facility scope.
-  - If the user does not exist or has no active membership in the authorized facility, the API fails closed with `USER_NOT_FOUND_OR_UNAUTHORIZED` to prevent user enumeration attacks.
-  - Account responses are data-minimized and only return permitted facility memberships; foreign tenant-level memberships and roles are omitted.
-
-```bash
-cat /run/secrets/admin_token | npx tsx scripts/provisionDirectory.ts inspect \
-  --tenant-id=tenant-prod-tz-health \
-  --audit-logs \
-  --actor-uid=usr-ops-admin-01 \
-  --token-stdin
-```
-
----
-
-### 7. Audit Logging Architecture & Failure Recovery
-
-- **In-Transaction Co-Commitment for Successful Mutations**:
-  - Every successful directory modification writes an immutable record in `directory_audit_logs/{logId}` inside the **exact same atomic Firestore transaction** as the directory document updates.
-  - If audit persistence fails, the entire transaction rolls back via Firestore atomicity; untraced administrative actions are impossible.
-- **Best-Effort Failure Logging**:
-  - For failed or rejected administrative requests, failure events are logged with `status: 'FAILED'` outside the transaction so operational failures can be monitored without contaminating transactional integrity.
-- **Staging vs Production Separation**:
-  - In production mode (`NODE_ENV=production` or `VITE_AUTH_MODE=production`), all requests using development tokens or local development fixtures (`DEVELOPMENT_PRINCIPALS`) fail closed with HTTP 403 `DEVELOPMENT_PRINCIPALS_FORBIDDEN_IN_PRODUCTION`.
-- **Operational Data Invariants**:
-  - Directory provisioning operates exclusively on `directory_*` collections. It never accesses, alters, migrates, or deletes existing local server ledger files (`.server_ledger_*`).
+This software has not been clinically validated. Do not connect live patient data or enable clinical operations until the required privacy, security, clinical safety, regulatory and pilot gates have been met.
