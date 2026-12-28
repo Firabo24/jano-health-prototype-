@@ -502,7 +502,7 @@ export async function requireSyncAuthorization(req: Request, res: Response, next
 
       if (req.method === 'POST') {
         const { deviceId, events } = req.body || {};
-        if (!typeof deviceId === 'string' && deviceId.trim().length > 0) {
+        if (typeof deviceId !== 'string' || deviceId.trim().length === 0) {
           res.status(400).json({ error: 'INVALID_REQUEST', message: 'Sync push request must include a valid deviceId string.' });
           return;
         }
@@ -514,7 +514,7 @@ export async function requireSyncAuthorization(req: Request, res: Response, next
         const delegation = principal.roles.includes('system_administrator')
           || Boolean(principal.syncCapabilities?.includes('sync:delegation'));
         for (const event of eventList) {
-          if (!event || typeof event !== 'object' || !isNonEmptySyncString(event.facilityId)) {
+          if (!event || typeof event !== 'object' || typeof event.facilityId !== 'string' || event.facilityId.trim().length === 0) {
             res.status(400).json({ error: 'MALFORMED_EVENT_BATCH', message: 'Every sync event must include a facility ID.' });
             return;
           }
