@@ -936,9 +936,9 @@ app.post('/api/admin/directory/facility', authenticateRequest, requireDirectoryA
 app.post('/api/admin/directory/user', authenticateRequest, requireDirectoryAdmin, async (req: Request, res: Response) => {
   const principal = req.authenticatedPrincipal!;
   const service = getDirectoryProvisioningService();
-  const { uid, metadata, reason } = req.body || {};
+  const { uid, email, password, metadata, reason } = req.body || {};
 
-  const result = await service.provisionUser(principal, { uid, metadata, reason });
+  const result = await service.provisionUser(principal, { uid, email, password, metadata, reason });
   if (!result.success) {
     const status = result.error?.includes('FORBIDDEN') ? 403 : 400;
     return res.status(status).json(result);
