@@ -9,18 +9,16 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { initializeApp, getApps, App, cert, applicationDefault } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { getActiveDatabaseSession } from './authSessions';
 import { serverLedger, isAuthorizedForLedgerRecovery } from './serverLedger';
 import { registerServerAuthenticatedPrincipal } from './trustedPrincipal';
 import { getAuthorizationDirectory } from './authorizationDirectory';
 import { ROLE_DEFINITIONS } from '../src/domain/permissions';
 import type { RoleType } from '../src/domain/types';
-import { JANO_FIREBASE_PROJECT_ID } from '../src/services/security/firebaseConfig';
 
 export interface AuthenticatedPrincipal {
   userId: string;
-  provider: 'local_development' | 'firebase_auth';
+  provider: 'local_development' | 'jano_postgres';
   roles: string[];
   facilityIds: string[];
   email?: string;
@@ -62,108 +60,9 @@ export function resolvePrimaryAuthorizedRole(
   return { roles, primaryRole: requested as RoleType };
 }
 
-// ---------------------------------------------------------------------------
-// Production Firebase Admin Verifier Initialization & Lifecycle Management
-// ---------------------------------------------------------------------------
-let firebaseAdminApp: App | null = null;
-let firebaseInitAttempted = false;
-let firebaseInitError: string | null = null;
-
-export function getFirebaseAdminApp(): App | null {
-  if (firebaseAdminApp) {
-    return firebaseAdminApp;
-  }
-  if (firebaseInitAttempted) {
-    return firebaseAdminApp;
-  }
-  firebaseInitAttempted = true;
-
-  try {
-    const expectedProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || JANO_FIREBASE_PROJECT_ID;
-    const existingApps = getApps();
-    if (existingApps && existingApps.length > 0) {
-      const matchingApp = existingApps.find(
-        (candidate) => candidate.options.projectId === expectedProjectId
-      );
-      if (!matchingApp) {
-        firebaseInitError = 'An initialized Firebase Admin app does not match FIREBASE_PROJECT_ID.';
-        console.error('[Firebase Admin] Project identity mismatch.');
-        return null;
-      }
-      firebaseAdminApp = matchingApp;
-      return firebaseAdminApp;
-    }
-
-    const saEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
-    const configEnv = process.env.FIREBASE_CONFIG;
-    const gCredsEnv = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-
-    if (saEnv) {
-      try {
-        const parsed = JSON.parse(saEnv);
-        const expectedProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || JANO_FIREBASE_PROJECT_ID;
-        if (parsed.project_id !== expectedProjectId) {
-          firebaseInitError = 'Firebase service-account project_id does not match the configured Jano Firebase project.';
-          console.error('[Firebase Admin] Service-account project identity mismatch.');
-          return null;
-        }
-        firebaseAdminApp = initializeApp({
-          credential: cert(parsed),
-          projectId: expectedProjectId || parsed.project_id,
-        });
-        return firebaseAdminApp;
-      } catch (parseErr: any) {
-        console.error('[Firebase Admin] Failed parsing FIREBASE_SERVICE_ACCOUNT JSON:', parseErr?.message);
-        firebaseInitError = `Malformed FIREBASE_SERVICE_ACCOUNT: ${parseErr?.message}`;
-        return null;
-      }
-    } else if (configEnv) {
-      try {
-        const parsed = JSON.parse(configEnv);
-        const configProjectId = parsed.projectId || parsed.project_id;
-        if (configProjectId && configProjectId !== expectedProjectId) {
-          firebaseInitError = 'FIREBASE_CONFIG project ID does not match the configured Jano Firebase project.';
-          console.error('[Firebase Admin] FIREBASE_CONFIG project identity mismatch.');
-          return null;
-        }
-        firebaseAdminApp = initializeApp({
-          credential: applicationDefault(),
-          projectId: expectedProjectId,
-        });
-        return firebaseAdminApp;
-      } catch (parseErr: any) {
-        console.error('[Firebase Admin] Failed parsing FIREBASE_CONFIG JSON:', parseErr?.message);
-        firebaseInitError = `Malformed FIREBASE_CONFIG: ${parseErr?.message}`;
-        return null;
-      }
-    } else if (gCredsEnv || process.env.FIREBASE_PROJECT_ID) {
-      try {
-        firebaseAdminApp = initializeApp({
-          credential: applicationDefault(),
-          projectId: expectedProjectId,
-        });
-        return firebaseAdminApp;
-      } catch (appErr: any) {
-        console.error('[Firebase Admin] Failed initializeApp with applicationDefault:', appErr?.message);
-        firebaseInitError = appErr?.message;
-        return null;
-      }
-    } else {
-      firebaseInitError = 'No Firebase credentials found in environment (FIREBASE_SERVICE_ACCOUNT, FIREBASE_CONFIG, or GOOGLE_APPLICATION_CREDENTIALS).';
-      return null;
-    }
-  } catch (err: any) {
-    console.error('[Firebase Admin] Initialization failed:', err?.message);
-    firebaseInitError = err?.message;
-    return null;
-  }
-}
-
-export function resetFirebaseAdminForTesting(): void {
-  firebaseAdminApp = null;
-  firebaseInitAttempted = false;
-  firebaseInitError = null;
-}
+// Firebase compatibility exports are intentionally inert while older tests migrate.
+export function getFirebaseAdminApp(): null { return null; }
+export function resetFirebaseAdminForTesting(): void { /* No external identity SDK is used. */ }
 
 /**
  * Explicit development principals for offline simulation, unit testing, and clinical demos.
@@ -432,158 +331,99 @@ export function isProductionMode(): boolean {
  * Rejects unauthenticated requests and refuses to blindly trust client headers like x-user-id.
  */
 export async function authenticateRequest(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const authHeader = req.headers['authorization'] || '';
-  const devTokenHeader = (req.headers['x-dev-token'] as string) || '';
-  const isProd = isProductionMode();
-
-  let token = '';
-  if (authHeader.startsWith('Bearer ')) {
-    token = authHeader.substring(7).trim();
-  } else if (devTokenHeader) {
-    token = devTokenHeader.trim();
-  }
-
-  // In production mode: Firebase authentication is MANDATORY and MUST fail closed
-  if (isProd) {
-    if (!token) {
-      res.status(401).json({
-        error: 'UNAUTHENTICATED',
-        message: 'Production authentication required: missing Bearer authorization token.',
-      });
-      return;
-    }
-
-    // Explicitly reject development tokens in production mode
-    if (token.startsWith('dev-offline-token-') || token in DEVELOPMENT_PRINCIPALS) {
-      res.status(401).json({
-        error: 'INVALID_CREDENTIALS',
-        message: 'Development tokens are strictly forbidden in production mode.',
-      });
-      return;
-    }
-
-    // In production environment: initialize and execute Firebase Admin ID token verification
-    const app = getFirebaseAdminApp();
-    if (!app) {
-      res.status(401).json({
-        error: 'PRODUCTION_AUTH_FAIL_CLOSED',
-        message: 'Firebase Authentication is unconfigured in production environment. Privileged access denied.',
-      });
-      return;
-    }
-
-    try {
-      const decodedToken = await getAuth(app).verifyIdToken(token, true);
-      const uid = decodedToken.uid;
-      const email = decodedToken.email || '';
-
-      // Server-authoritative resolution via persistent Firestore Authorization Directory
-      const authDir = getAuthorizationDirectory();
-      const explicitTenantId =
-        (req.headers['x-tenant-id'] as string) ||
-        (decodedToken.tenantId as string) ||
-        (decodedToken.tenant_id as string) ||
-        undefined;
-
-      const tenantContext = await authDir.resolveActiveTenantContext(uid, explicitTenantId);
-      if (!tenantContext.authorized) {
-        res.status(403).json({
-          error: tenantContext.code || 'UNAUTHORIZED_PRINCIPAL',
-          message: tenantContext.message || 'Authorization directory validation failed.',
+  try {
+    if (isProductionMode()) {
+      const session = await getActiveDatabaseSession(req);
+      if (!session) {
+        res.status(401).json({
+          error: 'UNAUTHENTICATED',
+          message: 'A valid Jano session is required. Sign in again.',
         });
         return;
       }
 
-      const membershipRoles = tenantContext.tenantMembership?.roles;
-      const accountMetadata = tenantContext.account?.metadata || {};
-      const roleResolution = resolvePrimaryAuthorizedRole(membershipRoles, accountMetadata.primaryRole);
+      const authDir = getAuthorizationDirectory();
+      const explicitTenantId = (req.headers['x-tenant-id'] as string | undefined)?.trim() || undefined;
+      const tenantContext = await authDir.resolveActiveTenantContext(session.userId, explicitTenantId);
+      if (!tenantContext.authorized || !tenantContext.tenantId) {
+        res.status(403).json({
+          error: tenantContext.code || 'UNAUTHORIZED_PRINCIPAL',
+          message: tenantContext.message || 'Jano authorization directory validation failed.',
+        });
+        return;
+      }
+
+      const roles = tenantContext.tenantMembership?.roles || [];
+      const metadata = tenantContext.account?.metadata || {};
+      const roleResolution = resolvePrimaryAuthorizedRole(roles, metadata.primaryRole);
       if (!roleResolution) {
         res.status(403).json({
           error: 'ROLE_ASSIGNMENT_REQUIRED',
-          message: 'An active, recognized Jano role is required. Multi-role accounts must define metadata.primaryRole.',
+          message: 'An active recognized Jano role is required. Multi-role accounts must define metadata.primaryRole.',
         });
         return;
       }
 
-      const permittedFacilities = await authDir.resolvePermittedFacilityIds(uid, tenantContext.tenantId!);
-      const displayName = [
-        accountMetadata.displayName,
-        accountMetadata.fullName,
-        (decodedToken as any).name,
-      ].find((value) => typeof value === 'string' && value.trim()) || email;
+      const facilityIds = await authDir.resolvePermittedFacilityIds(session.userId, tenantContext.tenantId);
+      if (facilityIds.length === 0) {
+        res.status(403).json({
+          error: 'FACILITY_MEMBERSHIP_REQUIRED',
+          message: 'No active facility membership is assigned to this Jano account.',
+        });
+        return;
+      }
 
       req.authenticatedPrincipal = registerServerAuthenticatedPrincipal({
-        userId: uid,
-        provider: 'firebase_auth',
+        userId: session.userId,
+        provider: 'jano_postgres',
         roles: roleResolution.roles,
         primaryRole: roleResolution.primaryRole,
-        facilityIds: permittedFacilities,
-        email,
-        displayName: String(displayName),
-        tenantId: tenantContext.tenantId!,
+        facilityIds,
+        email: session.email,
+        displayName: session.displayName || session.email,
+        tenantId: tenantContext.tenantId,
         accountStatus: tenantContext.account?.accountStatus || 'active',
-        syncCapabilities: Array.isArray(tenantContext.tenantMembership?.capabilities)
-          ? tenantContext.tenantMembership.capabilities.filter((capability) => typeof capability === 'string')
-          : [],
+        syncCapabilities: tenantContext.tenantMembership?.capabilities || [],
       });
-
+      (req as any).authSession = session;
       next();
       return;
-    } catch (verifyErr: any) {
-      const errMsg = String(verifyErr?.message || '');
-      const errCode = String(verifyErr?.code || '');
+    }
 
-      if (errCode === 'auth/id-token-expired') {
-        res.status(401).json({
-          error: 'TOKEN_EXPIRED',
-          message: 'Firebase ID token has expired. Please refresh credentials.',
-        });
-        return;
-      }
+    const authHeader = req.headers['authorization'] || '';
+    const devTokenHeader = (req.headers['x-dev-token'] as string) || '';
+    const token = authHeader.startsWith('Bearer ')
+      ? authHeader.substring(7).trim()
+      : devTokenHeader.trim();
 
-      if (errCode === 'auth/id-token-revoked') {
-        res.status(401).json({
-          error: 'TOKEN_REVOKED',
-          message: 'Firebase ID token has been revoked.',
-        });
-        return;
-      }
-
+    let resolvedPrincipal: AuthenticatedPrincipal | undefined;
+    if (token.startsWith('dev-offline-token-')) {
+      resolvedPrincipal = DEVELOPMENT_PRINCIPALS[token.replace('dev-offline-token-', '')];
+    } else if (token in DEVELOPMENT_PRINCIPALS) {
+      resolvedPrincipal = DEVELOPMENT_PRINCIPALS[token];
+    }
+    if (!resolvedPrincipal) {
       res.status(401).json({
         error: 'UNAUTHENTICATED',
-        message: `Invalid Firebase ID token: ${errMsg}`,
+        message: 'Missing or invalid authentication credentials. Please sign in.',
       });
       return;
     }
-  }
 
-  // In development mode: Validate development session / token
-  // If no token is provided, check if valid dev token pattern or fallback to default test identity
-  let resolvedPrincipal: AuthenticatedPrincipal | undefined;
-
-  if (token.startsWith('dev-offline-token-')) {
-    const userId = token.replace('dev-offline-token-', '');
-    resolvedPrincipal = DEVELOPMENT_PRINCIPALS[userId];
-  } else if (token in DEVELOPMENT_PRINCIPALS) {
-    resolvedPrincipal = DEVELOPMENT_PRINCIPALS[token];
-  }
-
-  // Never trust x-user-id header alone without valid authentication token
-  if (!resolvedPrincipal) {
-    res.status(401).json({
-      error: 'UNAUTHENTICATED',
-      message: 'Missing or invalid authentication credentials. Please sign in.',
+    req.authenticatedPrincipal = registerServerAuthenticatedPrincipal({
+      ...resolvedPrincipal,
+      tenantId: resolvedPrincipal.tenantId || serverLedger.getUserTenant(resolvedPrincipal.userId),
+      accountStatus: resolvedPrincipal.accountStatus || serverLedger.getUserAccountStatus(resolvedPrincipal.userId),
+      syncCapabilities: resolvedPrincipal.syncCapabilities || serverLedger.getUserSyncCapabilities(resolvedPrincipal.userId),
     });
-    return;
+    next();
+  } catch (error: any) {
+    console.error('[Jano Auth] Session verification failed:', error?.message || 'Unknown error');
+    res.status(503).json({
+      error: 'AUTH_SERVICE_UNAVAILABLE',
+      message: 'Jano could not verify the current session. Access remains blocked.',
+    });
   }
-
-  req.authenticatedPrincipal = registerServerAuthenticatedPrincipal({
-    ...resolvedPrincipal,
-    tenantId: resolvedPrincipal.tenantId || serverLedger.getUserTenant(resolvedPrincipal.userId),
-    accountStatus: resolvedPrincipal.accountStatus || serverLedger.getUserAccountStatus(resolvedPrincipal.userId),
-    syncCapabilities: resolvedPrincipal.syncCapabilities || serverLedger.getUserSyncCapabilities(resolvedPrincipal.userId),
-  });
-  next();
 }
 
 /**
