@@ -316,10 +316,6 @@ export class DirectoryProvisioningService {
     this.projectIdResolver = resolver;
   }
 
-  public setFirebaseAuthValidatorForTesting(_validator: any): void {
-    // Identity is now Jano-managed; this compatibility method intentionally does nothing.
-  }
-
   private verifyOperator(
     operator: AdministrativeOperator,
     scope: 'global' | 'tenant' | 'facility',
