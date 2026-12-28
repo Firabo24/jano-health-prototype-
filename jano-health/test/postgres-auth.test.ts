@@ -178,7 +178,7 @@ async function run(): Promise<void> {
   assert.equal(nextCalled, true);
   assert.equal(authReq.authenticatedPrincipal.provider, 'jano_postgres');
   assert.equal(authReq.authenticatedPrincipal.tenantId, 'ci-test-tenant');
-  assert.ok(authReq.authenticatedPrincipal.facilityIds.includes('fac-ci-test-hospital'));
+  assert.ok(authReq.authenticatedPrincipal.facilityIds.includes('*'), 'the system administrator receives only the explicit server-granted cross-facility wildcard');
   console.log('PASS: production middleware resolves principal, role and facility from PostgreSQL');
 
   const ledger = new PostgresServerLedgerBackend();
