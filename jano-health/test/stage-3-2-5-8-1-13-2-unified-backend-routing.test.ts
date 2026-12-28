@@ -36,7 +36,7 @@ import http from 'http';
 import { AddressInfo } from 'net';
 import fs from 'fs';
 import path from 'path';
-import { app } from '../server';
+import { app } from '../server-entry';
 import {
   getLedgerBackend,
   initializeLedgerBackend,
