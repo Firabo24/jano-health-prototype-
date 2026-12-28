@@ -139,7 +139,7 @@ One-time bootstrap (only against a newly created, empty production database):
 Administrative commands require --operator-email and an interactive password prompt:
   provision-tenant --tenant-id=<id> --operator-email=<email>
   provision-facility --facility-id=<id> --tenant-id=<id> --name=<name> --type=<type> --operator-email=<email>
-  provision-user --uid=<id> --email=<email> --operator-email=<email>
+  provision-user --uid=<id> --email=<email> [--display-name=<name>] [--primary-role=<role>] --operator-email=<email>
   create-tenant-membership --uid=<id> --tenant-id=<id> --roles=physician,nurse --operator-email=<email>
   create-facility-membership --uid=<id> --tenant-id=<id> --facility-id=<id> --operator-email=<email>
   inspect --tenant-id=<id> [--uid=<id>] [--audit-logs=true] --operator-email=<email>
@@ -242,7 +242,7 @@ Passwords are requested without echo and must never be supplied in command-line 
         uid: required(options, 'uid'),
         email: required(options, 'email'),
         password,
-        metadata: { displayName: options['display-name'] || '' },
+        metadata: { displayName: options['display-name'] || '', ...(options['primary-role'] ? { primaryRole: options['primary-role'] } : {}) },
         reason: options.reason || 'User provisioned by CLI.',
       });
       if (!result.success) throw new Error(`${result.error}: ${result.message || ''}`);
