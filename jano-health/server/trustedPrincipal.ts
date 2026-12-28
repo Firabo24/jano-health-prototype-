@@ -55,7 +55,7 @@ export function registerServerAuthenticatedPrincipal<T extends object>(
     : undefined;
 
   const provider: 'local_development' | 'jano_postgres' =
-    p.provider === 'firebase_auth' ? 'firebase_auth' : 'local_development';
+    p.provider === 'jano_postgres' ? 'jano_postgres' : 'local_development';
 
   const validatedData: ValidatedPrincipalData = {
     userId,
