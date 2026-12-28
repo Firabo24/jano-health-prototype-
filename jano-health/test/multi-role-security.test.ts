@@ -226,8 +226,8 @@ async function runMultiRoleSecurityTestSuite() {
   assert.strictEqual(nextInvoked, false, 'Next MUST NOT be called for unverified request in production');
   assert.strictEqual(mockRes.statusCode, 401, 'Dev tokens MUST be rejected with 401 in production');
   assert.ok(
-    mockRes.body?.error === 'INVALID_CREDENTIALS' || mockRes.body?.error === 'PRODUCTION_AUTH_FAIL_CLOSED',
-    'Must fail closed with invalid credentials or production auth fail-closed'
+    mockRes.body?.error === 'UNAUTHENTICATED',
+    'Must fail closed with the Jano unauthenticated response'
   );
   process.env.NODE_ENV = 'development';
   passed++;
