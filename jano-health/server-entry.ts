@@ -240,11 +240,21 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
   } catch (error: any) {
     const code = String(error?.message || '').split(':')[0];
     const status = code === 'AUTH_RATE_LIMITED' ? 429
-      : code === 'DATABASE_NOT_CONFIGURED' || code === 'DATABASE_URL_INVALID' ? 503 : 401;
+      : code === 'INVALID_CREDENTIALS' ? 401
+      : code === 'ACCOUNT_INACTIVE' ? 403
+      : 503;
     res.setHeader('Cache-Control', 'no-store, private');
     res.status(status).json({
-      error: code || 'AUTH_SERVICE_UNAVAILABLE',
-      message: String(error?.message || 'Jano could not verify the credentials.'),
+      error: code === 'INVALID_CREDENTIALS' || code === 'AUTH_RATE_LIMITED' || code === 'ACCOUNT_INACTIVE'
+        ? code
+        : 'AUTH_SERVICE_UNAVAILABLE',
+      message: status === 401
+        ? 'Email or password is incorrect.'
+        : status === 429
+          ? 'Too many sign-in attempts. Try again after the temporary lock expires.'
+          : status === 403
+            ? 'This Jano account is not active.'
+            : 'Jano authentication is temporarily unavailable. Access remains blocked.',
     });
   }
 });
