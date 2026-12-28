@@ -886,7 +886,7 @@ app.get('/api/sync/recovery/status', authenticateRequest, requireSyncManagementA
 });
 
 // ----------------------------------------------------
-// AUTHORITATIVE FIRESTORE DIRECTORY ADMINISTRATION API
+// AUTHORITATIVE POSTGRESQL DIRECTORY ADMINISTRATION API
 // Protected: Requires authenticateRequest & requireDirectoryAdmin
 // ----------------------------------------------------
 
