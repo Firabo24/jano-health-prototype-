@@ -817,12 +817,16 @@ export class DirectoryProvisioningService {
         await client.query("SELECT pg_advisory_xact_lock(hashtext('jano-first-admin-bootstrap'))");
         const marker = await client.query("SELECT state_value FROM jano_system_state WHERE state_key='bootstrap_marker' FOR UPDATE");
         if (marker.rows[0]) throw new Error('BOOTSTRAP_ALREADY_COMPLETED');
-        const counts = await Promise.all([
-          client.query('SELECT COUNT(*)::int AS count FROM jano_tenants'),
-          client.query('SELECT COUNT(*)::int AS count FROM jano_users'),
-          client.query('SELECT COUNT(*)::int AS count FROM jano_facilities'),
-        ]);
-        if (counts.some((r) => r.rows[0].count > 0)) throw new Error('BOOTSTRAP_REFUSED_DIRECTORY_NOT_EMPTY');
+        // A PostgreSQL PoolClient must execute one query at a time; keep the
+        // emptiness check sequential inside the advisory-locked transaction.
+        const tenantCount = await client.query('SELECT COUNT(*)::int AS count FROM jano_tenants');
+        const userCount = await client.query('SELECT COUNT(*)::int AS count FROM jano_users');
+        const facilityCount = await client.query('SELECT COUNT(*)::int AS count FROM jano_facilities');
+        if (
+          tenantCount.rows[0].count > 0 ||
+          userCount.rows[0].count > 0 ||
+          facilityCount.rows[0].count > 0
+        ) throw new Error('BOOTSTRAP_REFUSED_DIRECTORY_NOT_EMPTY');
 
         const tenantRow = await client.query(
           "INSERT INTO jano_tenants (tenant_id, status, policy_metadata) VALUES ($1, 'active', '{}'::jsonb) RETURNING *",
