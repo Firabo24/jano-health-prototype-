@@ -208,8 +208,12 @@ async function run(): Promise<void> {
   }], principal);
   assert.equal(conflict.status, 'partial');
   assert.equal(conflict.conflicts.length, 1);
-  const pulled = await ledger.pullChanges('0', 'all', 'ci-test-device', 'ci-test-tenant', ['*'], true);
+  const selfPull = await ledger.pullChanges('0', 'all', 'ci-test-device', 'ci-test-tenant', ['*'], true);
+  assert.equal(selfPull.deltas.some((item: any) => item.eventId === event.eventId), false, 'a device does not receive its own events');
+  const pulled = await ledger.pullChanges('0', 'all', 'ci-test-other-device', 'ci-test-tenant', ['*'], true);
   assert.ok(pulled.deltas.some((item: any) => item.eventId === event.eventId));
+  assert.equal(pulled.deltas.find((item: any) => item.eventId === event.eventId)?.sequence, 1);
+  assert.equal(pulled.deltas.find((item: any) => item.eventId === event.eventId)?.version, 1);
   const stats = await ledger.getStats('ci-test-tenant');
   assert.equal(stats.processedEventsCount, 1);
   assert.equal(stats.conflictsCount, 1);
