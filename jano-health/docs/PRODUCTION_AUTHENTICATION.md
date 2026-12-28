@@ -1,90 +1,50 @@
-# Jano Health — Production Authentication Setup
+# Jano Health — Production Authentication
 
-## Scope
+## Current architecture
 
-The browser authenticates with Firebase Authentication (email/password). Every Firebase ID token is verified by the Jano Express API using Firebase Admin with revocation checking enabled. Jano's Firestore Authorization Directory remains authoritative for account status, tenant membership, roles, capabilities and facility membership.
+Jano production identity is managed by Jano itself. Firebase Authentication, Firebase Admin, and Firestore are not part of the active production authentication or synchronization path.
 
-A Firebase account alone does not grant access to Jano. No demo identity or browser-supplied role is accepted in production.
+Production sign-in uses:
+- Email and password credentials stored in PostgreSQL.
+- Password hashes generated with Node.js scrypt; plaintext passwords are never stored.
+- Random opaque session tokens stored as SHA-256 hashes in `jano_sessions`.
+- A `Secure; HttpOnly; SameSite=Strict` cookie named `__Host-jano_session` in production.
+- A separate CSRF token required for state-changing requests.
+- Server-side tenant, role, capability, facility, account-status and revocation checks on each authenticated request.
 
-## 1. Firebase project
+A browser-supplied user ID, role, facility, bearer token, or development demo identity never establishes a production identity.
 
-The selected Jano Firebase project is **`my-jano-mvp`**. Its public Web App configuration is wired as the default in `src/services/security/firebaseConfig.ts` and may be overridden through `VITE_FIREBASE_*` variables only when deliberately targeting a separate environment.
+## Deployment prerequisites
 
-Enable **Authentication → Sign-in method → Email/Password**. Add only the actual staging or production application hostnames under Authentication authorized domains. Do not authorize every preview deployment.
+Configure these server-only Vercel Production environment variables:
 
-Create Cloud Firestore in Native mode. Configure Firestore Security Rules to deny browser access to all `directory_*` collections. The server uses Firebase Admin and a dedicated Google Cloud service account.
+- `JANO_DATABASE_URL`: TLS-enabled PostgreSQL connection string stored as a secret.
+- `JANO_LEDGER_BACKEND=postgres`.
+- `JANO_DEPLOYMENT_ID`: stable identifier for this production environment.
 
-The supplied `measurementId` is included in the Firebase Web App options, but this application does **not** initialize Firebase Analytics. Analytics collection in a healthcare product requires a separate privacy, consent, and governance review; do not send patient or clinical information to analytics.
+Do not prefix database credentials with `VITE_`. Production never falls back to the local JSON ledger. If the database, schema, session store, or authorization directory is unavailable, access fails closed.
 
-## 2. Vercel environment variables
+See [POSTGRES_DEPLOYMENT.md](./POSTGRES_DEPLOYMENT.md) for the migration, bootstrap and operational procedure.
 
-The production web app is preconfigured with the public Firebase project details. Set these explicitly in the Vercel Production environment to make the deployment configuration auditable:
+## Account provisioning
 
-- `VITE_AUTH_MODE=production`
-- `VITE_FIREBASE_API_KEY`
-- `VITE_FIREBASE_AUTH_DOMAIN=my-jano-mvp.firebaseapp.com`
-- `VITE_FIREBASE_PROJECT_ID=my-jano-mvp`
-- `VITE_FIREBASE_STORAGE_BUCKET=my-jano-mvp.firebasestorage.app`
-- `VITE_FIREBASE_MESSAGING_SENDER_ID=520045908966`
-- `VITE_FIREBASE_APP_ID=1:520045908966:web:aa2a8eccd7746aeb9ebc27`
-- `VITE_FIREBASE_MEASUREMENT_ID=G-2RVCS2DVVW` (configuration only; Analytics remains disabled)
+There is no public self-registration and no automatically-created administrator. The first administrator and the first real facility are created together by the one-time, audited PostgreSQL bootstrap. Further accounts and memberships require an authorized administrator using the PostgreSQL directory service.
 
-The Web API key and other Firebase Web App values are public client configuration compiled into the browser bundle. They are not service-account credentials.
+A valid email/password account alone does not grant access. The user must also have an active tenant membership, a recognized server-side role, and at least one active facility membership. Multi-role users require an explicit `metadata.primaryRole`.
 
-Set these server-only values:
+## Session and authorization behavior
 
-- `FIREBASE_PROJECT_ID=my-jano-mvp`
-- `FIREBASE_SERVICE_ACCOUNT`: complete service-account JSON, stored as a Vercel Secret.
+- Session lifetime: 12 hours.
+- Session IDs: 256-bit random opaque values; only SHA-256 hashes are persisted.
+- Password hashing: scrypt with per-password random salt.
+- Login failures: tracked by a keyed hash of normalized email and network identity; repeated failures temporarily lock that identity/network combination.
+- Logout: revokes the server-side session and expires the HttpOnly cookie.
+- Account suspension/revocation: increments the account revocation version and revokes that user's active sessions.
+- Tenant and facility membership changes: are read from PostgreSQL on subsequent authorization checks.
+- Clinical and administrative permissions remain server controlled; the client cannot grant itself capabilities.
 
-Never prefix server secrets with `VITE_`. Never commit service-account JSON. Do not set `JANO_ALLOW_DEVELOPMENT_AUTH=true` in Vercel. After changing variables, redeploy so the new build and server environment take effect.
+## Migration status and data integrity
 
-Use a dedicated service account with only the IAM roles required by the server's Firestore and Firebase Auth operations. The Admin verifier is pinned to `my-jano-mvp` by default and refuses a service account or Firebase config belonging to a different project. When intentionally using a separate staging project, configure the client and server project IDs and service-account credentials for that same staging project.
+This code change does not import any historic Firebase Authentication users, Firestore records, patient records, facility directories, or audit trails. No production tenant, facility, or administrator has been invented or provisioned by this change. Before any existing records are moved, take a verified export, map fields and identifiers, verify provenance and checksums, and approve the migration separately.
 
-## 3. Authorization directory provisioning
-
-Every production staff identity must be provisioned explicitly:
-
-1. Create the account in Firebase Authentication.
-2. Record its Firebase UID.
-3. Create an active `directory_users/{uid}` record.
-4. Create an active `directory_users/{uid}/tenant_memberships/{tenantId}` record with one or more recognized Jano roles.
-5. Create active facility-membership records for the facilities the person may access, unless an approved tenant-wide `sync:cross_facility` capability is intentionally assigned.
-6. Ensure every facility is active and belongs to the same tenant.
-
-For accounts with one role, Jano selects that role automatically. For accounts with multiple roles, set `directory_users/{uid}.metadata.primaryRole` to one of the exact roles in the active tenant membership. Empty, unknown or ambiguous roles are denied.
-
-Optional user metadata:
-
-- `displayName` or `fullName`: staff display name.
-- `primaryFacilityId`: default facility, which must be among the user's authorized facilities.
-- `primaryRole`: required only when the user has multiple active roles.
-
-Each `directory_facilities/{facilityId}.facilityMetadata` must include:
-
-- `name` (or `displayName`)
-- `type`: one of `hospital`, `health_center`, `rural_clinic`, `mobile_unit`, `district_hospital`
-
-Optional fields: `code`, `region`, `district`, `offlineCapable`, `contactNumber`, and `departments` (string array). A facility lacking required display metadata is not offered as an authenticated workstation context.
-
-Use the controlled bootstrap and provisioning commands in [PROVISIONING_OPERATIONS.md](./PROVISIONING_OPERATIONS.md). Do not create a hardcoded shared administrator or assign roles from client input.
-
-## 4. Deployment layout
-
-The application root directory in Vercel must be `jano-health`, matching the Express/Vite project root. Confirm the deployed server entrypoint serves both the SPA and `/api/auth/session`.
-
-## 5. Smoke tests
-
-Before inviting staff:
-
-- `GET /api/auth/session` without a Bearer token must return HTTP 401.
-- A fabricated, expired, revoked or disabled Firebase token must not establish a session.
-- A valid Firebase identity without an active Jano directory account must return HTTP 403.
-- An account with no recognized role or an ambiguous multi-role assignment must be denied.
-- An account with no active facility assignment or incomplete facility metadata must be denied.
-- A valid provisioned user must receive only their server-authorized facilities.
-- Test sign-out, reload, expired-token refresh and suspended/revoked-account cases in staging.
-- Confirm browser clients cannot read or write `directory_*` collections directly.
-
-## 6. Clinical-data restriction
-
-Successful authentication is not a clinical production-readiness approval. Do not load identifiable patient data or enable live clinical workflows until the separate persistence, audit, privacy, security, clinical governance and operational readiness gates have been completed and verified.
+The application is still a prototype. Passing software tests does not constitute clinical validation, regulatory approval, or authorization to process live patient data.
