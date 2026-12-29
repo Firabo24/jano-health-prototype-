@@ -19,30 +19,26 @@ export function registerProductionFrontendRoutes(
 ): void {
   const document = frontendDocument.trim();
 
-  // Asset paths are exact keys from the build-generated manifest. This route
-  // returns the correct MIME type and never sends the SPA HTML for a missing
-  // CSS/JS file.
-  app.get('/assets/*', (req: Request, res: Response) => {
-    const asset = frontendAssets[req.path];
-    if (!asset) {
-      res.status(404).type('text/plain').send('Frontend asset not found.');
-      return;
-    }
-
-    res.setHeader('Content-Type', asset.contentType);
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.status(200).end(Buffer.from(asset.bodyBase64, 'base64'));
-  });
-
   app.get('*', (req: Request, res: Response, next: NextFunction) => {
-    // Leave API requests and file-like paths to their own handlers/404s.
+    // Leave API requests to their registered handlers.
     if (req.path === '/healthz' || req.path === '/api' || req.path.startsWith('/api/')) {
       next();
       return;
     }
+
+    // Serve every generated static file with its exact content type. Missing
+    // file-like paths are 404s, never HTML (which triggers strict MIME errors).
     if (pathHasExtension(req.path)) {
-      next();
+      const asset = frontendAssets[req.path];
+      if (!asset) {
+        res.status(404).type('text/plain').send('Frontend asset not found.');
+        return;
+      }
+
+      res.setHeader('Content-Type', asset.contentType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).end(Buffer.from(asset.bodyBase64, 'base64'));
       return;
     }
 
