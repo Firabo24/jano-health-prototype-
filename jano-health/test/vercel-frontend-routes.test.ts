@@ -34,12 +34,16 @@ async function run(): Promise<void> {
       contentType: 'text/javascript; charset=utf-8',
       bodyBase64: Buffer.from(js).toString('base64'),
     },
+    '/jano-mark.svg': {
+      contentType: 'image/svg+xml',
+      bodyBase64: Buffer.from('<svg/>').toString('base64'),
+    },
   });
 
   await withServer(app, async (origin) => {
     const root = await fetch(origin + '/');
     assert.equal(root.status, 200, 'GET / must return the bundled SPA document');
-    assert.match(root.headers.get('content-type') || '', /text\\/html/i);
+    assert.ok((root.headers.get('content-type') || '').startsWith('text/html'));
     assert.equal(await root.text(), indexHtml);
 
     const clientRoute = await fetch(origin + '/dashboard/patients');
@@ -48,15 +52,19 @@ async function run(): Promise<void> {
 
     const cssResponse = await fetch(origin + '/assets/index-test.css');
     assert.equal(cssResponse.status, 200, 'CSS assets must be served from the generated bundle manifest');
-    assert.match(cssResponse.headers.get('content-type') || '', /text\\/css/i);
+    assert.ok((cssResponse.headers.get('content-type') || '').startsWith('text/css'));
     assert.equal(await cssResponse.text(), css);
-    assert.match(cssResponse.headers.get('cache-control') || '', /immutable/i);
+    assert.ok((cssResponse.headers.get('cache-control') || '').includes('immutable'));
     assert.equal(cssResponse.headers.get('x-content-type-options'), 'nosniff');
 
     const jsResponse = await fetch(origin + '/assets/index-test.js');
     assert.equal(jsResponse.status, 200, 'JavaScript assets must be served from the generated bundle manifest');
-    assert.match(jsResponse.headers.get('content-type') || '', /javascript/i);
+    assert.ok((jsResponse.headers.get('content-type') || '').includes('javascript'));
     assert.equal(await jsResponse.text(), js);
+
+    const logoResponse = await fetch(origin + '/jano-mark.svg');
+    assert.equal(logoResponse.status, 200, 'Root-level public assets must also be served');
+    assert.ok((logoResponse.headers.get('content-type') || '').includes('image/svg+xml'));
 
     const readiness = await fetch(origin + '/api/ready');
     assert.equal(readiness.status, 200, 'API routes must remain ahead of the SPA fallback');
@@ -64,7 +72,7 @@ async function run(): Promise<void> {
 
     const missingAsset = await fetch(origin + '/assets/does-not-exist.js');
     assert.equal(missingAsset.status, 404, 'Missing assets must return 404, not index.html');
-    assert.match(missingAsset.headers.get('content-type') || '', /text\\/plain/i);
+    assert.ok((missingAsset.headers.get('content-type') || '').startsWith('text/plain'));
     assert.doesNotMatch(await missingAsset.text(), /Jano frontend test/);
   });
 
@@ -73,12 +81,13 @@ async function run(): Promise<void> {
   await withServer(missingDocumentApp, async (origin) => {
     const response = await fetch(origin + '/');
     assert.equal(response.status, 503, 'A missing build document must fail explicitly, not throw ENOENT');
+    assert.ok((response.headers.get('content-type') || '').startsWith('text/plain'));
     assert.match(await response.text(), /frontend is not available/i);
   });
 
   console.log('PASS: Vercel Express root route serves the bundled SPA document');
-  console.log('PASS: Client-side routes fall back to the bundled SPA document');
-  console.log('PASS: CSS and JavaScript assets return correct content and MIME types');
+  console.log('PASS: Client-side routes fall back to the bundled document');
+  console.log('PASS: CSS, JavaScript, and root-level static assets return correct MIME types');
   console.log('PASS: Asset responses have immutable cache headers and nosniff protection');
   console.log('PASS: API endpoints are not intercepted by frontend routes');
   console.log('PASS: Missing assets return 404 and missing HTML returns controlled 503');
