@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 
 const regressionSuites = [
+  'test/vercel-frontend-routes.test.ts',
   'test/security-hardening.test.ts',
   'test/stage-1-auth-ai-security.test.ts',
   'test/postgres-auth.test.ts',
