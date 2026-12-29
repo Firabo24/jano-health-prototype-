@@ -25,6 +25,7 @@ import { getAuthorizationDirectory } from './server/authorizationDirectory';
 import type { Facility, User } from './src/domain/types';
 import { resolveServerPort } from './server/portConfig';
 import { evaluateServerReadiness, guardCloudRunSyncPersistence } from './server/readiness';
+import { registerProductionFrontendRoutes } from './server/frontendRoutes';
 import {
   fhirExchangeService,
   fhirExchangeGateway,
@@ -3903,6 +3904,17 @@ app.get(['/api/multisite/packets/:packetId/verify', '/multisite/packets/:packetI
 });
 
 // ----------------------------------------------------
+// PRODUCTION SPA ROUTES
+// ----------------------------------------------------
+
+// Vercel imports the exported Express app directly and does not execute
+// startServer(). Register the SPA index fallback during app initialization,
+// after every API route, so GET / and client-side URLs serve the Vite build.
+if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1') {
+  registerProductionFrontendRoutes(app, path.resolve(process.cwd(), 'dist'));
+}
+
+// ----------------------------------------------------
 // VITE MIDDLEWARE / STATIC ASSETS
 // ----------------------------------------------------
 
@@ -3915,11 +3927,10 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = path.resolve(process.cwd(), 'dist');
+    // Local production runs can serve built assets directly. Vercel serves
+    // public/ assets via its CDN; its HTML fallback is already registered above.
     app.use(express.static(distPath));
-    app.get('*', (req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
   }
 
   return app.listen(PORT, '0.0.0.0', () => {
