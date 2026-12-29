@@ -1,19 +1,17 @@
 import type { Express, Request, Response, NextFunction } from 'express';
-import path from 'node:path';
 
 /**
- * Register the built single-page application's HTML fallback on the Express
- * app itself. Vercel imports the exported app without calling startServer(),
- * so frontend routes must not be installed only from the local listen path.
+ * Register the built SPA document on the Express app itself.
  *
- * Static files are published under public/ and served by Vercel's CDN. The
- * index document is included from dist/ in the Express function bundle.
+ * Vercel bundles the document into the server function at build time. This
+ * avoids relying on a runtime filesystem path for dist/index.html, which can
+ * be omitted by serverless file tracing.
  */
 export function registerProductionFrontendRoutes(
   app: Express,
-  distDirectory = path.resolve(process.cwd(), 'dist')
+  frontendDocument: string
 ): void {
-  const indexFile = path.join(distDirectory, 'index.html');
+  const document = frontendDocument.trim();
 
   app.get('*', (req: Request, res: Response, next: NextFunction) => {
     // Leave API requests and file-like paths to their own handlers/404s.
@@ -21,14 +19,23 @@ export function registerProductionFrontendRoutes(
       next();
       return;
     }
-    if (path.extname(req.path)) {
+    if (pathHasExtension(req.path)) {
       next();
       return;
     }
 
+    if (!document) {
+      console.error('[Vercel SPA] Built frontend document is missing from the server bundle.');
+      res.status(503).type('text/plain').send('Jano frontend is not available in this deployment.');
+      return;
+    }
+
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.sendFile(indexFile, (error) => {
-      if (error) next(error);
-    });
+    res.status(200).type('html').send(document);
   });
+}
+
+function pathHasExtension(requestPath: string): boolean {
+  const lastSegment = requestPath.slice(requestPath.lastIndexOf('/') + 1);
+  return lastSegment.includes('.');
 }

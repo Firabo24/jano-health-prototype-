@@ -26,6 +26,7 @@ import type { Facility, User } from './src/domain/types';
 import { resolveServerPort } from './server/portConfig';
 import { evaluateServerReadiness, guardCloudRunSyncPersistence } from './server/readiness';
 import { registerProductionFrontendRoutes } from './server/frontendRoutes';
+import { FRONTEND_DOCUMENT } from './server/frontendDocument.generated';
 import {
   fhirExchangeService,
   fhirExchangeGateway,
@@ -3911,7 +3912,7 @@ app.get(['/api/multisite/packets/:packetId/verify', '/multisite/packets/:packetI
 // startServer(). Register the SPA index fallback during app initialization,
 // after every API route, so GET / and client-side URLs serve the Vite build.
 if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1') {
-  registerProductionFrontendRoutes(app, path.resolve(process.cwd(), 'dist'));
+  registerProductionFrontendRoutes(app, FRONTEND_DOCUMENT);
 }
 
 // ----------------------------------------------------

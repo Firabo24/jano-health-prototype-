@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server-entry.ts",
-    "build": "vite build && bun run build:server && node scripts/publishVercelStatic.mjs",
+    "build": "vite build && node scripts/generateVercelFrontendDocument.mjs && bun run build:server && node scripts/publishVercelStatic.mjs",
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
