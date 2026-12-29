@@ -1,26 +1,44 @@
 import type { Express, Request, Response, NextFunction } from 'express';
 
+export interface BundledFrontendAsset {
+  contentType: string;
+  bodyBase64: string;
+}
+
+export type BundledFrontendAssets = Readonly<Record<string, BundledFrontendAsset>>;
+
 /**
- * Register the built SPA document on the Express app itself.
- *
- * Vercel bundles the document into the server function at build time. This
- * avoids relying on a runtime filesystem path for dist/index.html, which can
- * be omitted by serverless file tracing.
+ * Register the built SPA document and its generated asset files on the Express
+ * app. The document and assets are embedded in the server bundle at build time,
+ * so serving the frontend does not depend on Vercel preserving build folders.
  */
 export function registerProductionFrontendRoutes(
   app: Express,
-  frontendDocument: string
+  frontendDocument: string,
+  frontendAssets: BundledFrontendAssets = {}
 ): void {
   const document = frontendDocument.trim();
 
   app.get('*', (req: Request, res: Response, next: NextFunction) => {
-    // Leave API requests and file-like paths to their own handlers/404s.
+    // Leave API requests to their registered handlers.
     if (req.path === '/healthz' || req.path === '/api' || req.path.startsWith('/api/')) {
       next();
       return;
     }
+
+    // Serve every generated static file with its exact content type. Missing
+    // file-like paths are 404s, never HTML (which triggers strict MIME errors).
     if (pathHasExtension(req.path)) {
-      next();
+      const asset = frontendAssets[req.path];
+      if (!asset) {
+        res.status(404).type('text/plain').send('Frontend asset not found.');
+        return;
+      }
+
+      res.setHeader('Content-Type', asset.contentType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).end(Buffer.from(asset.bodyBase64, 'base64'));
       return;
     }
 
