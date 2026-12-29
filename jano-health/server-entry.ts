@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 
 import { serverLedger } from './server/serverLedger';
-import { getLedgerBackend, ensureBackendInitialized } from './server/ledgerBackend';
+import { getLedgerBackend, ensureBackendInitialized, initializeLedgerBackend } from './server/ledgerBackend';
 import {
   authenticateRequest,
   requireFacilityAuthorization,
@@ -20,6 +20,7 @@ import {
   isProductionMode,
 } from './server/authMiddleware';
 import { getDirectoryProvisioningService } from './server/directoryProvisioning';
+import { authenticatePassword, createSessionForUser, getActiveDatabaseSession, revokeCurrentSession, clearSessionCookie } from './server/authSessions';
 import { getAuthorizationDirectory } from './server/authorizationDirectory';
 import type { Facility, User } from './src/domain/types';
 import { resolveServerPort } from './server/portConfig';
@@ -223,13 +224,65 @@ app.get('/healthz', (_req: Request, res: Response) => {
 });
 
 /**
- * Returns a minimal Jano profile for the current Firebase identity.
- * Roles, tenant membership and facility access come only from the server directory.
+ * Jano-managed credential login. The password is verified against a scrypt hash;
+ * only an HttpOnly database-backed session cookie is issued to the browser.
+ */
+app.post('/api/auth/login', async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body || {};
+    const identity = await authenticatePassword(String(email || ''), String(password || ''), req);
+    const session = await createSessionForUser(identity, req, res);
+    res.status(200).json({
+      status: 'authenticated',
+      csrfToken: session.csrfToken,
+      expiresAt: session.expiresAt,
+    });
+  } catch (error: any) {
+    const code = String(error?.message || '').split(':')[0];
+    const status = code === 'AUTH_RATE_LIMITED' ? 429
+      : code === 'INVALID_CREDENTIALS' ? 401
+      : code === 'ACCOUNT_INACTIVE' ? 403
+      : 503;
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.status(status).json({
+      error: code === 'INVALID_CREDENTIALS' || code === 'AUTH_RATE_LIMITED' || code === 'ACCOUNT_INACTIVE'
+        ? code
+        : 'AUTH_SERVICE_UNAVAILABLE',
+      message: status === 401
+        ? 'Email or password is incorrect.'
+        : status === 429
+          ? 'Too many sign-in attempts. Try again after the temporary lock expires.'
+          : status === 403
+            ? 'This Jano account is not active.'
+            : 'Jano authentication is temporarily unavailable. Access remains blocked.',
+    });
+  }
+});
+
+app.post('/api/auth/logout', async (req: Request, res: Response) => {
+  try {
+    // Logout requires only the current Jano session plus its CSRF token. It must
+    // remain possible when tenant or facility membership has been suspended.
+    const session = await getActiveDatabaseSession(req);
+    if (session) await revokeCurrentSession(req, res);
+    else clearSessionCookie(res);
+  } catch {
+    // Always remove the browser cookie even when the database is temporarily
+    // unavailable; the server-side session will expire at its bounded TTL.
+    clearSessionCookie(res);
+  }
+  res.setHeader('Cache-Control', 'no-store, private');
+  res.status(204).end();
+});
+
+/**
+ * Returns the authenticated Jano profile after revalidating the PostgreSQL session,
+ * tenant membership, role assignment and facility memberships.
  */
 app.get('/api/auth/session', authenticateRequest, async (req: Request, res: Response) => {
   try {
     const principal = req.authenticatedPrincipal;
-    if (!principal || principal.provider !== 'firebase_auth' || !principal.tenantId || !principal.primaryRole) {
+    if (!principal || principal.provider !== 'jano_postgres' || !principal.tenantId || !principal.primaryRole) {
       res.status(401).json({ error: 'UNAUTHENTICATED', message: 'A verified production identity is required.' });
       return;
     }
@@ -317,6 +370,8 @@ app.get('/api/auth/session', authenticateRequest, async (req: Request, res: Resp
       facilities: authorizedFacilities,
       roles: principal.roles,
       tenantId: principal.tenantId,
+      csrfToken: (req as any).authSession?.csrfToken || '',
+      expiresAt: (req as any).authSession?.expiresAt || '',
     });
   } catch (error: any) {
     console.error('[Auth Session] Failed to build Jano profile:', error?.message);
@@ -430,8 +485,14 @@ app.get('/api/health', (req: Request, res: Response) => {
 });
 
 // Authoritative Readiness Endpoint (Evaluates ledger state & Cloud Run persistence capability)
-app.get('/api/ready', (req: Request, res: Response) => {
+app.get('/api/ready', async (_req: Request, res: Response) => {
+  try {
+    await initializeLedgerBackend();
+  } catch {
+    // The readiness evaluator returns a structured, non-secret 503 response.
+  }
   const result = evaluateServerReadiness();
+  res.setHeader('Cache-Control', 'no-store');
   res.status(result.statusCode).json({
     status: result.ready ? 'ready' : 'not_ready',
     ready: result.ready,
@@ -846,7 +907,7 @@ app.get('/api/sync/recovery/status', authenticateRequest, requireSyncManagementA
 });
 
 // ----------------------------------------------------
-// AUTHORITATIVE FIRESTORE DIRECTORY ADMINISTRATION API
+// AUTHORITATIVE POSTGRESQL DIRECTORY ADMINISTRATION API
 // Protected: Requires authenticateRequest & requireDirectoryAdmin
 // ----------------------------------------------------
 
@@ -902,9 +963,9 @@ app.post('/api/admin/directory/facility', authenticateRequest, requireDirectoryA
 app.post('/api/admin/directory/user', authenticateRequest, requireDirectoryAdmin, async (req: Request, res: Response) => {
   const principal = req.authenticatedPrincipal!;
   const service = getDirectoryProvisioningService();
-  const { uid, metadata, reason } = req.body || {};
+  const { uid, email, password, metadata, reason } = req.body || {};
 
-  const result = await service.provisionUser(principal, { uid, metadata, reason });
+  const result = await service.provisionUser(principal, { uid, email, password, metadata, reason });
   if (!result.success) {
     const status = result.error?.includes('FORBIDDEN') ? 403 : 400;
     return res.status(status).json(result);

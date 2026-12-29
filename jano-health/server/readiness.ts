@@ -12,10 +12,12 @@ import {
   getLedgerBackend,
   resolveConfiguredBackendType,
   LedgerBackendType,
+  isBackendReady,
+  getBackendInitError,
 } from './ledgerBackend';
 
 export interface PersistenceStatus {
-  type: 'instance_local_filesystem' | 'cloud_firestore' | 'cloud_sql_postgres' | 'unconfigured';
+  type: 'instance_local_filesystem' | 'cloud_sql_postgres' | 'unconfigured';
   sharedDurable: boolean;
   cloudRunSafe: boolean;
   statusText: string;
@@ -32,7 +34,8 @@ export function isCloudRunEnvironment(): boolean {
   return Boolean(
     process.env.K_SERVICE ||
     process.env.K_REVISION ||
-    process.env.K_CONFIGURATION
+    process.env.K_CONFIGURATION ||
+    process.env.VERCEL === '1'
   );
 }
 
@@ -47,15 +50,14 @@ export function getActiveBackendType(): LedgerBackendType {
 
 export function getPersistenceStatus(): PersistenceStatus {
   const backendType = getActiveBackendType();
-  if (backendType === 'firestore') {
+  if (backendType === 'postgres') {
     return {
-      type: 'cloud_firestore',
+      type: 'cloud_sql_postgres',
       sharedDurable: true,
-      cloudRunSafe: false, // In Stage 3.2.5.8.1.13.2, cutover is strictly unauthorized pending data migration
-      statusText: 'Cloud Firestore backend configured (MIGRATION_PENDING; cutover unauthorized pending Stage 3.2.5.8.1.14)',
+      cloudRunSafe: true,
+      statusText: 'PostgreSQL shared durable persistence configured; readiness requires a successful database initialization.',
     };
   }
-
   if (backendType === 'unconfigured') {
     return {
       type: 'unconfigured',
@@ -64,12 +66,11 @@ export function getPersistenceStatus(): PersistenceStatus {
       statusText: 'Unconfigured persistence backend',
     };
   }
-
   return {
     type: 'instance_local_filesystem',
     sharedDurable: false,
     cloudRunSafe: false,
-    statusText: 'Instance-local filesystem persistence (ephemeral on Cloud Run; non-shared across container instances)',
+    statusText: 'Instance-local filesystem persistence (local development only)',
   };
 }
 
@@ -85,117 +86,81 @@ export interface ReadinessResult {
 }
 
 export function evaluateServerReadiness(): ReadinessResult {
-  const isCloudRun = isCloudRunEnvironment();
+  const isHosted = isCloudRunEnvironment();
   const backend = getLedgerBackend();
   const backendType = backend.backendType;
   const persistence = getPersistenceStatus();
   const timestamp = new Date().toISOString();
 
-  // 1. Unconfigured or invalid backend configuration
   if (backendType === 'unconfigured') {
     return {
       ready: false,
       statusCode: 503,
       operationalState: 'UNAVAILABLE',
       error: 'BACKEND_CONFIGURATION_INVALID',
-      reason: 'No valid persistence backend configured in environment.',
+      reason: 'Set JANO_LEDGER_BACKEND=postgres and configure JANO_DATABASE_URL for hosted production.',
       persistence,
-      environment: isCloudRun ? 'cloud_run' : 'local_development',
+      environment: isHosted ? 'cloud_run' : 'local_development',
       timestamp,
     };
   }
 
-  // 2. Cloud Run environment checks
-  if (isCloudRun) {
-    if (backendType === 'file') {
+  if (backendType === 'postgres') {
+    if (!isBackendReady()) {
+      const initError = getBackendInitError();
       return {
         ready: false,
         statusCode: 503,
-        operationalState: 'NORMAL',
-        error: 'PERSISTENCE_NOT_DURABLE_FOR_CLOUD_RUN',
-        reason: 'Server is not ready to serve authoritative traffic on Cloud Run: shared durable persistence backend is unconfigured. Instance-local filesystem persistence is ephemeral and unsafe for multi-instance replication.',
+        operationalState: 'UNAVAILABLE',
+        error: 'POSTGRES_BACKEND_NOT_READY',
+        reason: initError?.message || 'PostgreSQL has not completed its startup readiness checks.',
         persistence,
-        environment: 'cloud_run',
+        environment: isHosted ? 'cloud_run' : 'local_development',
         timestamp,
       };
     }
-
-    if (backendType === 'firestore') {
-      return {
-        ready: false,
-        statusCode: 503,
-        operationalState: 'NORMAL',
-        error: 'FIRESTORE_MIGRATION_PENDING',
-        reason: 'Cloud Firestore backend is configured but operational data migration has not been completed and cutover is unauthorized. Synchronization traffic remains blocked pending Stage 3.2.5.8.1.14.',
-        persistence,
-        environment: 'cloud_run',
-        timestamp,
-      };
-    }
+    return {
+      ready: true,
+      statusCode: 200,
+      operationalState: 'NORMAL',
+      reason: 'Shared PostgreSQL persistence is initialized and accepting authorized operations.',
+      persistence,
+      environment: isHosted ? 'cloud_run' : 'local_development',
+      timestamp,
+    };
   }
 
-  // 3. Firestore in local development mode: migration is pending
-  if (backendType === 'firestore') {
+  if (isHosted) {
     return {
       ready: false,
       statusCode: 503,
-      operationalState: 'NORMAL',
-      error: 'FIRESTORE_MIGRATION_PENDING',
-      reason: 'Cloud Firestore backend is configured but operational data migration has not been completed and cutover is unauthorized. Synchronization traffic remains blocked pending Stage 3.2.5.8.1.14.',
+      operationalState: 'UNAVAILABLE',
+      error: 'PERSISTENCE_NOT_DURABLE_FOR_CLOUD_RUN',
+      reason: 'Local filesystem persistence is ephemeral and unsafe for multi-instance replication; hosted production requires shared PostgreSQL persistence.',
       persistence,
-      environment: 'local_development',
+      environment: 'cloud_run',
       timestamp,
     };
   }
 
-  // 4. File backend in local development
   let operationalState = 'NORMAL';
   try {
     operationalState = serverLedger.getOperationalState();
   } catch {
     operationalState = 'NORMAL';
   }
-
-  if (operationalState === 'RECOVERY_REQUIRED') {
-    return {
-      ready: false,
-      statusCode: 503,
-      operationalState,
-      error: 'LEDGER_RECOVERY_REQUIRED',
-      reason: 'Authoritative server ledger was restored from backup or unverified journal. Administrative reconciliation required before serving traffic.',
-      persistence,
-      environment: 'local_development',
-      timestamp,
-    };
-  }
-
-  if (operationalState === 'RECOVERY_BLOCKED') {
-    return {
-      ready: false,
-      statusCode: 503,
-      operationalState,
-      error: 'LEDGER_RECOVERY_BLOCKED',
-      reason: 'Authoritative server ledger is corrupted and backup is unrecoverable. System mutations blocked.',
-      persistence,
-      environment: 'local_development',
-      timestamp,
-    };
-  }
-
   if (operationalState !== 'NORMAL') {
     return {
       ready: false,
       statusCode: 503,
       operationalState,
-      error: 'LEDGER_INITIALIZING',
-      reason: `Server ledger is in ${operationalState} state.`,
+      error: operationalState === 'RECOVERY_REQUIRED' ? 'LEDGER_RECOVERY_REQUIRED' : 'LEDGER_RECOVERY_BLOCKED',
+      reason: 'The local development ledger requires operator reconciliation before serving traffic.',
       persistence,
       environment: 'local_development',
       timestamp,
     };
   }
-
-  // Healthy local development environment
   return {
     ready: true,
     statusCode: 200,
@@ -213,35 +178,23 @@ export function evaluateServerReadiness(): ReadinessResult {
  * preventing split-brain commits, lost sync events, or divergent ledger reads.
  */
 export function guardCloudRunSyncPersistence(req: Request, res: Response, next: NextFunction): void {
-  if (isCloudRunEnvironment()) {
-    const persistence = getPersistenceStatus();
-    if (!persistence.cloudRunSafe) {
-      const isPush = req.method === 'POST' && req.path.includes('/push');
-      if (isPush) {
-        res.status(503).json({
-          status: 'error',
-          error: 'UNSAFE_CLOUD_RUN_PERSISTENCE',
-          code: 'PERSISTENCE_NOT_SHARED_DURABLE',
-          message: 'Authoritative synchronization push rejected: Cloud Run deployment detected without shared durable persistence backend. Instance-local filesystem persistence cannot safely commit synchronization events across stateless/multi-instance Cloud Run containers.',
-          receivedAt: new Date().toISOString(),
-          processedCount: 0,
-          acknowledgedEventIds: [],
-          duplicateEventIds: [],
-          rejectedEvents: [],
-          conflicts: [],
-        });
-        return;
-      }
-
-      res.status(503).json({
-        error: 'UNSAFE_CLOUD_RUN_PERSISTENCE',
-        code: 'PERSISTENCE_NOT_SHARED_DURABLE',
-        message: 'Authoritative synchronization operation rejected: Cloud Run deployment detected without shared durable persistence backend. Cursors and deltas cannot be safely served from instance-local filesystem storage.',
-        path: req.path,
-        timestamp: new Date().toISOString(),
-      });
-      return;
-    }
+  if (!isCloudRunEnvironment()) {
+    next();
+    return;
   }
-  next();
+  const persistence = getPersistenceStatus();
+  if (persistence.type === 'cloud_sql_postgres' && persistence.cloudRunSafe) {
+    next();
+    return;
+  }
+  res.status(503).json({
+    status: 'error',
+    error: 'UNSAFE_CLOUD_RUN_PERSISTENCE',
+    code: 'PERSISTENCE_NOT_SHARED_DURABLE',
+    message: 'Local filesystem persistence is ephemeral and unsafe for multi-instance replication. Hosted synchronization requires a ready shared PostgreSQL backend.',
+    path: req.path,
+    processedCount: 0,
+    acknowledgedEventIds: [],
+    timestamp: new Date().toISOString(),
+  });
 }

@@ -1,24 +1,8 @@
 /**
- * Jano Health - Persistent Firestore Tenant, Facility & User Authorization Directory
- * 
- * Server-authoritative directory service governing access control:
- * - Canonical Collections:
- *   - directory_tenants/{tenantId}
- *   - directory_facilities/{facilityId}
- *   - directory_users/{uid}
- *   - directory_users/{uid}/tenant_memberships/{tenantId}
- *   - directory_users/{uid}/tenant_memberships/{tenantId}/facility_memberships/{facilityId}
- * 
- * Strict Security Invariants:
- * 1. Zero trust: Account existence does not grant access.
- * 2. Active status required at account, tenant, tenant membership, and facility membership levels.
- * 3. Exact tenant matching: Facility must be owned by the authenticated tenant.
- * 4. Cross-facility access strictly requires authoritative 'sync:cross_facility' capability.
- * 5. Fail-closed: Missing directory documents reject requests immediately. No default tenant or facility fallback.
- * 6. Transactional integrity: Supports read-before-write validation inside Firestore transactions.
+ * Jano Health - PostgreSQL Tenant, Facility & User Authorization Directory.
+ * All access decisions are server-side and fail closed when records are absent.
  */
-
-import { getFirebaseAdminApp } from './authMiddleware';
+import { getDatabasePool, type PoolClient } from './database';
 
 export interface DirectoryTenant {
   tenantId: string;
@@ -27,7 +11,6 @@ export interface DirectoryTenant {
   updatedAt: string;
   policyMetadata?: Record<string, unknown>;
 }
-
 export interface DirectoryFacility {
   facilityId: string;
   tenantId: string;
@@ -36,7 +19,6 @@ export interface DirectoryFacility {
   updatedAt: string;
   facilityMetadata?: Record<string, unknown>;
 }
-
 export interface DirectoryUserAccount {
   uid: string;
   accountStatus: 'active' | 'suspended' | 'revoked';
@@ -45,7 +27,6 @@ export interface DirectoryUserAccount {
   revocationVersion: number;
   metadata?: Record<string, unknown>;
 }
-
 export interface DirectoryTenantMembership {
   tenantId: string;
   status: 'active' | 'suspended' | 'revoked';
@@ -55,7 +36,6 @@ export interface DirectoryTenantMembership {
   createdAt: string;
   updatedAt: string;
 }
-
 export interface DirectoryFacilityMembership {
   facilityId: string;
   tenantId: string;
@@ -65,29 +45,15 @@ export interface DirectoryFacilityMembership {
   createdAt: string;
   updatedAt: string;
 }
-
 export type DirectoryDenialCode =
-  | 'UNAUTHORIZED_PRINCIPAL'
-  | 'ACCOUNT_NOT_FOUND'
-  | 'ACCOUNT_SUSPENDED'
-  | 'ACCOUNT_REVOKED'
-  | 'TENANT_IDENTITY_MISSING'
-  | 'TENANT_NOT_FOUND'
-  | 'TENANT_SUSPENDED'
-  | 'TENANT_MEMBERSHIP_MISSING'
-  | 'TENANT_MEMBERSHIP_INACTIVE'
-  | 'TENANT_MEMBERSHIP_SUSPENDED'
-  | 'TENANT_MEMBERSHIP_REVOKED'
-  | 'FACILITY_NOT_FOUND'
-  | 'FACILITY_DECOMMISSIONED'
-  | 'FACILITY_TENANT_MISMATCH'
-  | 'FACILITY_MEMBERSHIP_MISSING'
-  | 'FACILITY_MEMBERSHIP_INACTIVE'
-  | 'FACILITY_MEMBERSHIP_SUSPENDED'
-  | 'FACILITY_MEMBERSHIP_REVOKED'
-  | 'FACILITY_UNAUTHORIZED'
-  | 'CAPABILITY_DENIED'
-  | 'CROSS_FACILITY_ACCESS_DENIED'
+  | 'UNAUTHORIZED_PRINCIPAL' | 'ACCOUNT_NOT_FOUND' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_REVOKED'
+  | 'TENANT_IDENTITY_MISSING' | 'TENANT_NOT_FOUND' | 'TENANT_SUSPENDED'
+  | 'TENANT_MEMBERSHIP_MISSING' | 'TENANT_MEMBERSHIP_INACTIVE'
+  | 'TENANT_MEMBERSHIP_SUSPENDED' | 'TENANT_MEMBERSHIP_REVOKED'
+  | 'FACILITY_NOT_FOUND' | 'FACILITY_DECOMMISSIONED' | 'FACILITY_TENANT_MISMATCH'
+  | 'FACILITY_MEMBERSHIP_MISSING' | 'FACILITY_MEMBERSHIP_INACTIVE'
+  | 'FACILITY_MEMBERSHIP_SUSPENDED' | 'FACILITY_MEMBERSHIP_REVOKED'
+  | 'FACILITY_UNAUTHORIZED' | 'CAPABILITY_DENIED' | 'CROSS_FACILITY_ACCESS_DENIED'
   | 'DIRECTORY_UNAVAILABLE';
 
 export interface TenantContextResult {
@@ -98,7 +64,6 @@ export interface TenantContextResult {
   code?: DirectoryDenialCode;
   message?: string;
 }
-
 export interface FacilityAccessResult {
   authorized: boolean;
   facility?: DirectoryFacility;
@@ -106,7 +71,6 @@ export interface FacilityAccessResult {
   code?: DirectoryDenialCode;
   message?: string;
 }
-
 export interface TransactionalBatchAuthResult {
   authorized: boolean;
   code?: DirectoryDenialCode;
@@ -117,710 +81,269 @@ export interface TransactionalBatchAuthResult {
   facilityMemberships?: Map<string, DirectoryFacilityMembership>;
 }
 
+type DbRow = Record<string, any>;
+
+function mapAccount(row: DbRow): DirectoryUserAccount {
+  return {
+    uid: row.user_id,
+    accountStatus: row.account_status,
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+    revocationVersion: Number(row.revocation_version || 0),
+    metadata: row.metadata || {},
+  };
+}
+function mapTenant(row: DbRow): DirectoryTenant {
+  return {
+    tenantId: row.tenant_id,
+    status: row.status,
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+    policyMetadata: row.policy_metadata || {},
+  };
+}
+function mapFacility(row: DbRow): DirectoryFacility {
+  return {
+    facilityId: row.facility_id,
+    tenantId: row.tenant_id,
+    status: row.status,
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+    facilityMetadata: row.facility_metadata || {},
+  };
+}
+function mapTenantMembership(row: DbRow): DirectoryTenantMembership {
+  return {
+    tenantId: row.tenant_id,
+    status: row.status,
+    roles: Array.isArray(row.roles) ? row.roles : [],
+    capabilities: Array.isArray(row.capabilities) ? row.capabilities : [],
+    membershipVersion: Number(row.membership_version || 1),
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
+}
+function mapFacilityMembership(row: DbRow): DirectoryFacilityMembership {
+  return {
+    facilityId: row.facility_id,
+    tenantId: row.tenant_id,
+    status: row.status,
+    capabilities: Array.isArray(row.capabilities) ? row.capabilities : [],
+    membershipVersion: Number(row.membership_version || 1),
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
+}
+
 export class AuthorizationDirectory {
-  private db: any | null = null;
-
-  constructor(options?: { firestoreInstance?: any }) {
-    if (options?.firestoreInstance) {
-      this.db = options.firestoreInstance;
-    }
-  }
-
-  public setFirestoreInstance(db: any): void {
-    this.db = db;
-  }
-
-  private async getDb(): Promise<any> {
-    if (this.db) {
-      return this.db;
-    }
-    const app = getFirebaseAdminApp();
-    if (!app) {
-      throw new Error('FIREBASE_ADMIN_UNAVAILABLE: Firebase Admin App not initialized for Authorization Directory.');
-    }
-    const { getFirestore } = await import('firebase-admin/firestore');
-    this.db = getFirestore(app);
-    return this.db;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Account & Tenant Lookup
-  // ---------------------------------------------------------------------------
-
   public async getAccount(uid: string): Promise<DirectoryUserAccount | null> {
-    if (!uid || !uid.trim()) return null;
-    try {
-      const db = await this.getDb();
-      const doc = await db.collection('directory_users').doc(uid.trim()).get();
-      if (!doc.exists) return null;
-      return doc.data() as DirectoryUserAccount;
-    } catch (err: any) {
-      console.error(`[AuthorizationDirectory] getAccount failed for uid '${uid}':`, err?.message);
-      return null;
-    }
+    if (!uid?.trim()) return null;
+    const r = await getDatabasePool().query(
+      'SELECT user_id, account_status, created_at, updated_at, revocation_version, metadata FROM jano_users WHERE user_id = $1',
+      [uid.trim()]
+    );
+    return r.rows[0] ? mapAccount(r.rows[0]) : null;
   }
 
   public async getTenant(tenantId: string): Promise<DirectoryTenant | null> {
-    if (!tenantId || !tenantId.trim()) return null;
-    try {
-      const db = await this.getDb();
-      const doc = await db.collection('directory_tenants').doc(tenantId.trim()).get();
-      if (!doc.exists) return null;
-      return doc.data() as DirectoryTenant;
-    } catch (err: any) {
-      console.error(`[AuthorizationDirectory] getTenant failed for tenantId '${tenantId}':`, err?.message);
-      return null;
-    }
+    if (!tenantId?.trim()) return null;
+    const r = await getDatabasePool().query(
+      'SELECT tenant_id, status, created_at, updated_at, policy_metadata FROM jano_tenants WHERE tenant_id = $1',
+      [tenantId.trim()]
+    );
+    return r.rows[0] ? mapTenant(r.rows[0]) : null;
   }
 
   public async getFacility(facilityId: string): Promise<DirectoryFacility | null> {
-    if (!facilityId || !facilityId.trim()) return null;
-    try {
-      const db = await this.getDb();
-      const doc = await db.collection('directory_facilities').doc(facilityId.trim()).get();
-      if (!doc.exists) return null;
-      return doc.data() as DirectoryFacility;
-    } catch (err: any) {
-      console.error(`[AuthorizationDirectory] getFacility failed for facilityId '${facilityId}':`, err?.message);
-      return null;
-    }
+    if (!facilityId?.trim()) return null;
+    const r = await getDatabasePool().query(
+      'SELECT facility_id, tenant_id, status, created_at, updated_at, facility_metadata FROM jano_facilities WHERE facility_id = $1',
+      [facilityId.trim()]
+    );
+    return r.rows[0] ? mapFacility(r.rows[0]) : null;
   }
 
   public async getTenantMembership(uid: string, tenantId: string): Promise<DirectoryTenantMembership | null> {
     if (!uid || !tenantId) return null;
-    try {
-      const db = await this.getDb();
-      const doc = await db
-        .collection('directory_users')
-        .doc(uid.trim())
-        .collection('tenant_memberships')
-        .doc(tenantId.trim())
-        .get();
-      if (!doc.exists) return null;
-      return doc.data() as DirectoryTenantMembership;
-    } catch (err: any) {
-      console.error(`[AuthorizationDirectory] getTenantMembership failed for '${uid}/${tenantId}':`, err?.message);
-      return null;
-    }
+    const r = await getDatabasePool().query(
+      'SELECT tenant_id, status, roles, capabilities, membership_version, created_at, updated_at FROM jano_tenant_memberships WHERE user_id = $1 AND tenant_id = $2',
+      [uid.trim(), tenantId.trim()]
+    );
+    return r.rows[0] ? mapTenantMembership(r.rows[0]) : null;
   }
 
-  public async getFacilityMembership(
-    uid: string,
-    tenantId: string,
-    facilityId: string
-  ): Promise<DirectoryFacilityMembership | null> {
+  public async getFacilityMembership(uid: string, tenantId: string, facilityId: string): Promise<DirectoryFacilityMembership | null> {
     if (!uid || !tenantId || !facilityId) return null;
-    try {
-      const db = await this.getDb();
-      const doc = await db
-        .collection('directory_users')
-        .doc(uid.trim())
-        .collection('tenant_memberships')
-        .doc(tenantId.trim())
-        .collection('facility_memberships')
-        .doc(facilityId.trim())
-        .get();
-      if (!doc.exists) return null;
-      return doc.data() as DirectoryFacilityMembership;
-    } catch (err: any) {
-      console.error(`[AuthorizationDirectory] getFacilityMembership failed for '${uid}/${tenantId}/${facilityId}':`, err?.message);
-      return null;
-    }
+    const r = await getDatabasePool().query(
+      'SELECT facility_id, tenant_id, status, capabilities, membership_version, created_at, updated_at FROM jano_facility_memberships WHERE user_id = $1 AND tenant_id = $2 AND facility_id = $3',
+      [uid.trim(), tenantId.trim(), facilityId.trim()]
+    );
+    return r.rows[0] ? mapFacilityMembership(r.rows[0]) : null;
   }
 
   public async getUserTenantMemberships(uid: string): Promise<DirectoryTenantMembership[]> {
-    if (!uid || !uid.trim()) return [];
-    try {
-      const db = await this.getDb();
-      const snap = await db
-        .collection('directory_users')
-        .doc(uid.trim())
-        .collection('tenant_memberships')
-        .get();
-      const memberships: DirectoryTenantMembership[] = [];
-      snap.forEach((doc: any) => {
-        memberships.push(doc.data() as DirectoryTenantMembership);
-      });
-      return memberships;
-    } catch (err: any) {
-      console.error(`[AuthorizationDirectory] getUserTenantMemberships failed for '${uid}':`, err?.message);
-      return [];
-    }
+    if (!uid?.trim()) return [];
+    const r = await getDatabasePool().query(
+      'SELECT tenant_id, status, roles, capabilities, membership_version, created_at, updated_at FROM jano_tenant_memberships WHERE user_id = $1 ORDER BY tenant_id',
+      [uid.trim()]
+    );
+    return r.rows.map(mapTenantMembership);
   }
 
   public async getUserFacilityMemberships(uid: string, tenantId: string): Promise<DirectoryFacilityMembership[]> {
     if (!uid || !tenantId) return [];
-    try {
-      const db = await this.getDb();
-      const snap = await db
-        .collection('directory_users')
-        .doc(uid.trim())
-        .collection('tenant_memberships')
-        .doc(tenantId.trim())
-        .collection('facility_memberships')
-        .get();
-      const memberships: DirectoryFacilityMembership[] = [];
-      snap.forEach((doc: any) => {
-        memberships.push(doc.data() as DirectoryFacilityMembership);
-      });
-      return memberships;
-    } catch (err: any) {
-      console.error(`[AuthorizationDirectory] getUserFacilityMemberships failed for '${uid}/${tenantId}':`, err?.message);
-      return [];
-    }
+    const r = await getDatabasePool().query(
+      'SELECT facility_id, tenant_id, status, capabilities, membership_version, created_at, updated_at FROM jano_facility_memberships WHERE user_id = $1 AND tenant_id = $2 ORDER BY facility_id',
+      [uid.trim(), tenantId.trim()]
+    );
+    return r.rows.map(mapFacilityMembership);
   }
 
-  // ---------------------------------------------------------------------------
-  // Context & Authorization Resolution
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Resolves and validates an authenticated user's active tenant context.
-   * If explicitTenantId is provided (e.g. from validated header or token claim), validates that specific membership.
-   * If no explicitTenantId is provided, inspects active tenant memberships:
-   * - 0 memberships: Fails closed (TENANT_MEMBERSHIP_MISSING).
-   * - 1 membership: Binds that tenant.
-   * - >1 memberships: Fails closed (TENANT_IDENTITY_MISSING) requiring explicit selection.
-   */
   public async resolveActiveTenantContext(uid: string, explicitTenantId?: string): Promise<TenantContextResult> {
-    if (!uid || !uid.trim()) {
-      return {
-        authorized: false,
-        code: 'UNAUTHORIZED_PRINCIPAL',
-        message: 'Missing authenticated user identifier.',
-      };
-    }
-
+    if (!uid?.trim()) return { authorized: false, code: 'UNAUTHORIZED_PRINCIPAL', message: 'Missing authenticated user identifier.' };
     const account = await this.getAccount(uid);
-    if (!account) {
-      return {
-        authorized: false,
-        code: 'UNAUTHORIZED_PRINCIPAL',
-        message: `User account '${uid}' is not registered in the authoritative directory.`,
-      };
-    }
-
-    if (account.accountStatus === 'suspended') {
-      return {
-        authorized: false,
-        account,
-        code: 'ACCOUNT_SUSPENDED',
-        message: `User account '${uid}' is suspended. Access denied.`,
-      };
-    }
-
-    if (account.accountStatus === 'revoked') {
-      return {
-        authorized: false,
-        account,
-        code: 'ACCOUNT_REVOKED',
-        message: `User account '${uid}' is revoked. Access denied.`,
-      };
-    }
-
+    if (!account) return { authorized: false, code: 'UNAUTHORIZED_PRINCIPAL', message: 'User is not registered in the Jano directory.' };
     if (account.accountStatus !== 'active') {
       return {
-        authorized: false,
-        account,
-        code: 'UNAUTHORIZED_PRINCIPAL',
-        message: `User account '${uid}' is not active (status: ${account.accountStatus}).`,
+        authorized: false, account,
+        code: account.accountStatus === 'suspended' ? 'ACCOUNT_SUSPENDED' : account.accountStatus === 'revoked' ? 'ACCOUNT_REVOKED' : 'UNAUTHORIZED_PRINCIPAL',
+        message: 'The Jano user account is not active.',
       };
     }
 
-    let targetTenantId = explicitTenantId?.trim();
-
-    if (targetTenantId) {
-      const tenant = await this.getTenant(targetTenantId);
-      if (!tenant) {
-        return {
-          authorized: false,
-          account,
-          code: 'TENANT_NOT_FOUND',
-          message: `Tenant '${targetTenantId}' does not exist in the directory.`,
-        };
-      }
-      if (tenant.status !== 'active') {
-        return {
-          authorized: false,
-          account,
-          code: 'TENANT_SUSPENDED',
-          message: `Tenant '${targetTenantId}' is not active (status: ${tenant.status}).`,
-        };
-      }
-
-      const membership = await this.getTenantMembership(uid, targetTenantId);
-      if (!membership) {
-        return {
-          authorized: false,
-          account,
-          code: 'TENANT_MEMBERSHIP_MISSING',
-          message: `User '${uid}' has no membership in tenant '${targetTenantId}'.`,
-        };
-      }
-      if (membership.status === 'suspended') {
-        return {
-          authorized: false,
-          account,
-          code: 'TENANT_MEMBERSHIP_SUSPENDED',
-          message: `User membership in tenant '${targetTenantId}' is suspended.`,
-        };
-      }
-      if (membership.status === 'revoked') {
-        return {
-          authorized: false,
-          account,
-          code: 'TENANT_MEMBERSHIP_REVOKED',
-          message: `User membership in tenant '${targetTenantId}' is revoked.`,
-        };
-      }
+    if (explicitTenantId?.trim()) {
+      const tenantId = explicitTenantId.trim();
+      const tenant = await this.getTenant(tenantId);
+      if (!tenant) return { authorized: false, account, code: 'TENANT_NOT_FOUND', message: 'Tenant was not found.' };
+      if (tenant.status !== 'active') return { authorized: false, account, code: 'TENANT_SUSPENDED', message: 'Tenant is not active.' };
+      const membership = await this.getTenantMembership(uid, tenantId);
+      if (!membership) return { authorized: false, account, code: 'TENANT_MEMBERSHIP_MISSING', message: 'User has no membership in this tenant.' };
       if (membership.status !== 'active') {
-        return {
-          authorized: false,
-          account,
-          code: 'TENANT_MEMBERSHIP_INACTIVE',
-          message: `User membership in tenant '${targetTenantId}' is inactive.`,
-        };
+        const code = membership.status === 'suspended' ? 'TENANT_MEMBERSHIP_SUSPENDED' : membership.status === 'revoked' ? 'TENANT_MEMBERSHIP_REVOKED' : 'TENANT_MEMBERSHIP_INACTIVE';
+        return { authorized: false, account, code, message: 'Tenant membership is not active.' };
       }
-
-      return {
-        authorized: true,
-        tenantId: targetTenantId,
-        account,
-        tenantMembership: membership,
-      };
+      return { authorized: true, tenantId, account, tenantMembership: membership };
     }
 
-    // No explicit tenant provided: check active memberships
-    const allMemberships = await this.getUserTenantMemberships(uid);
-    const activeMemberships = allMemberships.filter((m) => m.status === 'active');
-
-    if (activeMemberships.length === 0) {
-      return {
-        authorized: false,
-        account,
-        code: 'TENANT_MEMBERSHIP_MISSING',
-        message: `User '${uid}' has no active tenant memberships.`,
-      };
-    }
-
-    if (activeMemberships.length > 1) {
-      return {
-        authorized: false,
-        account,
-        code: 'TENANT_IDENTITY_MISSING',
-        message: `User '${uid}' belongs to multiple tenants (${activeMemberships.map((m) => m.tenantId).join(', ')}). Explicit tenant selection is required.`,
-      };
-    }
-
-    const singleMem = activeMemberships[0]!;
-    const singleTenant = await this.getTenant(singleMem.tenantId);
-    if (!singleTenant || singleTenant.status !== 'active') {
-      return {
-        authorized: false,
-        account,
-        code: 'TENANT_SUSPENDED',
-        message: `Tenant '${singleMem.tenantId}' is not active.`,
-      };
-    }
-
-    return {
-      authorized: true,
-      tenantId: singleMem.tenantId,
-      account,
-      tenantMembership: singleMem,
-    };
+    const active = (await this.getUserTenantMemberships(uid)).filter((m) => m.status === 'active');
+    if (active.length === 0) return { authorized: false, account, code: 'TENANT_MEMBERSHIP_MISSING', message: 'User has no active tenant membership.' };
+    if (active.length > 1) return { authorized: false, account, code: 'TENANT_IDENTITY_MISSING', message: 'Select an explicit tenant before access can be granted.' };
+    const membership = active[0]!;
+    const tenant = await this.getTenant(membership.tenantId);
+    if (!tenant || tenant.status !== 'active') return { authorized: false, account, code: 'TENANT_SUSPENDED', message: 'Tenant is not active.' };
+    return { authorized: true, tenantId: tenant.tenantId, account, tenantMembership: membership };
   }
 
-  /**
-   * Validates facility access for a user within an authenticated tenant context.
-   * Checks:
-   * 1. Facility existence & active status.
-   * 2. Facility tenant ownership matches caller tenant.
-   * 3. Cross-facility capability grant OR explicit active facility membership.
-   */
-  public async validateFacilityAccess(
-    uid: string,
-    tenantId: string,
-    facilityId: string
-  ): Promise<FacilityAccessResult> {
-    if (!uid || !tenantId || !facilityId) {
-      return {
-        authorized: false,
-        code: 'FACILITY_UNAUTHORIZED',
-        message: 'uid, tenantId, and facilityId are required for facility authorization.',
-      };
-    }
-
+  public async validateFacilityAccess(uid: string, tenantId: string, facilityId: string): Promise<FacilityAccessResult> {
+    if (!uid || !tenantId || !facilityId) return { authorized: false, code: 'FACILITY_UNAUTHORIZED', message: 'User, tenant and facility are required.' };
     const facility = await this.getFacility(facilityId);
-    if (!facility) {
-      return {
-        authorized: false,
-        code: 'FACILITY_NOT_FOUND',
-        message: `Facility '${facilityId}' is not registered in the directory.`,
-      };
+    if (!facility) return { authorized: false, code: 'FACILITY_NOT_FOUND', message: 'Facility was not found in the Jano directory.' };
+    if (facility.status !== 'active') return { authorized: false, facility, code: facility.status === 'decommissioned' ? 'FACILITY_DECOMMISSIONED' : 'FACILITY_UNAUTHORIZED', message: 'Facility is not active.' };
+    if (facility.tenantId !== tenantId) return { authorized: false, facility, code: 'FACILITY_TENANT_MISMATCH', message: 'Facility belongs to a different tenant.' };
+
+    const tenantMembership = await this.getTenantMembership(uid, tenantId);
+    if (!tenantMembership || tenantMembership.status !== 'active') {
+      return { authorized: false, facility, code: 'TENANT_MEMBERSHIP_INACTIVE', message: 'Active tenant membership is required.' };
     }
 
-    if (facility.status === 'decommissioned') {
-      return {
-        authorized: false,
-        code: 'FACILITY_DECOMMISSIONED',
-        message: `Facility '${facilityId}' is decommissioned. Access denied.`,
-      };
+    const facilityMembership = await this.getFacilityMembership(uid, tenantId, facilityId);
+    if (facilityMembership && facilityMembership.status !== 'active') {
+      const code = facilityMembership.status === 'suspended' ? 'FACILITY_MEMBERSHIP_SUSPENDED' : facilityMembership.status === 'revoked' ? 'FACILITY_MEMBERSHIP_REVOKED' : 'FACILITY_MEMBERSHIP_INACTIVE';
+      return { authorized: false, facility, facilityMembership, code, message: 'An explicitly suspended or revoked facility membership blocks access, including through cross-facility capability.' };
     }
-
-    if (facility.status !== 'active') {
-      return {
-        authorized: false,
-        code: 'FACILITY_UNAUTHORIZED',
-        message: `Facility '${facilityId}' is not active (status: ${facility.status}).`,
-      };
-    }
-
-    if (facility.tenantId !== tenantId) {
-      return {
-        authorized: false,
-        code: 'FACILITY_TENANT_MISMATCH',
-        message: `Facility '${facilityId}' belongs to tenant '${facility.tenantId}', but caller is authenticated in tenant '${tenantId}'.`,
-      };
-    }
-
-    // Check tenant membership capabilities for cross-facility grant
-    const tenantMem = await this.getTenantMembership(uid, tenantId);
-    if (tenantMem && tenantMem.status === 'active' && tenantMem.capabilities.includes('sync:cross_facility')) {
-      return {
-        authorized: true,
-        facility,
-      };
-    }
-
-    // Standard facility membership required
-    const facMem = await this.getFacilityMembership(uid, tenantId, facilityId);
-    if (!facMem) {
-      return {
-        authorized: false,
-        facility,
-        code: 'FACILITY_MEMBERSHIP_MISSING',
-        message: `User '${uid}' lacks facility membership for '${facilityId}' in tenant '${tenantId}'.`,
-      };
-    }
-
-    if (facMem.status === 'suspended') {
-      return {
-        authorized: false,
-        facility,
-        code: 'FACILITY_MEMBERSHIP_SUSPENDED',
-        message: `User membership for facility '${facilityId}' is suspended.`,
-      };
-    }
-
-    if (facMem.status === 'revoked') {
-      return {
-        authorized: false,
-        facility,
-        code: 'FACILITY_MEMBERSHIP_REVOKED',
-        message: `User membership for facility '${facilityId}' is revoked.`,
-      };
-    }
-
-    if (facMem.status !== 'active') {
-      return {
-        authorized: false,
-        facility,
-        code: 'FACILITY_MEMBERSHIP_INACTIVE',
-        message: `User membership for facility '${facilityId}' is inactive.`,
-      };
-    }
-
-    return {
-      authorized: true,
-      facility,
-      facilityMembership: facMem,
-    };
+    if (facilityMembership?.status === 'active') return { authorized: true, facility, facilityMembership };
+    if (tenantMembership.capabilities.includes('sync:cross_facility')) return { authorized: true, facility };
+    return { authorized: false, facility, code: 'FACILITY_MEMBERSHIP_MISSING', message: 'Facility membership is required.' };
   }
 
   public async hasCrossFacilityCapability(uid: string, tenantId: string): Promise<boolean> {
-    if (!uid || !tenantId) return false;
-    const mem = await this.getTenantMembership(uid, tenantId);
-    if (!mem || mem.status !== 'active') return false;
-    return mem.capabilities.includes('sync:cross_facility');
+    const membership = await this.getTenantMembership(uid, tenantId);
+    return Boolean(membership?.status === 'active' && membership.capabilities.includes('sync:cross_facility'));
   }
 
   public async getActiveFacilitiesForTenant(tenantId: string): Promise<DirectoryFacility[]> {
-    if (!tenantId || !tenantId.trim()) return [];
-    try {
-      const db = await this.getDb();
-      const snap = await db.collection('directory_facilities')
-        .where('tenantId', '==', tenantId.trim())
-        .get();
-      const facilities: DirectoryFacility[] = [];
-      snap.forEach((doc: any) => {
-        const facility = doc.data() as DirectoryFacility;
-        if (facility.status === 'active' && facility.tenantId === tenantId.trim()) {
-          facilities.push(facility);
-        }
-      });
-      return facilities;
-    } catch (err: any) {
-      console.error('[AuthorizationDirectory] getActiveFacilitiesForTenant failed:', err?.message);
-      return [];
-    }
+    if (!tenantId) return [];
+    const r = await getDatabasePool().query(
+      `SELECT facility_id, tenant_id, status, created_at, updated_at, facility_metadata
+         FROM jano_facilities WHERE tenant_id = $1 AND status = 'active' ORDER BY facility_id`,
+      [tenantId]
+    );
+    return r.rows.map(mapFacility);
   }
 
   public async resolvePermittedFacilityIds(uid: string, tenantId: string): Promise<string[]> {
-    if (!uid || !tenantId) return [];
-    const isCross = await this.hasCrossFacilityCapability(uid, tenantId);
-    if (isCross) {
-      return ['*']; // Universal access within tenant
-    }
-    const memberships = await this.getUserFacilityMemberships(uid, tenantId);
-    return memberships.filter((m) => m.status === 'active').map((m) => m.facilityId);
+    if (await this.hasCrossFacilityCapability(uid, tenantId)) return ['*'];
+    return (await this.getUserFacilityMemberships(uid, tenantId))
+      .filter((m) => m.status === 'active')
+      .map((m) => m.facilityId);
   }
 
-  // ---------------------------------------------------------------------------
-  // In-Transaction Authorization Validation (ACID read-before-write)
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Executes transactional reads and validations inside an active Firestore transaction.
-   * MUST be executed in Phase 1 before any txn.set() calls.
-   * Guarantees race-free authorization against concurrent account, tenant, or membership revocations.
-   */
+  /** Must run inside the caller's PostgreSQL transaction before ledger mutations. */
   public async readAndValidateBatchAuthorization(
-    txn: any,
+    txn: PoolClient,
     uid: string,
     tenantId: string,
     facilityIds: string[]
   ): Promise<TransactionalBatchAuthResult> {
-    const db = await this.getDb();
+    const accountResult = await txn.query(
+      'SELECT user_id, account_status, created_at, updated_at, revocation_version, metadata FROM jano_users WHERE user_id = $1 FOR SHARE',
+      [uid]
+    );
+    if (!accountResult.rows[0]) return { authorized: false, code: 'UNAUTHORIZED_PRINCIPAL', reason: 'User account does not exist.' };
+    const account = mapAccount(accountResult.rows[0]);
+    if (account.accountStatus !== 'active') return { authorized: false, code: account.accountStatus === 'suspended' ? 'ACCOUNT_SUSPENDED' : 'ACCOUNT_REVOKED', reason: 'User account is not active.' };
 
-    // 1. Read User Account
-    const userRef = db.collection('directory_users').doc(uid);
-    const userSnap = await txn.get(userRef);
-    if (!userSnap.exists) {
-      return {
-        authorized: false,
-        code: 'UNAUTHORIZED_PRINCIPAL',
-        reason: `User '${uid}' account record does not exist in directory.`,
-      };
-    }
-    const account = userSnap.data() as DirectoryUserAccount;
-    if (account.accountStatus === 'suspended') {
-      return {
-        authorized: false,
-        code: 'ACCOUNT_SUSPENDED',
-        reason: `User account '${uid}' is suspended.`,
-      };
-    }
-    if (account.accountStatus === 'revoked') {
-      return {
-        authorized: false,
-        code: 'ACCOUNT_REVOKED',
-        reason: `User account '${uid}' is revoked.`,
-      };
-    }
-    if (account.accountStatus !== 'active') {
-      return {
-        authorized: false,
-        code: 'UNAUTHORIZED_PRINCIPAL',
-        reason: `User account '${uid}' is not active.`,
-      };
-    }
+    const tenantResult = await txn.query(
+      'SELECT tenant_id, status, created_at, updated_at, policy_metadata FROM jano_tenants WHERE tenant_id = $1 FOR SHARE',
+      [tenantId]
+    );
+    if (!tenantResult.rows[0]) return { authorized: false, account, code: 'TENANT_NOT_FOUND', reason: 'Tenant was not found.' };
+    const tenant = mapTenant(tenantResult.rows[0]);
+    if (tenant.status !== 'active') return { authorized: false, account, tenant, code: 'TENANT_SUSPENDED', reason: 'Tenant is not active.' };
 
-    // 2. Read Tenant
-    const tenantRef = db.collection('directory_tenants').doc(tenantId);
-    const tenantSnap = await txn.get(tenantRef);
-    if (!tenantSnap.exists) {
-      return {
-        authorized: false,
-        code: 'TENANT_NOT_FOUND',
-        reason: `Tenant '${tenantId}' does not exist in directory.`,
-      };
-    }
-    const tenant = tenantSnap.data() as DirectoryTenant;
-    if (tenant.status !== 'active') {
-      return {
-        authorized: false,
-        code: 'TENANT_SUSPENDED',
-        reason: `Tenant '${tenantId}' is not active (status: ${tenant.status}).`,
-      };
-    }
+    const tenantMembershipResult = await txn.query(
+      'SELECT tenant_id, status, roles, capabilities, membership_version, created_at, updated_at FROM jano_tenant_memberships WHERE user_id = $1 AND tenant_id = $2 FOR SHARE',
+      [uid, tenantId]
+    );
+    if (!tenantMembershipResult.rows[0]) return { authorized: false, account, tenant, code: 'TENANT_MEMBERSHIP_MISSING', reason: 'Active tenant membership is required.' };
+    const tenantMembership = mapTenantMembership(tenantMembershipResult.rows[0]);
+    if (tenantMembership.status !== 'active') return { authorized: false, account, tenant, tenantMembership, code: 'TENANT_MEMBERSHIP_INACTIVE', reason: 'Tenant membership is not active.' };
 
-    // 3. Read Tenant Membership
-    const tenantMemRef = userRef.collection('tenant_memberships').doc(tenantId);
-    const tenantMemSnap = await txn.get(tenantMemRef);
-    if (!tenantMemSnap.exists) {
-      return {
-        authorized: false,
-        code: 'TENANT_MEMBERSHIP_MISSING',
-        reason: `User '${uid}' has no membership in tenant '${tenantId}'.`,
-      };
-    }
-    const tenantMembership = tenantMemSnap.data() as DirectoryTenantMembership;
-    if (tenantMembership.status === 'suspended') {
-      return {
-        authorized: false,
-        code: 'TENANT_MEMBERSHIP_SUSPENDED',
-        reason: `User membership in tenant '${tenantId}' is suspended.`,
-      };
-    }
-    if (tenantMembership.status === 'revoked') {
-      return {
-        authorized: false,
-        code: 'TENANT_MEMBERSHIP_REVOKED',
-        reason: `User membership in tenant '${tenantId}' is revoked.`,
-      };
-    }
-    if (tenantMembership.status !== 'active') {
-      return {
-        authorized: false,
-        code: 'TENANT_MEMBERSHIP_INACTIVE',
-        reason: `User membership in tenant '${tenantId}' is inactive.`,
-      };
-    }
-
-    const hasCrossFacility = tenantMembership.capabilities.includes('sync:cross_facility');
-
-    // 4. Read each distinct facility and facility membership
-    const distinctFacilityIds = Array.from(new Set(facilityIds));
-    const facilityMembershipsMap = new Map<string, DirectoryFacilityMembership>();
-
-    for (const facId of distinctFacilityIds) {
-      const facRef = db.collection('directory_facilities').doc(facId);
-      const facSnap = await txn.get(facRef);
-      if (!facSnap.exists) {
-        return {
-          authorized: false,
-          code: 'FACILITY_NOT_FOUND',
-          reason: `Target facility '${facId}' does not exist in directory.`,
-        };
+    const facilityMemberships = new Map<string, DirectoryFacilityMembership>();
+    const crossFacility = tenantMembership.capabilities.includes('sync:cross_facility');
+    for (const facilityId of Array.from(new Set(facilityIds))) {
+      const facilityResult = await txn.query(
+        'SELECT facility_id, tenant_id, status, created_at, updated_at, facility_metadata FROM jano_facilities WHERE facility_id = $1 FOR SHARE',
+        [facilityId]
+      );
+      if (!facilityResult.rows[0]) return { authorized: false, account, tenant, tenantMembership, code: 'FACILITY_NOT_FOUND', reason: `Facility '${facilityId}' is not registered.` };
+      const facility = mapFacility(facilityResult.rows[0]);
+      if (facility.status !== 'active' || facility.tenantId !== tenantId) {
+        return { authorized: false, account, tenant, tenantMembership, code: 'FACILITY_UNAUTHORIZED', reason: `Facility '${facilityId}' is inactive or belongs to another tenant.` };
       }
-      const facData = facSnap.data() as DirectoryFacility;
-      if (facData.status === 'decommissioned') {
-        return {
-          authorized: false,
-          code: 'FACILITY_DECOMMISSIONED',
-          reason: `Target facility '${facId}' is decommissioned.`,
-        };
-      }
-      if (facData.status !== 'active') {
-        return {
-          authorized: false,
-          code: 'FACILITY_UNAUTHORIZED',
-          reason: `Target facility '${facId}' is not active (status: ${facData.status}).`,
-        };
-      }
-      if (facData.tenantId !== tenantId) {
-        return {
-          authorized: false,
-          code: 'FACILITY_TENANT_MISMATCH',
-          reason: `Target facility '${facId}' belongs to tenant '${facData.tenantId}', but transaction tenant is '${tenantId}'.`,
-        };
-      }
-
-      // If user lacks cross-facility capability, facility membership is mandatory
-      if (!hasCrossFacility) {
-        const facMemRef = tenantMemRef.collection('facility_memberships').doc(facId);
-        const facMemSnap = await txn.get(facMemRef);
-        if (!facMemSnap.exists) {
-          return {
-            authorized: false,
-            code: 'FACILITY_MEMBERSHIP_MISSING',
-            reason: `User '${uid}' lacks facility membership for '${facId}'.`,
-          };
+      const membershipResult = await txn.query(
+        'SELECT facility_id, tenant_id, status, capabilities, membership_version, created_at, updated_at FROM jano_facility_memberships WHERE user_id = $1 AND tenant_id = $2 AND facility_id = $3 FOR SHARE',
+        [uid, tenantId, facilityId]
+      );
+      if (membershipResult.rows[0]) {
+        const membership = mapFacilityMembership(membershipResult.rows[0]);
+        if (membership.status !== 'active') {
+          return { authorized: false, account, tenant, tenantMembership, code: membership.status === 'suspended' ? 'FACILITY_MEMBERSHIP_SUSPENDED' : membership.status === 'revoked' ? 'FACILITY_MEMBERSHIP_REVOKED' : 'FACILITY_MEMBERSHIP_INACTIVE', reason: `Facility membership for '${facilityId}' is not active.` };
         }
-        const facMemData = facMemSnap.data() as DirectoryFacilityMembership;
-        if (facMemData.status === 'suspended') {
-          return {
-            authorized: false,
-            code: 'FACILITY_MEMBERSHIP_SUSPENDED',
-            reason: `User facility membership for '${facId}' is suspended.`,
-          };
-        }
-        if (facMemData.status === 'revoked') {
-          return {
-            authorized: false,
-            code: 'FACILITY_MEMBERSHIP_REVOKED',
-            reason: `User facility membership for '${facId}' is revoked.`,
-          };
-        }
-        if (facMemData.status !== 'active') {
-          return {
-            authorized: false,
-            code: 'FACILITY_MEMBERSHIP_INACTIVE',
-            reason: `User facility membership for '${facId}' is inactive.`,
-          };
-        }
-        facilityMembershipsMap.set(facId, facMemData);
+        facilityMemberships.set(facilityId, membership);
+      } else if (!crossFacility) {
+        return { authorized: false, account, tenant, tenantMembership, code: 'FACILITY_MEMBERSHIP_MISSING', reason: `Facility membership for '${facilityId}' is missing.` };
       }
     }
-
-    return {
-      authorized: true,
-      account,
-      tenant,
-      tenantMembership,
-      facilityMemberships: facilityMembershipsMap,
-    };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Controlled Provisioning Helpers (Used exclusively by tests and administrative CLI)
-  // ---------------------------------------------------------------------------
-
-  public async provisionTenant(tenant: DirectoryTenant): Promise<void> {
-    const db = await this.getDb();
-    await db.collection('directory_tenants').doc(tenant.tenantId).set(tenant);
-  }
-
-  public async provisionFacility(facility: DirectoryFacility): Promise<void> {
-    const db = await this.getDb();
-    await db.collection('directory_facilities').doc(facility.facilityId).set(facility);
-  }
-
-  public async provisionUser(user: DirectoryUserAccount): Promise<void> {
-    const db = await this.getDb();
-    await db.collection('directory_users').doc(user.uid).set(user);
-  }
-
-  public async provisionTenantMembership(uid: string, membership: DirectoryTenantMembership): Promise<void> {
-    const db = await this.getDb();
-    await db
-      .collection('directory_users')
-      .doc(uid)
-      .collection('tenant_memberships')
-      .doc(membership.tenantId)
-      .set(membership);
-  }
-
-  public async provisionFacilityMembership(
-    uid: string,
-    tenantId: string,
-    membership: DirectoryFacilityMembership
-  ): Promise<void> {
-    const db = await this.getDb();
-    await db
-      .collection('directory_users')
-      .doc(uid)
-      .collection('tenant_memberships')
-      .doc(tenantId)
-      .collection('facility_memberships')
-      .doc(membership.facilityId)
-      .set(membership);
+    return { authorized: true, account, tenant, tenantMembership, facilityMemberships };
   }
 }
 
-// -----------------------------------------------------------------------------
-// Global Directory Service Singleton
-// -----------------------------------------------------------------------------
-let globalAuthorizationDirectory: AuthorizationDirectory | null = null;
-
+let singleton: AuthorizationDirectory | null = null;
 export function getAuthorizationDirectory(): AuthorizationDirectory {
-  if (!globalAuthorizationDirectory) {
-    globalAuthorizationDirectory = new AuthorizationDirectory();
-  }
-  return globalAuthorizationDirectory;
+  if (!singleton) singleton = new AuthorizationDirectory();
+  return singleton;
 }
-
-export function setAuthorizationDirectoryForTesting(dir: AuthorizationDirectory | null): void {
-  globalAuthorizationDirectory = dir;
+export function setAuthorizationDirectoryForTesting(value: AuthorizationDirectory | null): void {
+  singleton = value;
 }

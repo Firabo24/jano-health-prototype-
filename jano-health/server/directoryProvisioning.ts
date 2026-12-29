@@ -1,5 +1,5 @@
 /**
- * Jano Health - Authoritative Firestore Directory Provisioning Service
+ * Jano Health - Authoritative PostgreSQL Directory Provisioning Service
  * 
  * Production-ready administrative provisioning engine:
  * 1. Provision a tenant.
@@ -15,7 +15,7 @@
  * 11. Secure first-administrator bootstrap with environment & replay guards.
  * 
  * Security Invariants:
- * - Read-before-write inside atomic Firestore transactions.
+ * - Read-before-write inside atomic PostgreSQL transactions.
  * - Monotonic version increments (membershipVersion, revocationVersion).
  * - Comprehensive immutable audit trail (directory_audit_logs/{logId}) committed in same transaction.
  * - Strict tenant and facility boundary enforcement (anti-cross-tenant).
@@ -23,7 +23,10 @@
  * - Fails closed in production mode (no synthetic development principals).
  */
 
-import { getFirebaseAdminApp, isProductionMode } from './authMiddleware';
+import { isProductionMode } from './authMiddleware';
+import { randomUUID } from 'node:crypto';
+import { withDatabaseTransaction, getDatabasePool } from './database';
+import { hashPassword } from './passwordSecurity';
 import {
   AuthorizationDirectory,
   getAuthorizationDirectory,
@@ -107,12 +110,13 @@ export function isAuthorizedGlobalAdmin(operator: AdministrativeOperator): boole
 
 export interface AdministrativeOperator {
   userId: string;
-  provider?: 'local_development' | 'firebase_auth';
+  provider?: 'local_development' | 'jano_postgres';
   roles: string[];
   tenantId?: string;
   facilityIds?: string[];
   accountStatus?: 'active' | 'suspended' | 'revoked';
   capabilities?: string[];
+  syncCapabilities?: string[];
   isBootstrapOperator?: boolean;
 }
 
@@ -173,6 +177,8 @@ export interface ProvisionFacilityInput {
 
 export interface ProvisionUserInput {
   uid: string;
+  email: string;
+  password: string;
   metadata?: Record<string, unknown>;
   reason?: string;
 }
@@ -253,6 +259,9 @@ export interface BootstrapFirstAdminParams {
   tenantId: string;
   adminUid: string;
   adminEmail?: string;
+  adminPassword?: string;
+  firstFacilityId?: string;
+  firstFacilityMetadata?: Record<string, unknown>;
   reason?: string;
   initiatingOperator?: {
     operatorId?: string;
@@ -263,11 +272,9 @@ export interface BootstrapFirstAdminParams {
   };
 }
 
-export function resolveAuthoritativeProjectId(app?: any | null): string | undefined {
-  if (app && app.options && typeof app.options.projectId === 'string' && app.options.projectId.trim()) {
-    return app.options.projectId.trim();
-  }
-  return undefined;
+export function resolveAuthoritativeProjectId(): string | undefined {
+  const deploymentId = process.env.JANO_DEPLOYMENT_ID?.trim();
+  return deploymentId || undefined;
 }
 
 export interface BootstrapResult {
@@ -293,1711 +300,617 @@ function isValidIdentifier(id: string): boolean {
 // -----------------------------------------------------------------------------
 
 export class DirectoryProvisioningService {
-  private db: any | null = null;
   private authDirectory: AuthorizationDirectory;
   private simulatedAuditFailure = false;
-  private firebaseAuthValidator: ((uid: string) => Promise<{ exists: boolean; disabled: boolean; email?: string }>) | null = null;
-  private authoritativeProjectIdResolver: (() => string | undefined) | null = null;
+  private projectIdResolver: (() => string | undefined) | null = null;
 
-  constructor(options?: { firestoreInstance?: any; authDirectory?: AuthorizationDirectory }) {
-    if (options?.firestoreInstance) {
-      this.db = options.firestoreInstance;
-    }
+  constructor(options?: { authDirectory?: AuthorizationDirectory }) {
     this.authDirectory = options?.authDirectory || getAuthorizationDirectory();
-  }
-
-  public setFirestoreInstance(db: any): void {
-    this.db = db;
-    this.authDirectory.setFirestoreInstance(db);
   }
 
   public setSimulatedAuditFailureForTesting(enabled: boolean): void {
     this.simulatedAuditFailure = enabled;
   }
 
-  public setFirebaseAuthValidatorForTesting(
-    validator: ((uid: string) => Promise<{ exists: boolean; disabled: boolean; email?: string }>) | null
-  ): void {
-    this.firebaseAuthValidator = validator;
+  public setAuthoritativeProjectIdResolverForTesting(resolver: (() => string | undefined) | null): void {
+    this.projectIdResolver = resolver;
   }
-
-  public setAuthoritativeProjectIdResolverForTesting(
-    resolver: (() => string | undefined) | null
-  ): void {
-    this.authoritativeProjectIdResolver = resolver;
-  }
-
-  private async getDb(): Promise<any> {
-    if (this.db) {
-      return this.db;
-    }
-    const app = getFirebaseAdminApp();
-    if (!app) {
-      throw new Error('FIREBASE_ADMIN_UNAVAILABLE: Firebase Admin App not initialized for Directory Provisioning Service.');
-    }
-    const { getFirestore } = await import('firebase-admin/firestore');
-    this.db = getFirestore(app);
-    return this.db;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Operator Validation & Boundary Enforcement
-  // ---------------------------------------------------------------------------
 
   private verifyOperator(
     operator: AdministrativeOperator,
-    requiredScope: 'global' | 'tenant' | 'facility',
+    scope: 'global' | 'tenant' | 'facility',
     targetTenantId?: string,
     targetFacilityId?: string,
     targetUid?: string
   ): { valid: boolean; error?: string; message?: string } {
-    if (!operator || typeof operator !== 'object') {
-      return { valid: false, error: 'UNAUTHORIZED_OPERATOR', message: 'Missing operator credentials.' };
-    }
-
-    if (!operator.userId || !operator.userId.trim()) {
-      return { valid: false, error: 'UNAUTHORIZED_OPERATOR', message: 'Operator userId is required.' };
-    }
-
-    // Bootstrap operator has explicit single-purpose authority
-    if (operator.isBootstrapOperator) {
-      return { valid: true };
-    }
-
-    // Production mode security: strictly reject development principal fixtures
+    if (!operator?.userId?.trim()) return { valid: false, error: 'UNAUTHORIZED_OPERATOR', message: 'An authenticated operator is required.' };
     if (isProductionMode() && operator.provider === 'local_development') {
-      return {
-        valid: false,
-        error: 'DEVELOPMENT_PRINCIPALS_FORBIDDEN_IN_PRODUCTION',
-        message: 'Development credentials cannot perform directory provisioning in production mode.',
-      };
+      return { valid: false, error: 'DEVELOPMENT_PRINCIPALS_FORBIDDEN_IN_PRODUCTION', message: 'Synthetic development users cannot administer production.' };
     }
-
-    // Reject inactive accounts
     if (operator.accountStatus && operator.accountStatus !== 'active') {
-      return {
-        valid: false,
-        error: `OPERATOR_ACCOUNT_${operator.accountStatus.toUpperCase()}`,
-        message: `Operator account '${operator.userId}' is ${operator.accountStatus}. Provisioning denied.`,
-      };
+      return { valid: false, error: 'OPERATOR_ACCOUNT_INACTIVE', message: 'Operator account is not active.' };
     }
-
-    // Anti-self-provisioning / Anti-self-elevation check:
-    // Operators cannot grant themselves new memberships or change their own account status
     if (targetUid && operator.userId === targetUid) {
-      return {
-        valid: false,
-        error: 'SELF_PROVISIONING_FORBIDDEN',
-        message: 'Administrative operators are strictly prohibited from provisioning or modifying their own access.',
-      };
+      return { valid: false, error: 'SELF_PROVISIONING_FORBIDDEN', message: 'Operators cannot modify their own identity or memberships.' };
     }
 
     const roles = Array.isArray(operator.roles) ? operator.roles : [];
-    const caps = Array.isArray(operator.capabilities) ? operator.capabilities : [];
-
-    const isGlobalAdmin = roles.includes('system_administrator');
-
-    if (requiredScope === 'global') {
-      if (!isGlobalAdmin && !caps.includes('directory:provision')) {
-        return {
-          valid: false,
-          error: 'GLOBAL_ADMIN_REQUIRED',
-          message: 'Operation requires global system administrator privileges.',
-        };
-      }
-      return { valid: true };
+    const capabilities = Array.isArray(operator.capabilities)
+      ? operator.capabilities
+      : Array.isArray((operator as any).syncCapabilities) ? (operator as any).syncCapabilities : [];
+    const globalAdmin = roles.includes('system_administrator');
+    if (scope === 'global' && !globalAdmin) {
+      return { valid: false, error: 'GLOBAL_ADMIN_REQUIRED', message: 'Only an active system administrator can perform this operation.' };
     }
-
-    if (requiredScope === 'tenant') {
-      if (isGlobalAdmin && !roles.includes('tenant_administrator')) {
-        return { valid: true };
+    if (scope === 'tenant' && !globalAdmin) {
+      if (!targetTenantId || operator.tenantId !== targetTenantId ||
+          !(roles.includes('tenant_administrator') || capabilities.includes('directory:provision'))) {
+        return { valid: false, error: 'TENANT_ADMIN_REQUIRED', message: 'An authorized administrator for the target tenant is required.' };
       }
-      const isTenantAdmin =
-        roles.includes('tenant_administrator') ||
-        roles.includes('facility_administrator') ||
-        caps.includes('directory:provision');
-
-      if (!isTenantAdmin) {
-        return {
-          valid: false,
-          error: 'TENANT_ADMIN_REQUIRED',
-          message: 'Operation requires tenant administrator authority.',
-        };
-      }
-      if (targetTenantId && operator.tenantId && operator.tenantId !== targetTenantId) {
-        return {
-          valid: false,
-          error: 'CROSS_TENANT_PROVISIONING_FORBIDDEN',
-          message: `Operator belongs to tenant '${operator.tenantId}' and cannot manage tenant '${targetTenantId}'.`,
-        };
-      }
-      return { valid: true };
     }
-
-    if (requiredScope === 'facility') {
-      if (isGlobalAdmin && !roles.includes('tenant_administrator') && !roles.includes('facility_administrator')) {
-        return { valid: true };
+    if (scope === 'facility' && !globalAdmin) {
+      if (!targetTenantId || operator.tenantId !== targetTenantId ||
+          !(roles.includes('tenant_administrator') || roles.includes('facility_administrator') || capabilities.includes('directory:provision'))) {
+        return { valid: false, error: 'FACILITY_ADMIN_REQUIRED', message: 'An authorized administrator for the target facility is required.' };
       }
-      if (targetTenantId && operator.tenantId && operator.tenantId !== targetTenantId) {
-        return {
-          valid: false,
-          error: 'CROSS_TENANT_PROVISIONING_FORBIDDEN',
-          message: `Operator belongs to tenant '${operator.tenantId}' and cannot manage facility in tenant '${targetTenantId}'.`,
-        };
+      if (roles.includes('facility_administrator') && !operator.facilityIds?.includes(targetFacilityId || '')) {
+        return { valid: false, error: 'FACILITY_SCOPE_FORBIDDEN', message: 'Operator is outside the target facility scope.' };
       }
-      const isFacilityAdmin =
-        roles.includes('facility_administrator') &&
-        targetFacilityId &&
-        Array.isArray(operator.facilityIds) &&
-        operator.facilityIds.includes(targetFacilityId);
-
-      const isTenantAdmin = roles.includes('tenant_administrator');
-
-      if (!isTenantAdmin && !isFacilityAdmin) {
-        return {
-          valid: false,
-          error: 'FACILITY_ADMIN_REQUIRED',
-          message: `Operator is not authorized to manage facility '${targetFacilityId}'.`,
-        };
-      }
-      return { valid: true };
     }
-
-    return { valid: false, error: 'UNAUTHORIZED_OPERATOR', message: 'Insufficient administrative privileges.' };
+    return { valid: true };
   }
 
-  // ---------------------------------------------------------------------------
-  // 1. Provision a Tenant
-  // ---------------------------------------------------------------------------
-  public async provisionTenant(
-    operator: AdministrativeOperator,
-    input: ProvisionTenantInput
-  ): Promise<ProvisioningResult<DirectoryTenant>> {
-    const opCheck = this.verifyOperator(operator, 'global');
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
-    }
+  private async recordAudit(
+    client: import('pg').PoolClient,
+    operator: AdministrativeOperator | null,
+    action: DirectoryProvisioningOperation,
+    targetType: DirectoryAuditRecord['targetType'],
+    targetId: string,
+    tenantId: string | undefined,
+    previousState: Record<string, unknown> | null,
+    newState: Record<string, unknown> | null,
+    reason: string,
+    details: Record<string, unknown> = {}
+  ): Promise<string> {
+    if (this.simulatedAuditFailure) throw new Error('AUDIT_PERSISTENCE_FAILED: Simulated audit write failure.');
+    const logId = randomUUID();
+    await client.query(
+      `INSERT INTO jano_auth_audit_logs
+         (audit_id, actor_user_id, target_user_id, action, reason, details)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+      [logId, operator?.userId || null, targetType === 'user' ? targetId : null, action, reason,
+        JSON.stringify({ targetType, targetId, tenantId, previousState, newState, actorRoles: operator?.roles || [], ...details })]
+    );
+    return logId;
+  }
 
-    const tenantId = input.tenantId ? input.tenantId.trim() : '';
-    if (!isValidIdentifier(tenantId)) {
-      return {
-        success: false,
-        error: 'INVALID_TENANT_ID',
-        message: `Tenant ID '${tenantId}' is invalid. Must be 3-64 alphanumeric, dash, or underscore characters.`,
-      };
-    }
-
+  public async provisionTenant(operator: AdministrativeOperator, input: ProvisionTenantInput): Promise<ProvisioningResult<DirectoryTenant>> {
+    const tenantId = input.tenantId?.trim();
+    if (!isValidIdentifier(tenantId)) return { success: false, error: 'INVALID_TENANT_ID' };
+    const check = this.verifyOperator(operator, 'global');
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
+    const reason = input.reason?.trim() || 'Tenant provisioned by authorized administrator.';
     try {
-      const db = await this.getDb();
-      const tenantRef = db.collection('directory_tenants').doc(tenantId);
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const existingSnap = await txn.get(tenantRef);
-
-        let previousState: Record<string, unknown> | null = null;
-        if (existingSnap.exists) {
-          const existingData = existingSnap.data() as DirectoryTenant;
-          previousState = existingData as any;
-          if (existingData.status === 'active') {
-            // Idempotent success if active
-            return {
-              tenant: existingData,
-              isIdempotent: true,
-              auditRecord: {
-                logId: auditLogId,
-                actorUid: operator.userId,
-                actorTenantId: operator.tenantId,
-                actorRoles: operator.roles,
-                operation: 'PROVISION_TENANT',
-                targetType: 'tenant',
-                targetId: tenantId,
-                targetTenantId: tenantId,
-                previousState,
-                newState: previousState,
-                reason: input.reason || 'Idempotent tenant provision request',
-                timestamp: now,
-                status: 'SUCCESS',
-                details: { idempotent: true },
-              } as DirectoryAuditRecord,
-            };
-          } else {
-            throw new Error(`DUPLICATE_TENANT_ID:Tenant '${tenantId}' already exists with status '${existingData.status}'.`);
-          }
-        }
-
-        // --- PHASE 2: WRITES ---
-        const newTenant: DirectoryTenant = {
-          tenantId,
-          status: 'active',
-          createdAt: now,
-          updatedAt: now,
-          policyMetadata: input.policyMetadata || {},
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'PROVISION_TENANT',
-          targetType: 'tenant',
-          targetId: tenantId,
-          targetTenantId: tenantId,
-          previousState: null,
-          newState: newTenant as any,
-          reason: input.reason || 'Authoritative tenant provisioning',
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed. Rolling back transaction.');
-        }
-
-        txn.set(tenantRef, newTenant);
-        txn.set(auditRef, auditRecord);
-
-        return { tenant: newTenant, isIdempotent: false, auditRecord };
+      return await withDatabaseTransaction(async (client) => {
+        const inserted = await client.query(
+          `INSERT INTO jano_tenants (tenant_id, status, policy_metadata)
+           VALUES ($1, 'active', $2::jsonb)
+           ON CONFLICT (tenant_id) DO NOTHING
+           RETURNING tenant_id, status, created_at, updated_at, policy_metadata`,
+          [tenantId, JSON.stringify(input.policyMetadata || {})]
+        );
+        if (!inserted.rows[0]) throw new Error('TENANT_ALREADY_EXISTS');
+        const tenant = mapTenantRow(inserted.rows[0]);
+        const auditLogId = await this.recordAudit(client, operator, 'PROVISION_TENANT', 'tenant', tenantId, tenantId, null, { status: tenant.status }, reason);
+        return { success: true, data: tenant, auditLogId };
       });
-
-      return {
-        success: true,
-        data: result.tenant,
-        auditLogId,
-        message: result.isIdempotent ? 'Tenant already active (idempotent).' : 'Tenant provisioned successfully.',
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      if (msg.startsWith('DUPLICATE_TENANT_ID:')) {
-        return { success: false, error: 'DUPLICATE_TENANT_ID', message: msg.replace('DUPLICATE_TENANT_ID:', '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'TENANT_PROVISIONING_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 2. Provision a Facility Under an Existing Tenant
-  // ---------------------------------------------------------------------------
-  public async provisionFacility(
-    operator: AdministrativeOperator,
-    input: ProvisionFacilityInput
-  ): Promise<ProvisioningResult<DirectoryFacility>> {
-    const tenantId = input.tenantId ? input.tenantId.trim() : '';
-    const facilityId = input.facilityId ? input.facilityId.trim() : '';
-
-    if (!isValidIdentifier(tenantId)) {
-      return { success: false, error: 'INVALID_TENANT_ID', message: `Invalid tenantId: '${tenantId}'` };
-    }
-    if (!isValidIdentifier(facilityId)) {
-      return { success: false, error: 'INVALID_FACILITY_ID', message: `Invalid facilityId: '${facilityId}'` };
-    }
-
-    const opCheck = this.verifyOperator(operator, 'tenant', tenantId);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
-    }
-
+  public async provisionFacility(operator: AdministrativeOperator, input: ProvisionFacilityInput): Promise<ProvisioningResult<DirectoryFacility>> {
+    const facilityId = input.facilityId?.trim();
+    const tenantId = input.tenantId?.trim();
+    if (!isValidIdentifier(facilityId) || !isValidIdentifier(tenantId)) return { success: false, error: 'INVALID_IDENTIFIER' };
+    const check = this.verifyOperator(operator, 'tenant', tenantId);
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
     try {
-      const db = await this.getDb();
-      const tenantRef = db.collection('directory_tenants').doc(tenantId);
-      const facilityRef = db.collection('directory_facilities').doc(facilityId);
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const tenantSnap = await txn.get(tenantRef);
-        if (!tenantSnap.exists) {
-          throw new Error(`TENANT_NOT_FOUND:Target tenant '${tenantId}' does not exist.`);
-        }
-        const tenantData = tenantSnap.data() as DirectoryTenant;
-        if (tenantData.status !== 'active') {
-          throw new Error(`TENANT_NOT_ACTIVE:Target tenant '${tenantId}' is ${tenantData.status}.`);
-        }
-
-        const facilitySnap = await txn.get(facilityRef);
-        if (facilitySnap.exists) {
-          const existingFac = facilitySnap.data() as DirectoryFacility;
-          if (existingFac.tenantId !== tenantId) {
-            throw new Error(`DUPLICATE_FACILITY_ID:Facility '${facilityId}' already exists under tenant '${existingFac.tenantId}'.`);
-          }
-          if (existingFac.status === 'active') {
-            return { facility: existingFac, isIdempotent: true };
-          }
-          if (existingFac.status === 'decommissioned') {
-            throw new Error(`FACILITY_DECOMMISSIONED:Facility '${facilityId}' is decommissioned. Cannot overwrite.`);
-          }
-        }
-
-        // --- PHASE 2: WRITES ---
-        const newFacility: DirectoryFacility = {
-          facilityId,
-          tenantId,
-          status: 'active',
-          createdAt: now,
-          updatedAt: now,
-          facilityMetadata: input.facilityMetadata || {},
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'PROVISION_FACILITY',
-          targetType: 'facility',
-          targetId: facilityId,
-          targetTenantId: tenantId,
-          targetFacilityId: facilityId,
-          previousState: null,
-          newState: newFacility as any,
-          reason: input.reason || 'Authoritative facility provisioning',
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed.');
-        }
-
-        txn.set(facilityRef, newFacility);
-        txn.set(auditRef, auditRecord);
-
-        return { facility: newFacility, isIdempotent: false };
+      return await withDatabaseTransaction(async (client) => {
+        const tenant = await client.query("SELECT status FROM jano_tenants WHERE tenant_id = $1 FOR SHARE", [tenantId]);
+        if (!tenant.rows[0] || tenant.rows[0].status !== 'active') throw new Error('TENANT_NOT_ACTIVE');
+        const inserted = await client.query(
+          `INSERT INTO jano_facilities (facility_id, tenant_id, status, facility_metadata)
+           VALUES ($1, $2, 'active', $3::jsonb)
+           ON CONFLICT (facility_id) DO NOTHING
+           RETURNING facility_id, tenant_id, status, created_at, updated_at, facility_metadata`,
+          [facilityId, tenantId, JSON.stringify(input.facilityMetadata || {})]
+        );
+        if (!inserted.rows[0]) throw new Error('FACILITY_ALREADY_EXISTS');
+        const facility = mapFacilityRow(inserted.rows[0]);
+        const auditLogId = await this.recordAudit(client, operator, 'PROVISION_FACILITY', 'facility', facilityId, tenantId, null, { status: facility.status }, input.reason?.trim() || 'Facility provisioned.');
+        return { success: true, data: facility, auditLogId };
       });
-
-      return {
-        success: true,
-        data: result.facility,
-        auditLogId,
-        message: result.isIdempotent ? 'Facility already active (idempotent).' : 'Facility provisioned successfully.',
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['TENANT_NOT_FOUND', 'TENANT_NOT_ACTIVE', 'DUPLICATE_FACILITY_ID', 'FACILITY_DECOMMISSIONED'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'FACILITY_PROVISIONING_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 3. Provision a User Account
-  // ---------------------------------------------------------------------------
-  public async provisionUser(
-    operator: AdministrativeOperator,
-    input: ProvisionUserInput
-  ): Promise<ProvisioningResult<DirectoryUserAccount>> {
-    const uid = input.uid ? input.uid.trim() : '';
-    if (!uid) {
-      return { success: false, error: 'INVALID_UID', message: 'User uid is required.' };
+  public async provisionUser(operator: AdministrativeOperator, input: ProvisionUserInput): Promise<ProvisioningResult<DirectoryUserAccount>> {
+    const uid = input.uid?.trim();
+    const email = String(input.email || input.metadata?.email || '').trim();
+    const password = String(input.password || '');
+    if (!isValidIdentifier(uid) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { success: false, error: 'INVALID_USER_INPUT', message: 'A valid user ID and email address are required.' };
+    const check = this.verifyOperator(operator, 'global', undefined, undefined, uid);
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
+    if (!password) return { success: false, error: 'INITIAL_PASSWORD_REQUIRED', message: 'A one-time initial password is required when creating a Jano user.' };
+    const configuredPrimaryRole = input.metadata?.primaryRole;
+    if (configuredPrimaryRole !== undefined && !VALID_PROVISIONING_ROLES.includes(configuredPrimaryRole as any)) {
+      return { success: false, error: 'INVALID_PRIMARY_ROLE', message: 'metadata.primaryRole must be a recognized Jano role.' };
     }
-
-    const opCheck = this.verifyOperator(operator, 'tenant', undefined, undefined, uid);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
-    }
-
-    // Verify user exists in Firebase Authentication before creating directory user account
-    if (this.firebaseAuthValidator) {
-      const authUser = await this.firebaseAuthValidator(uid);
-      if (!authUser || !authUser.exists) {
-        return {
-          success: false,
-          error: 'FIREBASE_USER_NOT_FOUND',
-          message: `User '${uid}' does not exist in Firebase Authentication. Create the Firebase Auth identity first.`,
-        };
-      }
-      if (authUser.disabled) {
-        return {
-          success: false,
-          error: 'FIREBASE_USER_DISABLED',
-          message: `User '${uid}' is disabled in Firebase Authentication.`,
-        };
-      }
-    } else {
-      try {
-        const app = getFirebaseAdminApp();
-        if (app) {
-          const { getAuth } = await import('firebase-admin/auth');
-          const userRecord = await getAuth(app).getUser(uid);
-          if (userRecord.disabled) {
-            return {
-              success: false,
-              error: 'FIREBASE_USER_DISABLED',
-              message: `User '${uid}' is disabled in Firebase Authentication.`,
-            };
-          }
-        }
-      } catch (err: any) {
-        if (err?.code === 'auth/user-not-found') {
-          return {
-            success: false,
-            error: 'FIREBASE_USER_NOT_FOUND',
-            message: `User '${uid}' does not exist in Firebase Authentication. Create the Firebase Auth identity first.`,
-          };
-        }
-        if (isProductionMode()) {
-          return {
-            success: false,
-            error: 'FIREBASE_AUTH_VERIFICATION_FAILED',
-            message: `Failed to verify user '${uid}' in Firebase Authentication: ${err.message}`,
-          };
-        }
-      }
-    }
-
     try {
-      const db = await this.getDb();
-      const userRef = db.collection('directory_users').doc(uid);
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const userSnap = await txn.get(userRef);
-        if (userSnap.exists) {
-          const existingUser = userSnap.data() as DirectoryUserAccount;
-          if (existingUser.accountStatus === 'active') {
-            return { user: existingUser, isIdempotent: true };
-          }
-          throw new Error(`ACCOUNT_ALREADY_EXISTS:User '${uid}' exists with status '${existingUser.accountStatus}'. Use setUserAccountStatus to modify.`);
-        }
-
-        // --- PHASE 2: WRITES ---
-        const newUser: DirectoryUserAccount = {
-          uid,
-          accountStatus: 'active',
-          createdAt: now,
-          updatedAt: now,
-          revocationVersion: 1,
-          metadata: input.metadata || {},
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'PROVISION_USER',
-          targetType: 'user',
-          targetId: uid,
-          previousState: null,
-          newState: newUser as any,
-          reason: input.reason || 'Authoritative user provisioning',
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed.');
-        }
-
-        txn.set(userRef, newUser);
-        txn.set(auditRef, auditRecord);
-
-        return { user: newUser, isIdempotent: false };
+      const passwordHash = await hashPassword(password);
+      return await withDatabaseTransaction(async (client) => {
+        const inserted = await client.query(
+          `INSERT INTO jano_users (user_id, email, email_normalized, display_name, account_status, metadata)
+           VALUES ($1, $2, $3, $4, 'active', $5::jsonb)
+           ON CONFLICT (user_id) DO NOTHING
+           RETURNING user_id, account_status, created_at, updated_at, revocation_version, metadata`,
+          [uid, email, email.toLowerCase(), String(input.metadata?.displayName || input.metadata?.fullName || ''), JSON.stringify(input.metadata || {})]
+        );
+        if (!inserted.rows[0]) throw new Error('USER_ALREADY_EXISTS');
+        await client.query(
+          'INSERT INTO jano_user_credentials (user_id, password_hash) VALUES ($1, $2)',
+          [uid, passwordHash]
+        );
+        const user = mapUserRow(inserted.rows[0]);
+        const auditLogId = await this.recordAudit(client, operator, 'PROVISION_USER', 'user', uid, operator.tenantId, null, { accountStatus: user.accountStatus, email: email.toLowerCase() }, input.reason?.trim() || 'Jano user provisioned.');
+        return { success: true, data: user, auditLogId };
       });
-
-      return {
-        success: true,
-        data: result.user,
-        auditLogId,
-        message: result.isIdempotent ? 'User already active (idempotent).' : 'User account provisioned successfully.',
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['ACCOUNT_ALREADY_EXISTS'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'USER_PROVISIONING_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 4. Create an Active Tenant Membership
-  // ---------------------------------------------------------------------------
-  public async createTenantMembership(
-    operator: AdministrativeOperator,
-    input: CreateTenantMembershipInput
-  ): Promise<ProvisioningResult<DirectoryTenantMembership>> {
-    const uid = input.uid ? input.uid.trim() : '';
-    const tenantId = input.tenantId ? input.tenantId.trim() : '';
-
-    if (!uid || !tenantId) {
-      return { success: false, error: 'INVALID_INPUT', message: 'uid and tenantId are required.' };
+  public async createTenantMembership(operator: AdministrativeOperator, input: CreateTenantMembershipInput): Promise<ProvisioningResult<DirectoryTenantMembership>> {
+    const uid = input.uid?.trim();
+    const tenantId = input.tenantId?.trim();
+    if (!uid || !tenantId) return { success: false, error: 'INVALID_IDENTIFIER' };
+    const check = this.verifyOperator(operator, 'tenant', tenantId, undefined, uid);
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
+    const roles = Array.from(new Set(input.roles || []));
+    const capabilities = Array.from(new Set(input.capabilities || []));
+    if (!roles.length || roles.some((v) => !VALID_PROVISIONING_ROLES.includes(v as any)) ||
+        capabilities.some((v) => !VALID_PROVISIONING_CAPABILITIES.includes(v as any))) {
+      return { success: false, error: 'INVALID_ROLE_OR_CAPABILITY' };
     }
-
-    const opCheck = this.verifyOperator(operator, 'tenant', tenantId, undefined, uid);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
+    const globalAdmin = operator.roles.includes('system_administrator');
+    if (!globalAdmin && (roles.includes('system_administrator') || capabilities.some((c) => GLOBALLY_PRIVILEGED_CAPABILITIES.includes(c as any)))) {
+      return { success: false, error: 'PRIVILEGE_ELEVATION_FORBIDDEN' };
     }
-
-    // Role validation
-    const roles = Array.isArray(input.roles) ? input.roles : [];
-    if (roles.length === 0) {
-      return { success: false, error: 'ROLES_REQUIRED', message: 'At least one role is required.' };
-    }
-    for (const r of roles) {
-      if (!VALID_PROVISIONING_ROLES.includes(r as any)) {
-        return { success: false, error: 'INVALID_ROLE', message: `Role '${r}' is not recognized in the clinical security model.` };
-      }
-    }
-
-    // Role elevation guard: only authorized global admin can assign system_administrator
-    const isGlobalAdmin = isAuthorizedGlobalAdmin(operator);
-    if (roles.some((r) => ['system_administrator'].includes(r)) && !isGlobalAdmin) {
-      return {
-        success: false,
-        error: 'PRIVILEGE_ELEVATION_FORBIDDEN',
-        message: 'Only authorized global system administrators can grant global administrative role (system_administrator).',
-      };
-    }
-
-    // Capability validation
-    const capabilities = Array.isArray(input.capabilities) ? input.capabilities : [];
-    for (const c of capabilities) {
-      if (!VALID_PROVISIONING_CAPABILITIES.includes(c as any)) {
-        return { success: false, error: 'INVALID_CAPABILITY', message: `Capability '${c}' is not recognized.` };
-      }
-    }
-
-    // Capability elevation guard: only authorized global admin can assign globally privileged capabilities
-    if (capabilities.some((c) => (GLOBALLY_PRIVILEGED_CAPABILITIES as readonly string[]).includes(c)) && !isGlobalAdmin) {
-      return {
-        success: false,
-        error: 'CAPABILITY_ELEVATION_FORBIDDEN',
-        message: `Only authorized global system administrators can grant globally privileged capabilities (${GLOBALLY_PRIVILEGED_CAPABILITIES.join(', ')}).`,
-      };
-    }
-
     try {
-      const db = await this.getDb();
-      const userRef = db.collection('directory_users').doc(uid);
-      const tenantRef = db.collection('directory_tenants').doc(tenantId);
-      const memRef = userRef.collection('tenant_memberships').doc(tenantId);
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const userSnap = await txn.get(userRef);
-        if (!userSnap.exists) {
-          throw new Error(`USER_NOT_FOUND:User '${uid}' does not exist.`);
+      return await withDatabaseTransaction(async (client) => {
+        const tenant = await client.query("SELECT status FROM jano_tenants WHERE tenant_id = $1 FOR SHARE", [tenantId]);
+        const user = await client.query("SELECT account_status, metadata FROM jano_users WHERE user_id = $1 FOR SHARE", [uid]);
+        if (tenant.rows[0]?.status !== 'active') throw new Error('TENANT_NOT_ACTIVE');
+        if (user.rows[0]?.account_status !== 'active') throw new Error('USER_NOT_ACTIVE');
+        const configuredPrimaryRole = user.rows[0]?.metadata?.primaryRole;
+        if (roles.length > 1 && (!configuredPrimaryRole || !roles.includes(configuredPrimaryRole))) {
+          throw new Error('PRIMARY_ROLE_METADATA_REQUIRED');
         }
-        const userData = userSnap.data() as DirectoryUserAccount;
-        if (userData.accountStatus !== 'active') {
-          throw new Error(`ACCOUNT_${userData.accountStatus.toUpperCase()}:User '${uid}' account is ${userData.accountStatus}.`);
+        if (configuredPrimaryRole && !roles.includes(configuredPrimaryRole)) {
+          throw new Error('PRIMARY_ROLE_NOT_IN_MEMBERSHIP');
         }
-
-        const tenantSnap = await txn.get(tenantRef);
-        if (!tenantSnap.exists) {
-          throw new Error(`TENANT_NOT_FOUND:Tenant '${tenantId}' does not exist.`);
-        }
-        const tenantData = tenantSnap.data() as DirectoryTenant;
-        if (tenantData.status !== 'active') {
-          throw new Error(`TENANT_NOT_ACTIVE:Tenant '${tenantId}' is ${tenantData.status}.`);
-        }
-
-        const memSnap = await txn.get(memRef);
-        if (memSnap.exists) {
-          throw new Error(`DUPLICATE_MEMBERSHIP:Tenant membership already exists for '${uid}/${tenantId}'. Use updateMembership.`);
-        }
-
-        // --- PHASE 2: WRITES ---
-        const newMembership: DirectoryTenantMembership = {
-          tenantId,
-          status: 'active',
-          roles,
-          capabilities,
-          membershipVersion: 1,
-          createdAt: now,
-          updatedAt: now,
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'CREATE_TENANT_MEMBERSHIP',
-          targetType: 'tenant_membership',
-          targetId: `${uid}/${tenantId}`,
-          targetTenantId: tenantId,
-          previousState: null,
-          newState: newMembership as any,
-          reason: input.reason || 'Authoritative tenant membership assignment',
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed.');
-        }
-
-        txn.set(memRef, newMembership);
-        txn.set(auditRef, auditRecord);
-
-        return newMembership;
+        const inserted = await client.query(
+          `INSERT INTO jano_tenant_memberships (user_id, tenant_id, status, roles, capabilities)
+           VALUES ($1, $2, 'active', $3::text[], $4::text[])
+           ON CONFLICT (user_id, tenant_id) DO NOTHING
+           RETURNING tenant_id, status, roles, capabilities, membership_version, created_at, updated_at`,
+          [uid, tenantId, roles, capabilities]
+        );
+        if (!inserted.rows[0]) throw new Error('TENANT_MEMBERSHIP_ALREADY_EXISTS');
+        const membership = mapTenantMembershipRow(inserted.rows[0]);
+        const auditLogId = await this.recordAudit(client, operator, 'CREATE_TENANT_MEMBERSHIP', 'tenant_membership', uid, tenantId, null, { roles, capabilities }, input.reason?.trim() || 'Tenant membership created.');
+        return { success: true, data: membership, auditLogId };
       });
-
-      return {
-        success: true,
-        data: result,
-        auditLogId,
-        message: 'Tenant membership created successfully.',
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['USER_NOT_FOUND', 'ACCOUNT_SUSPENDED', 'ACCOUNT_REVOKED', 'TENANT_NOT_FOUND', 'TENANT_NOT_ACTIVE', 'DUPLICATE_MEMBERSHIP'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'TENANT_MEMBERSHIP_CREATE_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 5. Create an Active Facility Membership
-  // ---------------------------------------------------------------------------
-  public async createFacilityMembership(
-    operator: AdministrativeOperator,
-    input: CreateFacilityMembershipInput
-  ): Promise<ProvisioningResult<DirectoryFacilityMembership>> {
-    const uid = input.uid ? input.uid.trim() : '';
-    const tenantId = input.tenantId ? input.tenantId.trim() : '';
-    const facilityId = input.facilityId ? input.facilityId.trim() : '';
-
-    if (!uid || !tenantId || !facilityId) {
-      return { success: false, error: 'INVALID_INPUT', message: 'uid, tenantId, and facilityId are required.' };
-    }
-
-    const opCheck = this.verifyOperator(operator, 'facility', tenantId, facilityId, uid);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
-    }
-
-    const isGlobalAdmin = isAuthorizedGlobalAdmin(operator);
-    const capabilities = Array.isArray(input.capabilities) ? input.capabilities : ['sync:facility'];
-    for (const c of capabilities) {
-      if (!VALID_PROVISIONING_CAPABILITIES.includes(c as any)) {
-        return { success: false, error: 'INVALID_CAPABILITY', message: `Capability '${c}' is not recognized.` };
-      }
-    }
-
-    // Capability elevation guard: only authorized global admin can assign globally privileged capabilities
-    if (capabilities.some((c) => (GLOBALLY_PRIVILEGED_CAPABILITIES as readonly string[]).includes(c)) && !isGlobalAdmin) {
-      return {
-        success: false,
-        error: 'CAPABILITY_ELEVATION_FORBIDDEN',
-        message: `Only authorized global system administrators can grant globally privileged capabilities (${GLOBALLY_PRIVILEGED_CAPABILITIES.join(', ')}).`,
-      };
-    }
-
+  public async createFacilityMembership(operator: AdministrativeOperator, input: CreateFacilityMembershipInput): Promise<ProvisioningResult<DirectoryFacilityMembership>> {
+    const uid = input.uid?.trim();
+    const tenantId = input.tenantId?.trim();
+    const facilityId = input.facilityId?.trim();
+    const check = this.verifyOperator(operator, 'facility', tenantId, facilityId, uid);
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
+    const capabilities = Array.from(new Set(input.capabilities || []));
+    if (capabilities.some((v) => !VALID_PROVISIONING_CAPABILITIES.includes(v as any))) return { success: false, error: 'INVALID_CAPABILITY' };
     try {
-      const db = await this.getDb();
-      const userRef = db.collection('directory_users').doc(uid);
-      const tenantRef = db.collection('directory_tenants').doc(tenantId);
-      const facilityRef = db.collection('directory_facilities').doc(facilityId);
-      const tenantMemRef = userRef.collection('tenant_memberships').doc(tenantId);
-      const facMemRef = tenantMemRef.collection('facility_memberships').doc(facilityId);
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const userSnap = await txn.get(userRef);
-        if (!userSnap.exists) {
-          throw new Error(`USER_NOT_FOUND:User '${uid}' does not exist.`);
-        }
-        const userData = userSnap.data() as DirectoryUserAccount;
-        if (userData.accountStatus !== 'active') {
-          throw new Error(`ACCOUNT_${userData.accountStatus.toUpperCase()}:User '${uid}' account is ${userData.accountStatus}.`);
-        }
-
-        const tenantSnap = await txn.get(tenantRef);
-        if (!tenantSnap.exists) {
-          throw new Error(`TENANT_NOT_FOUND:Tenant '${tenantId}' does not exist.`);
-        }
-
-        const facilitySnap = await txn.get(facilityRef);
-        if (!facilitySnap.exists) {
-          throw new Error(`FACILITY_NOT_FOUND:Facility '${facilityId}' does not exist.`);
-        }
-        const facilityData = facilitySnap.data() as DirectoryFacility;
-        if (facilityData.status === 'decommissioned') {
-          throw new Error(`FACILITY_DECOMMISSIONED:Facility '${facilityId}' is decommissioned.`);
-        }
-        if (facilityData.status !== 'active') {
-          throw new Error(`FACILITY_NOT_ACTIVE:Facility '${facilityId}' is ${facilityData.status}.`);
-        }
-        if (facilityData.tenantId !== tenantId) {
-          throw new Error(`FACILITY_TENANT_MISMATCH:Facility '${facilityId}' belongs to tenant '${facilityData.tenantId}', but membership targets '${tenantId}'.`);
-        }
-
-        const tenantMemSnap = await txn.get(tenantMemRef);
-        if (!tenantMemSnap.exists) {
-          throw new Error(`TENANT_MEMBERSHIP_MISSING:User '${uid}' lacks tenant membership for '${tenantId}'.`);
-        }
-        const tenantMemData = tenantMemSnap.data() as DirectoryTenantMembership;
-        if (tenantMemData.status !== 'active') {
-          throw new Error(`TENANT_MEMBERSHIP_${tenantMemData.status.toUpperCase()}:User tenant membership is ${tenantMemData.status}.`);
-        }
-
-        const facMemSnap = await txn.get(facMemRef);
-        if (facMemSnap.exists) {
-          throw new Error(`DUPLICATE_MEMBERSHIP:Facility membership already exists for '${uid}/${facilityId}'. Use updateMembership.`);
-        }
-
-        // --- PHASE 2: WRITES ---
-        const newFacMembership: DirectoryFacilityMembership = {
-          facilityId,
-          tenantId,
-          status: 'active',
-          capabilities,
-          membershipVersion: 1,
-          createdAt: now,
-          updatedAt: now,
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'CREATE_FACILITY_MEMBERSHIP',
-          targetType: 'facility_membership',
-          targetId: `${uid}/${tenantId}/${facilityId}`,
-          targetTenantId: tenantId,
-          targetFacilityId: facilityId,
-          previousState: null,
-          newState: newFacMembership as any,
-          reason: input.reason || 'Authoritative facility membership assignment',
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed.');
-        }
-
-        txn.set(facMemRef, newFacMembership);
-        txn.set(auditRef, auditRecord);
-
-        return newFacMembership;
+      return await withDatabaseTransaction(async (client) => {
+        const tenantMem = await client.query("SELECT status FROM jano_tenant_memberships WHERE user_id=$1 AND tenant_id=$2 FOR SHARE", [uid, tenantId]);
+        const facility = await client.query("SELECT status, tenant_id FROM jano_facilities WHERE facility_id=$1 FOR SHARE", [facilityId]);
+        if (tenantMem.rows[0]?.status !== 'active') throw new Error('TENANT_MEMBERSHIP_NOT_ACTIVE');
+        if (facility.rows[0]?.status !== 'active' || facility.rows[0]?.tenant_id !== tenantId) throw new Error('FACILITY_TENANT_MISMATCH');
+        const inserted = await client.query(
+          `INSERT INTO jano_facility_memberships (user_id, tenant_id, facility_id, status, capabilities)
+           VALUES ($1, $2, $3, 'active', $4::text[])
+           ON CONFLICT (user_id, tenant_id, facility_id) DO NOTHING
+           RETURNING facility_id, tenant_id, status, capabilities, membership_version, created_at, updated_at`,
+          [uid, tenantId, facilityId, capabilities]
+        );
+        if (!inserted.rows[0]) throw new Error('FACILITY_MEMBERSHIP_ALREADY_EXISTS');
+        const membership = mapFacilityMembershipRow(inserted.rows[0]);
+        const auditLogId = await this.recordAudit(client, operator, 'CREATE_FACILITY_MEMBERSHIP', 'facility_membership', uid, tenantId, null, { facilityId, capabilities }, input.reason?.trim() || 'Facility membership created.');
+        return { success: true, data: membership, auditLogId };
       });
-
-      return {
-        success: true,
-        data: result,
-        auditLogId,
-        message: 'Facility membership created successfully.',
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['USER_NOT_FOUND', 'ACCOUNT_SUSPENDED', 'ACCOUNT_REVOKED', 'TENANT_NOT_FOUND', 'FACILITY_NOT_FOUND', 'FACILITY_DECOMMISSIONED', 'FACILITY_NOT_ACTIVE', 'FACILITY_TENANT_MISMATCH', 'TENANT_MEMBERSHIP_MISSING', 'TENANT_MEMBERSHIP_SUSPENDED', 'TENANT_MEMBERSHIP_REVOKED', 'DUPLICATE_MEMBERSHIP'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'FACILITY_MEMBERSHIP_CREATE_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 6. Update Membership Roles & Capabilities
-  // ---------------------------------------------------------------------------
-  public async updateMembership(
-    operator: AdministrativeOperator,
-    input: UpdateMembershipInput
-  ): Promise<ProvisioningResult<DirectoryTenantMembership | DirectoryFacilityMembership>> {
-    const uid = input.uid ? input.uid.trim() : '';
-    const tenantId = input.tenantId ? input.tenantId.trim() : '';
-    const facilityId = input.facilityId ? input.facilityId.trim() : '';
-
-    if (!uid || !tenantId) {
-      return { success: false, error: 'INVALID_INPUT', message: 'uid and tenantId are required.' };
+  public async updateMembership(operator: AdministrativeOperator, input: UpdateMembershipInput): Promise<ProvisioningResult> {
+    const { type, uid, tenantId, facilityId } = input;
+    const check = this.verifyOperator(operator, type === 'facility' ? 'facility' : 'tenant', tenantId, facilityId, uid);
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
+    const globalAdmin = operator.roles.includes('system_administrator');
+    const roles = input.roles ? Array.from(new Set(input.roles)) : undefined;
+    const capabilities = input.capabilities ? Array.from(new Set(input.capabilities)) : undefined;
+    if (roles?.some((v) => !VALID_PROVISIONING_ROLES.includes(v as any)) ||
+        capabilities?.some((v) => !VALID_PROVISIONING_CAPABILITIES.includes(v as any))) return { success: false, error: 'INVALID_ROLE_OR_CAPABILITY' };
+    if (!globalAdmin && (roles?.includes('system_administrator') || capabilities?.some((c) => GLOBALLY_PRIVILEGED_CAPABILITIES.includes(c as any)))) {
+      return { success: false, error: 'PRIVILEGE_ELEVATION_FORBIDDEN' };
     }
-
-    const scope = input.type === 'facility' ? 'facility' : 'tenant';
-    const opCheck = this.verifyOperator(operator, scope, tenantId, facilityId, uid);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
-    }
-
-    const isGlobalAdmin = isAuthorizedGlobalAdmin(operator);
-
-    if (input.roles) {
-      for (const r of input.roles) {
-        if (!VALID_PROVISIONING_ROLES.includes(r as any)) {
-          return { success: false, error: 'INVALID_ROLE', message: `Invalid role: '${r}'` };
-        }
-      }
-      if (input.roles.some((r) => ['system_administrator'].includes(r)) && !isGlobalAdmin) {
-        return {
-          success: false,
-          error: 'PRIVILEGE_ELEVATION_FORBIDDEN',
-          message: 'Only authorized global system administrators can grant global administrative role (system_administrator).',
-        };
-      }
-    }
-    if (input.capabilities) {
-      for (const c of input.capabilities) {
-        if (!VALID_PROVISIONING_CAPABILITIES.includes(c as any)) {
-          return { success: false, error: 'INVALID_CAPABILITY', message: `Invalid capability: '${c}'` };
-        }
-      }
-      if (input.capabilities.some((c) => (GLOBALLY_PRIVILEGED_CAPABILITIES as readonly string[]).includes(c)) && !isGlobalAdmin) {
-        return {
-          success: false,
-          error: 'CAPABILITY_ELEVATION_FORBIDDEN',
-          message: `Only authorized global system administrators can grant globally privileged capabilities (${GLOBALLY_PRIVILEGED_CAPABILITIES.join(', ')}).`,
-        };
-      }
-    }
-
     try {
-      const db = await this.getDb();
-      const userRef = db.collection('directory_users').doc(uid);
-      const tenantMemRef = userRef.collection('tenant_memberships').doc(tenantId);
-      const targetRef = input.type === 'facility'
-        ? tenantMemRef.collection('facility_memberships').doc(facilityId)
-        : tenantMemRef;
-
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const snap = await txn.get(targetRef);
-        if (!snap.exists) {
-          throw new Error(`MEMBERSHIP_NOT_FOUND:Target ${input.type} membership does not exist.`);
-        }
-        const existing = snap.data();
-        if (existing.status !== 'active') {
-          throw new Error(`CANNOT_UPDATE_INACTIVE_MEMBERSHIP:Membership is ${existing.status}. Reactivate first.`);
-        }
-
-        const newVersion = (existing.membershipVersion || 1) + 1;
-        const updatedRecord = {
-          ...existing,
-          roles: input.roles ? input.roles : existing.roles,
-          capabilities: input.capabilities ? input.capabilities : existing.capabilities,
-          membershipVersion: newVersion,
-          updatedAt: now,
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'UPDATE_MEMBERSHIP',
-          targetType: input.type === 'facility' ? 'facility_membership' : 'tenant_membership',
-          targetId: input.type === 'facility' ? `${uid}/${tenantId}/${facilityId}` : `${uid}/${tenantId}`,
-          targetTenantId: tenantId,
-          targetFacilityId: input.type === 'facility' ? facilityId : undefined,
-          previousState: existing,
-          newState: updatedRecord,
-          reason: input.reason || `Update ${input.type} membership`,
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed.');
-        }
-
-        txn.set(targetRef, updatedRecord);
-        txn.set(auditRef, auditRecord);
-
-        return updatedRecord;
+      return await withDatabaseTransaction(async (client) => {
+        const table = type === 'facility' ? 'jano_facility_memberships' : 'jano_tenant_memberships';
+        const where = type === 'facility'
+          ? [uid, tenantId, facilityId]
+          : [uid, tenantId];
+        const sqlWhere = type === 'facility'
+          ? 'user_id=$1 AND tenant_id=$2 AND facility_id=$3'
+          : 'user_id=$1 AND tenant_id=$2';
+        const prior = await client.query(`SELECT * FROM ${table} WHERE ${sqlWhere} FOR UPDATE`, where);
+        if (!prior.rows[0]) throw new Error('MEMBERSHIP_NOT_FOUND');
+        const oldRow = prior.rows[0];
+        const result = type === 'facility'
+          ? await client.query(
+              `UPDATE jano_facility_memberships SET
+                 capabilities = COALESCE($4::text[], capabilities),
+                 membership_version = membership_version + 1,
+                 updated_at = NOW()
+               WHERE user_id=$1 AND tenant_id=$2 AND facility_id=$3
+               RETURNING *`,
+              [uid, tenantId, facilityId, capabilities || null]
+            )
+          : await client.query(
+              `UPDATE jano_tenant_memberships SET
+                 roles = COALESCE($3::text[], roles),
+                 capabilities = COALESCE($4::text[], capabilities),
+                 membership_version = membership_version + 1,
+                 updated_at = NOW()
+               WHERE user_id=$1 AND tenant_id=$2
+               RETURNING *`,
+              [uid, tenantId, roles || null, capabilities || null]
+            );
+        const auditLogId = await this.recordAudit(client, operator, 'UPDATE_MEMBERSHIP', type === 'facility' ? 'facility_membership' : 'tenant_membership', uid, tenantId, oldRow, result.rows[0], input.reason?.trim() || 'Membership updated.');
+        return { success: true, data: result.rows[0], auditLogId };
       });
-
-      return {
-        success: true,
-        data: result,
-        auditLogId,
-        message: `${input.type} membership updated successfully.`,
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['MEMBERSHIP_NOT_FOUND', 'CANNOT_UPDATE_INACTIVE_MEMBERSHIP'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'MEMBERSHIP_UPDATE_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 7. Suspend or Revoke a User Account
-  // ---------------------------------------------------------------------------
-  public async setUserAccountStatus(
-    operator: AdministrativeOperator,
-    input: SetUserAccountStatusInput
-  ): Promise<ProvisioningResult<DirectoryUserAccount>> {
-    const uid = input.uid ? input.uid.trim() : '';
-    if (!uid) {
-      return { success: false, error: 'INVALID_UID', message: 'User uid is required.' };
-    }
-
-    if (!['active', 'suspended', 'revoked'].includes(input.newStatus)) {
-      return { success: false, error: 'INVALID_STATUS', message: `Invalid status '${input.newStatus}'.` };
-    }
-
-    if (!input.reason || !input.reason.trim()) {
-      return { success: false, error: 'REASON_REQUIRED', message: 'A justification reason is required for status changes.' };
-    }
-
-    const opCheck = this.verifyOperator(operator, 'tenant', undefined, undefined, uid);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
-    }
-
+  public async setUserAccountStatus(operator: AdministrativeOperator, input: SetUserAccountStatusInput): Promise<ProvisioningResult> {
+    const check = this.verifyOperator(operator, 'global', undefined, undefined, input.uid);
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
+    if (!['active', 'suspended', 'revoked'].includes(input.newStatus)) return { success: false, error: 'INVALID_STATUS' };
     try {
-      const db = await this.getDb();
-      const userRef = db.collection('directory_users').doc(uid);
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const userSnap = await txn.get(userRef);
-        if (!userSnap.exists) {
-          throw new Error(`USER_NOT_FOUND:User '${uid}' does not exist.`);
-        }
-        const existing = userSnap.data() as DirectoryUserAccount;
-        if (existing.accountStatus === input.newStatus) {
-          return { user: existing, isIdempotent: true };
-        }
-
-        const newRevocationVersion = (existing.revocationVersion || 1) + 1;
-        const updatedUser: DirectoryUserAccount = {
-          ...existing,
-          accountStatus: input.newStatus,
-          revocationVersion: newRevocationVersion,
-          updatedAt: now,
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'SET_USER_STATUS',
-          targetType: 'user',
-          targetId: uid,
-          previousState: existing as any,
-          newState: updatedUser as any,
-          reason: input.reason,
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed.');
-        }
-
-        txn.set(userRef, updatedUser);
-        txn.set(auditRef, auditRecord);
-
-        return { user: updatedUser, isIdempotent: false };
+      return await withDatabaseTransaction(async (client) => {
+        const prior = await client.query('SELECT * FROM jano_users WHERE user_id=$1 FOR UPDATE', [input.uid]);
+        if (!prior.rows[0]) throw new Error('USER_NOT_FOUND');
+        const updated = await client.query(
+          `UPDATE jano_users SET account_status=$2, revocation_version=revocation_version+1, updated_at=NOW()
+           WHERE user_id=$1 RETURNING *`,
+          [input.uid, input.newStatus]
+        );
+        await client.query('UPDATE jano_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL', [input.uid]);
+        const auditLogId = await this.recordAudit(client, operator, 'SET_USER_STATUS', 'user', input.uid, undefined, prior.rows[0], updated.rows[0], input.reason);
+        return { success: true, data: { uid: input.uid, accountStatus: input.newStatus }, auditLogId };
       });
-
-      return {
-        success: true,
-        data: result.user,
-        auditLogId,
-        message: result.isIdempotent ? `User account is already ${input.newStatus}.` : `User account status set to ${input.newStatus}.`,
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['USER_NOT_FOUND'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'USER_STATUS_UPDATE_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 8. Suspend or Revoke a Tenant Membership
-  // ---------------------------------------------------------------------------
-  public async setTenantMembershipStatus(
-    operator: AdministrativeOperator,
-    input: SetTenantMembershipStatusInput
-  ): Promise<ProvisioningResult<DirectoryTenantMembership>> {
-    const uid = input.uid ? input.uid.trim() : '';
-    const tenantId = input.tenantId ? input.tenantId.trim() : '';
-
-    if (!uid || !tenantId) {
-      return { success: false, error: 'INVALID_INPUT', message: 'uid and tenantId are required.' };
-    }
-    if (!['active', 'suspended', 'revoked'].includes(input.newStatus)) {
-      return { success: false, error: 'INVALID_STATUS', message: `Invalid status '${input.newStatus}'.` };
-    }
-    if (!input.reason || !input.reason.trim()) {
-      return { success: false, error: 'REASON_REQUIRED', message: 'A justification reason is required for status changes.' };
-    }
-
-    const opCheck = this.verifyOperator(operator, 'tenant', tenantId, undefined, uid);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
-    }
-
+  public async setTenantMembershipStatus(operator: AdministrativeOperator, input: SetTenantMembershipStatusInput): Promise<ProvisioningResult> {
+    const check = this.verifyOperator(operator, 'tenant', input.tenantId, undefined, input.uid);
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
+    if (!['active', 'suspended', 'revoked'].includes(input.newStatus)) return { success: false, error: 'INVALID_STATUS' };
     try {
-      const db = await this.getDb();
-      const userRef = db.collection('directory_users').doc(uid);
-      const memRef = userRef.collection('tenant_memberships').doc(tenantId);
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const memSnap = await txn.get(memRef);
-        if (!memSnap.exists) {
-          throw new Error(`MEMBERSHIP_NOT_FOUND:Tenant membership does not exist for '${uid}/${tenantId}'.`);
+      return await withDatabaseTransaction(async (client) => {
+        const prior = await client.query('SELECT * FROM jano_tenant_memberships WHERE user_id=$1 AND tenant_id=$2 FOR UPDATE', [input.uid, input.tenantId]);
+        if (!prior.rows[0]) throw new Error('MEMBERSHIP_NOT_FOUND');
+        const updated = await client.query(
+          `UPDATE jano_tenant_memberships SET status=$3, membership_version=membership_version+1, updated_at=NOW()
+           WHERE user_id=$1 AND tenant_id=$2 RETURNING *`,
+          [input.uid, input.tenantId, input.newStatus]
+        );
+        if (input.newStatus !== 'active') {
+          await client.query('UPDATE jano_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL', [input.uid]);
         }
-        const existing = memSnap.data() as DirectoryTenantMembership;
-        if (existing.status === input.newStatus) {
-          return { membership: existing, isIdempotent: true };
-        }
-
-        const newVersion = (existing.membershipVersion || 1) + 1;
-        const updatedMem: DirectoryTenantMembership = {
-          ...existing,
-          status: input.newStatus,
-          membershipVersion: newVersion,
-          updatedAt: now,
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'SET_TENANT_MEMBERSHIP_STATUS',
-          targetType: 'tenant_membership',
-          targetId: `${uid}/${tenantId}`,
-          targetTenantId: tenantId,
-          previousState: existing as any,
-          newState: updatedMem as any,
-          reason: input.reason,
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed.');
-        }
-
-        txn.set(memRef, updatedMem);
-        txn.set(auditRef, auditRecord);
-
-        return { membership: updatedMem, isIdempotent: false };
+        const auditLogId = await this.recordAudit(client, operator, 'SET_TENANT_MEMBERSHIP_STATUS', 'tenant_membership', input.uid, input.tenantId, prior.rows[0], updated.rows[0], input.reason);
+        return { success: true, data: updated.rows[0], auditLogId };
       });
-
-      return {
-        success: true,
-        data: result.membership,
-        auditLogId,
-        message: result.isIdempotent ? `Tenant membership is already ${input.newStatus}.` : `Tenant membership status set to ${input.newStatus}.`,
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['MEMBERSHIP_NOT_FOUND'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'TENANT_MEMBERSHIP_STATUS_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 9. Suspend or Revoke a Facility Membership
-  // ---------------------------------------------------------------------------
-  public async setFacilityMembershipStatus(
-    operator: AdministrativeOperator,
-    input: SetFacilityMembershipStatusInput
-  ): Promise<ProvisioningResult<DirectoryFacilityMembership>> {
-    const uid = input.uid ? input.uid.trim() : '';
-    const tenantId = input.tenantId ? input.tenantId.trim() : '';
-    const facilityId = input.facilityId ? input.facilityId.trim() : '';
-
-    if (!uid || !tenantId || !facilityId) {
-      return { success: false, error: 'INVALID_INPUT', message: 'uid, tenantId, and facilityId are required.' };
-    }
-    if (!['active', 'suspended', 'revoked'].includes(input.newStatus)) {
-      return { success: false, error: 'INVALID_STATUS', message: `Invalid status '${input.newStatus}'.` };
-    }
-    if (!input.reason || !input.reason.trim()) {
-      return { success: false, error: 'REASON_REQUIRED', message: 'A justification reason is required for status changes.' };
-    }
-
-    const opCheck = this.verifyOperator(operator, 'facility', tenantId, facilityId, uid);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
-    }
-
+  public async setFacilityMembershipStatus(operator: AdministrativeOperator, input: SetFacilityMembershipStatusInput): Promise<ProvisioningResult> {
+    const check = this.verifyOperator(operator, 'facility', input.tenantId, input.facilityId, input.uid);
+    if (!check.valid) return { success: false, error: check.error, message: check.message };
+    if (!['active', 'suspended', 'revoked'].includes(input.newStatus)) return { success: false, error: 'INVALID_STATUS' };
     try {
-      const db = await this.getDb();
-      const userRef = db.collection('directory_users').doc(uid);
-      const tenantMemRef = userRef.collection('tenant_memberships').doc(tenantId);
-      const facMemRef = tenantMemRef.collection('facility_memberships').doc(facilityId);
-      const auditLogId = `aud-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS ---
-        const memSnap = await txn.get(facMemRef);
-        if (!memSnap.exists) {
-          throw new Error(`MEMBERSHIP_NOT_FOUND:Facility membership does not exist for '${uid}/${facilityId}'.`);
+      return await withDatabaseTransaction(async (client) => {
+        const prior = await client.query('SELECT * FROM jano_facility_memberships WHERE user_id=$1 AND tenant_id=$2 AND facility_id=$3 FOR UPDATE', [input.uid, input.tenantId, input.facilityId]);
+        if (!prior.rows[0]) throw new Error('MEMBERSHIP_NOT_FOUND');
+        const updated = await client.query(
+          `UPDATE jano_facility_memberships SET status=$4, membership_version=membership_version+1, updated_at=NOW()
+           WHERE user_id=$1 AND tenant_id=$2 AND facility_id=$3 RETURNING *`,
+          [input.uid, input.tenantId, input.facilityId, input.newStatus]
+        );
+        if (input.newStatus !== 'active') {
+          await client.query('UPDATE jano_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL', [input.uid]);
         }
-        const existing = memSnap.data() as DirectoryFacilityMembership;
-        if (existing.status === input.newStatus) {
-          return { membership: existing, isIdempotent: true };
-        }
-
-        const newVersion = (existing.membershipVersion || 1) + 1;
-        const updatedMem: DirectoryFacilityMembership = {
-          ...existing,
-          status: input.newStatus,
-          membershipVersion: newVersion,
-          updatedAt: now,
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operator.userId,
-          actorTenantId: operator.tenantId,
-          actorRoles: operator.roles,
-          operation: 'SET_FACILITY_MEMBERSHIP_STATUS',
-          targetType: 'facility_membership',
-          targetId: `${uid}/${tenantId}/${facilityId}`,
-          targetTenantId: tenantId,
-          targetFacilityId: facilityId,
-          previousState: existing as any,
-          newState: updatedMem as any,
-          reason: input.reason,
-          timestamp: now,
-          status: 'SUCCESS',
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed.');
-        }
-
-        txn.set(facMemRef, updatedMem);
-        txn.set(auditRef, auditRecord);
-
-        return { membership: updatedMem, isIdempotent: false };
+        const auditLogId = await this.recordAudit(client, operator, 'SET_FACILITY_MEMBERSHIP_STATUS', 'facility_membership', input.uid, input.tenantId, prior.rows[0], updated.rows[0], input.reason);
+        return { success: true, data: updated.rows[0], auditLogId };
       });
-
-      return {
-        success: true,
-        data: result.membership,
-        auditLogId,
-        message: result.isIdempotent ? `Facility membership is already ${input.newStatus}.` : `Facility membership status set to ${input.newStatus}.`,
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['MEMBERSHIP_NOT_FOUND'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'TRANSACTION_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'FACILITY_MEMBERSHIP_STATUS_FAILED'), message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 10. Inspect Directory Records & Provisioning Status
-  // ---------------------------------------------------------------------------
-  public async inspectDirectory(
-    operator: AdministrativeOperator,
-    query: InspectDirectoryQuery = {}
-  ): Promise<ProvisioningResult<DirectoryInspectionResult>> {
-    const isGlobal = isAuthorizedGlobalAdmin(operator);
-    const isTenantAdmin = Array.isArray(operator.roles) && operator.roles.includes('tenant_administrator');
-    const isFacilityAdmin = Array.isArray(operator.roles) && operator.roles.includes('facility_administrator');
-    const permittedFacilityIds = Array.isArray(operator.facilityIds) ? operator.facilityIds : [];
-    let effectiveTenantId = query.tenantId;
-
-    if (!isGlobal) {
-      if (!operator.tenantId) {
-        return {
-          success: false,
-          error: 'UNAUTHORIZED_OPERATOR',
-          message: 'Scoped administrative operator is missing tenantId association.',
-        };
-      }
-      if (query.tenantId && query.tenantId !== operator.tenantId) {
-        return {
-          success: false,
-          error: 'CROSS_TENANT_INSPECTION_FORBIDDEN',
-          message: `Operator belongs to tenant '${operator.tenantId}' and cannot inspect tenant '${query.tenantId}'.`,
-        };
-      }
-      effectiveTenantId = operator.tenantId;
+  public async inspectDirectory(operator: AdministrativeOperator, query: InspectDirectoryQuery): Promise<ProvisioningResult<DirectoryInspectionResult>> {
+    const globalAdmin = operator?.roles?.includes('system_administrator');
+    const tenantAdmin = operator?.roles?.includes('tenant_administrator');
+    const facilityAdmin = operator?.roles?.includes('facility_administrator') && !tenantAdmin && !globalAdmin;
+    if (!operator?.userId || (!globalAdmin && !tenantAdmin && !facilityAdmin && !operator.capabilities?.includes('directory:read') && !operator.syncCapabilities?.includes('directory:read'))) {
+      return { success: false, error: 'DIRECTORY_READ_FORBIDDEN' };
     }
-
-    // Facility administrator authorization checks
-    if (!isGlobal && !isTenantAdmin && isFacilityAdmin) {
-      if (query.facilityId && !permittedFacilityIds.includes(query.facilityId)) {
-        return {
-          success: false,
-          error: 'CROSS_FACILITY_INSPECTION_FORBIDDEN',
-          message: `Operator is not authorized to inspect facility '${query.facilityId}'. Authorized facilities: ${permittedFacilityIds.join(', ')}`,
-        };
-      }
+    if (!globalAdmin && query.tenantId && operator.tenantId !== query.tenantId) {
+      return { success: false, error: 'CROSS_TENANT_INSPECTION_FORBIDDEN' };
     }
+    const tenantId = query.tenantId || operator.tenantId;
+    if (!globalAdmin && !tenantId) return { success: false, error: 'TENANT_SCOPE_REQUIRED' };
 
-    const opCheck = this.verifyOperator(operator, 'tenant', effectiveTenantId);
-    if (!opCheck.valid) {
-      return { success: false, error: opCheck.error, message: opCheck.message };
+    if (facilityAdmin) {
+      const permitted = operator.facilityIds || [];
+      if (!query.facilityId || !permitted.includes(query.facilityId)) {
+        return { success: false, error: 'FACILITY_SCOPE_REQUIRED', message: 'Facility administrators must specify a facility within their active facility memberships.' };
+      }
+      if (query.includeAuditLogs) {
+        return { success: false, error: 'FACILITY_AUDIT_SCOPE_UNAVAILABLE', message: 'Facility-scoped audit export is not enabled until facility-tagged audit records are available.' };
+      }
     }
 
     try {
-      const db = await this.getDb();
+      const pool = getDatabasePool();
       const result: DirectoryInspectionResult = {};
-
-      if (effectiveTenantId) {
-        const tenantSnap = await db.collection('directory_tenants').doc(effectiveTenantId).get();
-        result.tenant = tenantSnap.exists ? (tenantSnap.data() as DirectoryTenant) : null;
-        result.tenants = result.tenant ? [result.tenant] : [];
-      } else {
-        const tenantsSnap = await db.collection('directory_tenants').get();
-        const tenants: DirectoryTenant[] = [];
-        tenantsSnap.forEach((doc: any) => tenants.push(doc.data() as DirectoryTenant));
-        result.tenants = tenants;
+      if (!facilityAdmin) {
+        const tenantQuery = tenantId
+          ? await pool.query('SELECT * FROM jano_tenants WHERE tenant_id=$1', [tenantId])
+          : await pool.query('SELECT * FROM jano_tenants ORDER BY tenant_id');
+        if (tenantId) result.tenant = tenantQuery.rows[0] ? mapTenantRow(tenantQuery.rows[0]) : null;
+        else result.tenants = tenantQuery.rows.map(mapTenantRow);
       }
 
-      if (query.facilityId) {
-        if (!isGlobal && !isTenantAdmin && isFacilityAdmin && !permittedFacilityIds.includes(query.facilityId)) {
-          return {
-            success: false,
-            error: 'CROSS_FACILITY_INSPECTION_FORBIDDEN',
-            message: `Operator is not authorized to inspect facility '${query.facilityId}'.`,
-          };
-        }
-        const facSnap = await db.collection('directory_facilities').doc(query.facilityId).get();
-        if (facSnap.exists) {
-          const facData = facSnap.data() as DirectoryFacility;
-          if (effectiveTenantId && facData.tenantId !== effectiveTenantId) {
-            result.facility = null;
-            result.facilities = [];
-          } else {
-            result.facility = facData;
-            result.facilities = [facData];
-          }
-        } else {
-          result.facility = null;
-          result.facilities = [];
-        }
-      } else if (!isGlobal && !isTenantAdmin && isFacilityAdmin) {
-        // Scoped strictly to authorized facilities, directly querying permitted documents
-        const facilities: DirectoryFacility[] = [];
-        for (const fid of permittedFacilityIds) {
-          const fSnap = await db.collection('directory_facilities').doc(fid).get();
-          if (fSnap.exists) {
-            const fData = fSnap.data() as DirectoryFacility;
-            if (!effectiveTenantId || fData.tenantId === effectiveTenantId) {
-              facilities.push(fData);
-            }
-          }
-        }
-        result.facilities = facilities;
-      } else if (effectiveTenantId) {
-        const facsSnap = await db.collection('directory_facilities').where('tenantId', '==', effectiveTenantId).get();
-        const facilities: DirectoryFacility[] = [];
-        facsSnap.forEach((doc: any) => facilities.push(doc.data() as DirectoryFacility));
-        result.facilities = facilities;
+      if (facilityAdmin) {
+        const facility = await pool.query(
+          "SELECT * FROM jano_facilities WHERE facility_id=$1 AND tenant_id=$2 AND status='active'",
+          [query.facilityId, tenantId]
+        );
+        result.facility = facility.rows[0] ? mapFacilityRow(facility.rows[0]) : null;
+        if (!result.facility) return { success: false, error: 'FACILITY_NOT_FOUND' };
+      } else if (query.facilityId) {
+        const facility = await pool.query('SELECT * FROM jano_facilities WHERE facility_id=$1', [query.facilityId]);
+        if (facility.rows[0] && tenantId && facility.rows[0].tenant_id !== tenantId) return { success: false, error: 'CROSS_TENANT_INSPECTION_FORBIDDEN' };
+        result.facility = facility.rows[0] ? mapFacilityRow(facility.rows[0]) : null;
       } else {
-        const facsSnap = await db.collection('directory_facilities').get();
-        const facilities: DirectoryFacility[] = [];
-        facsSnap.forEach((doc: any) => facilities.push(doc.data() as DirectoryFacility));
-        result.facilities = facilities;
+        const facilities = tenantId
+          ? await pool.query('SELECT * FROM jano_facilities WHERE tenant_id=$1 ORDER BY facility_id', [tenantId])
+          : await pool.query('SELECT * FROM jano_facilities ORDER BY facility_id');
+        result.facilities = facilities.rows.map(mapFacilityRow);
       }
 
       if (query.uid) {
-        const userSnap = await db.collection('directory_users').doc(query.uid).get();
-
-        // FINDING-04: Facility administrator user account inspection isolation & anti-enumeration.
-        // Facility admins may ONLY inspect users who have an active facility membership within their authorized facilities.
-        // If the user does not exist, or has no active membership in permitted facilities, fail closed with
-        // USER_NOT_FOUND_OR_UNAUTHORIZED so external or unauthorized user presence cannot be enumerated.
-        if (!isGlobal && !isTenantAdmin && isFacilityAdmin) {
-          if (!userSnap.exists) {
-            return {
-              success: false,
-              error: 'USER_NOT_FOUND_OR_UNAUTHORIZED',
-              message: 'User not found or unauthorized for facility inspection.',
-            };
-          }
-
-          if (!effectiveTenantId) {
-            return {
-              success: false,
-              error: 'UNAUTHORIZED_OPERATOR',
-              message: 'Facility administrator must have an associated tenant ID.',
-            };
-          }
-
-          const facMemsSnap = await db
-            .collection('directory_users')
-            .doc(query.uid)
-            .collection('tenant_memberships')
-            .doc(effectiveTenantId)
-            .collection('facility_memberships')
-            .get();
-
-          const facMems: DirectoryFacilityMembership[] = [];
-          facMemsSnap.forEach((d: any) => facMems.push(d.data() as DirectoryFacilityMembership));
-
-          const targetScopeFacilities = query.facilityId ? [query.facilityId] : permittedFacilityIds;
-          const hasActiveMembershipInScope = facMems.some(
-            (fm) => targetScopeFacilities.includes(fm.facilityId) && fm.status === 'active'
+        if (facilityAdmin) {
+          const membership = await pool.query(
+            "SELECT 1 FROM jano_facility_memberships WHERE user_id=$1 AND tenant_id=$2 AND facility_id=$3 AND status='active'",
+            [query.uid, tenantId, query.facilityId]
           );
-
-          if (!hasActiveMembershipInScope) {
-            return {
-              success: false,
-              error: 'USER_NOT_FOUND_OR_UNAUTHORIZED',
-              message: 'User not found or unauthorized for facility inspection.',
-            };
+          if (!membership.rows[0] && query.uid !== operator.userId) {
+            return { success: false, error: 'FACILITY_USER_SCOPE_FORBIDDEN' };
           }
-
-          // Return data-minimized account and scoped facility memberships only
-          const rawUser = userSnap.data() as DirectoryUserAccount;
-          result.user = {
-            uid: rawUser.uid,
-            accountStatus: rawUser.accountStatus,
-            createdAt: rawUser.createdAt,
-            updatedAt: rawUser.updatedAt,
-            revocationVersion: rawUser.revocationVersion,
-          };
-          result.facilityMemberships = facMems.filter((fm) => targetScopeFacilities.includes(fm.facilityId));
-          result.tenantMemberships = []; // Never expose tenant-level memberships or roles to facility admin
+        }
+        const user = await pool.query('SELECT * FROM jano_users WHERE user_id=$1', [query.uid]);
+        result.user = user.rows[0] ? mapUserRow(user.rows[0]) : null;
+        if (facilityAdmin) {
+          const facilityMemberships = await pool.query(
+            'SELECT * FROM jano_facility_memberships WHERE user_id=$1 AND tenant_id=$2 AND facility_id=$3',
+            [query.uid, tenantId, query.facilityId]
+          );
+          result.facilityMemberships = facilityMemberships.rows.map(mapFacilityMembershipRow);
         } else {
-          result.user = userSnap.exists ? (userSnap.data() as DirectoryUserAccount) : null;
-
-          if (effectiveTenantId) {
-            const tenantMemSnap = await db
-              .collection('directory_users')
-              .doc(query.uid)
-              .collection('tenant_memberships')
-              .doc(effectiveTenantId)
-              .get();
-            result.tenantMemberships = tenantMemSnap.exists ? [tenantMemSnap.data() as DirectoryTenantMembership] : [];
-
-            const facMemsSnap = await db
-              .collection('directory_users')
-              .doc(query.uid)
-              .collection('tenant_memberships')
-              .doc(effectiveTenantId)
-              .collection('facility_memberships')
-              .get();
-            const facMems: DirectoryFacilityMembership[] = [];
-            facMemsSnap.forEach((d: any) => facMems.push(d.data() as DirectoryFacilityMembership));
-            result.facilityMemberships = facMems;
-          } else {
-            const tenantMemsSnap = await db
-              .collection('directory_users')
-              .doc(query.uid)
-              .collection('tenant_memberships')
-              .get();
-            const tenantMems: DirectoryTenantMembership[] = [];
-            tenantMemsSnap.forEach((d: any) => tenantMems.push(d.data() as DirectoryTenantMembership));
-            result.tenantMemberships = tenantMems;
-          }
+          const tenantMemberships = tenantId
+            ? await pool.query('SELECT * FROM jano_tenant_memberships WHERE user_id=$1 AND tenant_id=$2', [query.uid, tenantId])
+            : await pool.query('SELECT * FROM jano_tenant_memberships WHERE user_id=$1', [query.uid]);
+          result.tenantMemberships = tenantMemberships.rows.map(mapTenantMembershipRow);
+          const facilityMemberships = tenantId
+            ? await pool.query('SELECT * FROM jano_facility_memberships WHERE user_id=$1 AND tenant_id=$2', [query.uid, tenantId])
+            : await pool.query('SELECT * FROM jano_facility_memberships WHERE user_id=$1', [query.uid]);
+          result.facilityMemberships = facilityMemberships.rows.map(mapFacilityMembershipRow);
         }
       }
 
       if (query.includeAuditLogs) {
-        const limit = query.auditLogLimit || 50;
-        let auditQuery = db.collection('directory_audit_logs');
-        if (effectiveTenantId) {
-          auditQuery = auditQuery.where('targetTenantId', '==', effectiveTenantId);
-        }
-        if (!isGlobal && !isTenantAdmin && isFacilityAdmin) {
-          if (query.facilityId) {
-            auditQuery = auditQuery.where('targetFacilityId', '==', query.facilityId);
-          } else if (permittedFacilityIds.length === 1) {
-            auditQuery = auditQuery.where('targetFacilityId', '==', permittedFacilityIds[0]);
-          }
-        }
-        const logsSnap = await auditQuery.limit(limit).get();
-        let logs: DirectoryAuditRecord[] = [];
-        logsSnap.forEach((doc: any) => logs.push(doc.data() as DirectoryAuditRecord));
-        if (!isGlobal && !isTenantAdmin && isFacilityAdmin) {
-          logs = logs.filter((l) => l.targetFacilityId && permittedFacilityIds.includes(l.targetFacilityId));
-        }
-        result.auditLogs = logs;
+        const audit = tenantId
+          ? await pool.query("SELECT * FROM jano_auth_audit_logs WHERE details->>'tenantId'=$1 ORDER BY created_at DESC LIMIT $2", [tenantId, Math.min(query.auditLogLimit || 50, 200)])
+          : await pool.query('SELECT * FROM jano_auth_audit_logs ORDER BY created_at DESC LIMIT $1', [Math.min(query.auditLogLimit || 50, 200)]);
+        result.auditLogs = audit.rows.map((row) => ({
+          logId: row.audit_id,
+          actorUid: row.actor_user_id || '',
+          actorRoles: row.details?.actorRoles || [],
+          operation: row.action,
+          targetType: row.details?.targetType,
+          targetId: row.details?.targetId,
+          targetTenantId: row.details?.tenantId,
+          previousState: row.details?.previousState ?? null,
+          newState: row.details?.newState ?? null,
+          reason: row.reason,
+          timestamp: new Date(row.created_at).toISOString(),
+          status: 'SUCCESS' as const,
+          details: row.details || {},
+        }));
       }
 
-      return {
-        success: true,
-        data: result,
-      };
-    } catch (err: any) {
-      return { success: false, error: 'INSPECTION_FAILED', message: err.message };
+      if (facilityAdmin) {
+        const count = await pool.query(
+          "SELECT COUNT(DISTINCT user_id)::int AS count FROM jano_facility_memberships WHERE tenant_id=$1 AND facility_id=$2",
+          [tenantId, query.facilityId]
+        );
+        result.summary = { totalTenants: 0, totalFacilities: 1, totalUsers: count.rows[0].count };
+      } else {
+        const counts = await Promise.all([
+          pool.query('SELECT COUNT(*)::int AS count FROM jano_tenants'),
+          pool.query('SELECT COUNT(*)::int AS count FROM jano_facilities WHERE tenant_id = COALESCE($1, tenant_id)', [tenantId || null]),
+          pool.query('SELECT COUNT(*)::int AS count FROM jano_users u WHERE $1::text IS NULL OR EXISTS (SELECT 1 FROM jano_tenant_memberships m WHERE m.user_id=u.user_id AND m.tenant_id=$1)', [tenantId || null]),
+        ]);
+        result.summary = { totalTenants: globalAdmin ? counts[0].rows[0].count : (tenantId ? 1 : 0), totalFacilities: counts[1].rows[0].count, totalUsers: counts[2].rows[0].count };
+      }
+      return { success: true, data: result };
+    } catch (error: any) {
+      return { success: false, error: 'DIRECTORY_INSPECTION_FAILED', message: error.message };
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 11. Secure First-Administrator Bootstrap Procedure
-  // ---------------------------------------------------------------------------
-  public async bootstrapFirstAdministrator(
-    params: BootstrapFirstAdminParams
-  ): Promise<ProvisioningResult<BootstrapResult>> {
-    const { expectedProjectId, tenantId, adminUid, adminEmail, reason } = params;
-
-    if (!expectedProjectId || !expectedProjectId.trim()) {
-      return {
-        success: false,
-        error: 'EXPECTED_PROJECT_ID_REQUIRED',
-        message: 'Bootstrap requires an explicit expectedProjectId.',
-      };
+  public async bootstrapFirstAdministrator(params: BootstrapFirstAdminParams & {
+    adminPassword?: string;
+    firstFacilityId?: string;
+    firstFacilityMetadata?: Record<string, unknown>;
+  }): Promise<ProvisioningResult<BootstrapResult>> {
+    const deploymentId = this.projectIdResolver?.() || process.env.JANO_DEPLOYMENT_ID || '';
+    if (!params.expectedProjectId || !deploymentId || params.expectedProjectId !== deploymentId) {
+      return { success: false, error: 'DEPLOYMENT_IDENTITY_MISMATCH', message: 'Bootstrap requires an explicit expected deployment ID matching JANO_DEPLOYMENT_ID.' };
     }
-    if (!tenantId || !tenantId.trim()) {
-      return { success: false, error: 'TENANT_ID_REQUIRED', message: 'Bootstrap requires a valid tenantId.' };
+    if (!isValidIdentifier(params.tenantId) || !isValidIdentifier(params.adminUid) || !isValidIdentifier(String(params.firstFacilityId || ''))) {
+      return { success: false, error: 'INVALID_BOOTSTRAP_IDENTIFIER' };
     }
-    if (!adminUid || !adminUid.trim()) {
-      return { success: false, error: 'ADMIN_UID_REQUIRED', message: 'Bootstrap requires a valid adminUid.' };
+    if (!params.adminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(params.adminEmail) || !params.adminPassword) {
+      return { success: false, error: 'ADMIN_CREDENTIALS_REQUIRED', message: 'Admin email and initial password are required.' };
     }
-
-    // Authoritative target project verification guard
-    let resolvedProjectId: string | undefined;
-    if (this.authoritativeProjectIdResolver) {
-      resolvedProjectId = this.authoritativeProjectIdResolver();
-    } else {
-      const app = getFirebaseAdminApp();
-      resolvedProjectId = resolveAuthoritativeProjectId(app);
-    }
-
-    if (!resolvedProjectId || !resolvedProjectId.trim()) {
-      return {
-        success: false,
-        error: 'PROJECT_IDENTITY_UNRESOLVED',
-        message: 'Authoritative Firebase project identity cannot be resolved from Firebase Admin app.',
-      };
-    }
-
-    if (resolvedProjectId.trim() !== expectedProjectId.trim()) {
-      return {
-        success: false,
-        error: 'BOOTSTRAP_PROJECT_MISMATCH',
-        message: `Bootstrap refused: provided expectedProjectId '${expectedProjectId}' does not match authoritative active project '${resolvedProjectId}'.`,
-      };
-    }
+    if (!params.initiatingOperator?.operatorId?.trim()) return { success: false, error: 'EXECUTION_PRINCIPAL_REQUIRED' };
 
     try {
-      const db = await this.getDb();
-      if (db && typeof db.projectId === 'string' && db.projectId.trim()) {
-        if (db.projectId.trim() !== expectedProjectId.trim()) {
-          return {
-            success: false,
-            error: 'BOOTSTRAP_PROJECT_MISMATCH',
-            message: `Bootstrap refused: Firestore resource project '${db.projectId}' does not match expected project '${expectedProjectId}'.`,
-          };
-        }
-      }
+      const passwordHash = await hashPassword(params.adminPassword);
+      return await withDatabaseTransaction(async (client) => {
+        await client.query("SELECT pg_advisory_xact_lock(hashtext('jano-first-admin-bootstrap'))");
+        const marker = await client.query("SELECT state_value FROM jano_system_state WHERE state_key='bootstrap_marker' FOR UPDATE");
+        if (marker.rows[0]) throw new Error('BOOTSTRAP_ALREADY_COMPLETED');
+        // A PostgreSQL PoolClient must execute one query at a time; keep the
+        // emptiness check sequential inside the advisory-locked transaction.
+        const tenantCount = await client.query('SELECT COUNT(*)::int AS count FROM jano_tenants');
+        const userCount = await client.query('SELECT COUNT(*)::int AS count FROM jano_users');
+        const facilityCount = await client.query('SELECT COUNT(*)::int AS count FROM jano_facilities');
+        if (
+          tenantCount.rows[0].count > 0 ||
+          userCount.rows[0].count > 0 ||
+          facilityCount.rows[0].count > 0
+        ) throw new Error('BOOTSTRAP_REFUSED_DIRECTORY_NOT_EMPTY');
 
-      const bootstrapMarkerRef = db.collection('directory_system').doc('bootstrap_marker');
-      const tenantRef = db.collection('directory_tenants').doc(tenantId.trim());
-      const userRef = db.collection('directory_users').doc(adminUid.trim());
-      const tenantMemRef = userRef.collection('tenant_memberships').doc(tenantId.trim());
-      const auditLogId = `aud-bootstrap-${Date.now()}`;
-      const auditRef = db.collection('directory_audit_logs').doc(auditLogId);
-      const now = new Date().toISOString();
-
-      const operatorId = params.initiatingOperator?.operatorId || 'bootstrap_operator_adc';
-      const executionPrincipal = params.initiatingOperator?.executionPrincipal !== undefined
-        ? params.initiatingOperator.executionPrincipal
-        : 'gcp_application_default_credentials';
-      const rawVerified = Boolean(params.initiatingOperator?.executionPrincipalVerified);
-      const executionCredentialSource = params.initiatingOperator?.executionCredentialSource || 'application_default_credentials';
-      // FINDING-02: Server-side execution principal verification enforcement.
-      // Unvalidated file/env JSON metadata or unverified caller assertions MUST NOT be accepted as verified: true.
-      // Verification requires trusted internal attestation (e.g. google_iam_token_attestation or server_internal_attestation).
-      const executionPrincipalVerified = rawVerified && (
-        executionCredentialSource === 'google_iam_token_attestation' ||
-        executionCredentialSource === 'server_internal_attestation'
-      );
-
-      const result = await db.runTransaction(async (txn: any) => {
-        // --- PHASE 1: READS & CONCURRENCY / REPLAY LOCKS ---
-        const markerSnap = await txn.get(bootstrapMarkerRef);
-        if (markerSnap.exists) {
-          throw new Error('BOOTSTRAP_ALREADY_COMPLETED:Directory has already been bootstrapped.');
-        }
-
-        const tenantSnap = await txn.get(tenantRef);
-        if (tenantSnap.exists) {
-          throw new Error(`BOOTSTRAP_ALREADY_COMPLETED:Tenant '${tenantId}' already exists in directory.`);
-        }
-
-        const userSnap = await txn.get(userRef);
-        if (userSnap.exists) {
-          throw new Error(`BOOTSTRAP_ALREADY_COMPLETED:User '${adminUid}' already exists in directory.`);
-        }
-
-        // Check if ANY tenant exists (bootstrap is strictly for an uninitialized directory)
-        const allTenantsSnap = await db.collection('directory_tenants').limit(1).get();
-        let existingTenantCount = 0;
-        allTenantsSnap.forEach(() => { existingTenantCount++; });
-        if (existingTenantCount > 0) {
-          throw new Error('BOOTSTRAP_ALREADY_COMPLETED:Directory already contains provisioned tenants. Bootstrap can only run on empty directory.');
-        }
-
-        // --- PHASE 2: WRITES ---
-        const bootstrapMarker = {
-          bootstrappedAt: now,
-          rootTenantId: tenantId.trim(),
-          initialAdminUid: adminUid.trim(),
-          projectId: expectedProjectId.trim(),
-          auditLogId,
-          initiatingOperator: operatorId,
-          executionPrincipal,
-          executionPrincipalVerified,
-          executionCredentialSource,
-        };
-
-        const newTenant: DirectoryTenant = {
-          tenantId: tenantId.trim(),
-          status: 'active',
-          createdAt: now,
-          updatedAt: now,
-          policyMetadata: {
-            bootstrapped: true,
-            bootstrappedBy: operatorId,
-            initialAdminUid: adminUid.trim(),
-          },
-        };
-
-        const newAdminUser: DirectoryUserAccount = {
-          uid: adminUid.trim(),
-          accountStatus: 'active',
-          createdAt: now,
-          updatedAt: now,
-          revocationVersion: 1,
-          metadata: {
-            email: adminEmail || '',
-            bootstrapped: true,
-          },
-        };
-
-        const newTenantMembership: DirectoryTenantMembership = {
-          tenantId: tenantId.trim(),
-          status: 'active',
-          roles: ['system_administrator'],
-          capabilities: [
-            'sync:facility',
-            'sync:cross_facility',
-            'sync:manage',
-            'directory:provision',
-            'directory:read',
-          ],
-          membershipVersion: 1,
-          createdAt: now,
-          updatedAt: now,
-        };
-
-        const auditRecord: DirectoryAuditRecord = {
-          logId: auditLogId,
-          actorUid: operatorId,
-          actorIdentityVerified: false,
-          executionPrincipal,
-          executionPrincipalVerified,
-          executionCredentialSource,
-          actorTenantId: tenantId.trim(),
-          actorRoles: ['system_bootstrap_operator'],
-          operation: 'BOOTSTRAP_FIRST_ADMIN',
-          targetType: 'bootstrap',
-          targetId: `${tenantId.trim()}/${adminUid.trim()}`,
-          targetTenantId: tenantId.trim(),
-          previousState: null,
-          newState: {
-            tenant: newTenant,
-            user: newAdminUser,
-            membership: newTenantMembership,
-          },
-          reason: reason || 'Initial system administrator bootstrap via Application Default Credentials',
-          timestamp: now,
-          status: 'SUCCESS',
-          details: {
-            initiatingOperator: operatorId,
-            executionPrincipal,
-            executionPrincipalVerified,
-            executionCredentialSource,
-            createdAdminUid: adminUid.trim(),
-            createdTenantId: tenantId.trim(),
-          },
-        };
-
-        if (this.simulatedAuditFailure) {
-          throw new Error('SIMULATED_AUDIT_FAILURE: Audit persistence failed during bootstrap.');
-        }
-
-        txn.set(bootstrapMarkerRef, bootstrapMarker);
-        txn.set(tenantRef, newTenant);
-        txn.set(userRef, newAdminUser);
-        txn.set(tenantMemRef, newTenantMembership);
-        txn.set(auditRef, auditRecord);
-
+        const tenantRow = await client.query(
+          "INSERT INTO jano_tenants (tenant_id, status, policy_metadata) VALUES ($1, 'active', '{}'::jsonb) RETURNING *",
+          [params.tenantId]
+        );
+        const facilityMetadata = params.firstFacilityMetadata || {};
+        const facilityRow = await client.query(
+          "INSERT INTO jano_facilities (facility_id, tenant_id, status, facility_metadata) VALUES ($1, $2, 'active', $3::jsonb) RETURNING *",
+          [params.firstFacilityId, params.tenantId, JSON.stringify(facilityMetadata)]
+        );
+        const adminRow = await client.query(
+          `INSERT INTO jano_users (user_id, email, email_normalized, display_name, account_status, metadata)
+           VALUES ($1, $2, $3, $4, 'active', $5::jsonb) RETURNING *`,
+          [params.adminUid, params.adminEmail, params.adminEmail.toLowerCase(), String(facilityMetadata.adminDisplayName || params.adminEmail), JSON.stringify({ displayName: String(facilityMetadata.adminDisplayName || params.adminEmail), primaryRole: 'system_administrator' })]
+        );
+        await client.query('INSERT INTO jano_user_credentials (user_id, password_hash) VALUES ($1, $2)', [params.adminUid, passwordHash]);
+        const tenantMembershipRow = await client.query(
+          `INSERT INTO jano_tenant_memberships (user_id, tenant_id, status, roles, capabilities)
+           VALUES ($1, $2, 'active', $3::text[], $4::text[]) RETURNING *`,
+          [params.adminUid, params.tenantId, ['system_administrator'], ['directory:provision', 'directory:read', 'sync:manage', 'sync:cross_facility']]
+        );
+        const facilityMembershipRow = await client.query(
+          `INSERT INTO jano_facility_memberships (user_id, tenant_id, facility_id, status, capabilities)
+           VALUES ($1, $2, $3, 'active', $4::text[]) RETURNING *`,
+          [params.adminUid, params.tenantId, params.firstFacilityId, ['sync:facility']]
+        );
+        const bootstrappedAt = new Date().toISOString();
+        await client.query(
+          "INSERT INTO jano_system_state (state_key, state_value) VALUES ('bootstrap_marker', $1::jsonb)",
+          [JSON.stringify({ bootstrappedAt, deploymentId, tenantId: params.tenantId, adminUid: params.adminUid })]
+        );
+        const auditLogId = await this.recordAudit(client, {
+          userId: params.initiatingOperator.operatorId,
+          roles: ['bootstrap_operator'],
+          isBootstrapOperator: true,
+        }, 'BOOTSTRAP_FIRST_ADMIN', 'bootstrap', params.adminUid, params.tenantId, null, { adminUid: params.adminUid, facilityId: params.firstFacilityId }, params.reason?.trim() || 'First administrator bootstrap.', {
+          deploymentId,
+          executionPrincipal: params.initiatingOperator.executionPrincipal || null,
+          credentialSource: params.initiatingOperator.executionCredentialSource || 'interactive',
+        });
         return {
-          bootstrappedAt: now,
-          projectId: expectedProjectId.trim(),
-          tenant: newTenant,
-          adminUser: newAdminUser,
-          adminTenantMembership: newTenantMembership,
+          success: true,
           auditLogId,
+          data: {
+            bootstrappedAt,
+            projectId: deploymentId,
+            tenant: mapTenantRow(tenantRow.rows[0]),
+            adminUser: mapUserRow(adminRow.rows[0]),
+            adminTenantMembership: mapTenantMembershipRow(tenantMembershipRow.rows[0]),
+            auditLogId,
+          },
         };
       });
-
-      return {
-        success: true,
-        data: result,
-        auditLogId: result.auditLogId,
-        message: `First administrator '${adminUid}' and root tenant '${tenantId}' bootstrapped successfully.`,
-      };
-    } catch (err: any) {
-      const msg = err.message || '';
-      const prefix = msg.split(':')[0];
-      if (['BOOTSTRAP_ALREADY_COMPLETED'].includes(prefix)) {
-        return { success: false, error: prefix, message: msg.replace(`${prefix}:`, '') };
-      }
-      return { success: false, error: 'BOOTSTRAP_FAILED', message: msg };
+    } catch (error: any) {
+      return { success: false, error: safeErrorCode(error, 'BOOTSTRAP_FAILED'), message: error.message };
     }
   }
 }
 
-// -----------------------------------------------------------------------------
-// Singleton Provisioning Service Instance
-// -----------------------------------------------------------------------------
-let globalProvisioningService: DirectoryProvisioningService | null = null;
-
-export function getDirectoryProvisioningService(): DirectoryProvisioningService {
-  if (!globalProvisioningService) {
-    globalProvisioningService = new DirectoryProvisioningService();
-  }
-  return globalProvisioningService;
+function mapTenantRow(row: any): DirectoryTenant {
+  return { tenantId: row.tenant_id, status: row.status, createdAt: new Date(row.created_at).toISOString(), updatedAt: new Date(row.updated_at).toISOString(), policyMetadata: row.policy_metadata || {} };
+}
+function mapFacilityRow(row: any): DirectoryFacility {
+  return { facilityId: row.facility_id, tenantId: row.tenant_id, status: row.status, createdAt: new Date(row.created_at).toISOString(), updatedAt: new Date(row.updated_at).toISOString(), facilityMetadata: row.facility_metadata || {} };
+}
+function mapUserRow(row: any): DirectoryUserAccount {
+  return { uid: row.user_id, accountStatus: row.account_status, createdAt: new Date(row.created_at).toISOString(), updatedAt: new Date(row.updated_at).toISOString(), revocationVersion: Number(row.revocation_version || 0), metadata: row.metadata || {} };
+}
+function mapTenantMembershipRow(row: any): DirectoryTenantMembership {
+  return { tenantId: row.tenant_id, status: row.status, roles: row.roles || [], capabilities: row.capabilities || [], membershipVersion: Number(row.membership_version || 1), createdAt: new Date(row.created_at).toISOString(), updatedAt: new Date(row.updated_at).toISOString() };
+}
+function mapFacilityMembershipRow(row: any): DirectoryFacilityMembership {
+  return { facilityId: row.facility_id, tenantId: row.tenant_id, status: row.status, capabilities: row.capabilities || [], membershipVersion: Number(row.membership_version || 1), createdAt: new Date(row.created_at).toISOString(), updatedAt: new Date(row.updated_at).toISOString() };
+}
+function safeErrorCode(error: any, fallback: string): string {
+  const message = String(error?.message || '');
+  return /^[A-Z_]+$/.test(message) ? message : fallback;
 }
 
+export function getDirectoryProvisioningService(): DirectoryProvisioningService {
+  return testService || new DirectoryProvisioningService();
+}
+
+let testService: DirectoryProvisioningService | null = null;
 export function setDirectoryProvisioningServiceForTesting(service: DirectoryProvisioningService | null): void {
-  globalProvisioningService = service;
+  testService = service;
 }

@@ -8,7 +8,7 @@
  * 2. Cloned, serialized, or shallow-copied objects are strictly rejected (reference identity enforced).
  * 3. Tampering with registered non-admin principals cannot elevate privileges.
  * 4. Genuine development principals work in development/test environment.
- * 5. Production mode blocks development principals while allowing genuine Firebase-authenticated administrators.
+ * 5. Production mode blocks development principals while allowing genuine Jano-authenticated administrators.
  * 6. HTTP middleware (requireLedgerRecoveryAuth) strictly enforces trusted principal provenance.
  */
 
@@ -242,29 +242,29 @@ async function runStage3243Tests() {
       assert.strictEqual(serverLedger.getOperationalState(), 'NORMAL');
     });
 
-    await test('10. Genuine Firebase authenticated system_administrator is authorized', () => {
-      // Simulate server-authenticated principal minted from verified Firebase ID token
-      const firebaseSysAdmin = registerServerAuthenticatedPrincipal({
-        userId: 'firebase-uid-sysadmin-99',
-        provider: 'firebase_auth' as const,
+    await test('10. Genuine Jano authenticated system_administrator is authorized', () => {
+      // Simulate server-authenticated principal minted from verified Jano PostgreSQL session
+      const janoSysAdmin = registerServerAuthenticatedPrincipal({
+        userId: 'jano-uid-sysadmin-99',
+        provider: 'jano_postgres' as const,
         roles: ['system_administrator'],
         facilityIds: ['fac-addis-ababa-demo-referral'],
-        email: 'sysadmin@firebase.local',
+        email: 'sysadmin@jano.local',
       });
 
-      assert.strictEqual(isServerAuthenticatedPrincipal(firebaseSysAdmin), true);
-      assert.strictEqual(isAuthorizedForLedgerRecovery(firebaseSysAdmin), true);
+      assert.strictEqual(isServerAuthenticatedPrincipal(janoSysAdmin), true);
+      assert.strictEqual(isAuthorizedForLedgerRecovery(janoSysAdmin), true);
 
       // Non-admin Firebase principal is rejected
-      const firebaseClinician = registerServerAuthenticatedPrincipal({
-        userId: 'firebase-uid-doc-88',
-        provider: 'firebase_auth' as const,
+      const janoClinician = registerServerAuthenticatedPrincipal({
+        userId: 'jano-uid-doc-88',
+        provider: 'jano_postgres' as const,
         roles: ['clinician'],
         facilityIds: ['fac-addis-ababa-demo-referral'],
-        email: 'doc@firebase.local',
+        email: 'doc@jano.local',
       });
 
-      assert.strictEqual(isAuthorizedForLedgerRecovery(firebaseClinician), false);
+      assert.strictEqual(isAuthorizedForLedgerRecovery(janoClinician), false);
     });
 
     await test('11. In production mode, development principals are strictly rejected', () => {
@@ -279,18 +279,18 @@ async function runStage3243Tests() {
           'Development principal must be rejected in production mode'
         );
 
-        // However, genuine Firebase authenticated administrator remains authorized in production
-        const prodFirebaseAdmin = registerServerAuthenticatedPrincipal({
+        // However, genuine Jano authenticated administrator remains authorized in production
+        const prodJanoAdmin = registerServerAuthenticatedPrincipal({
           userId: 'firebase-prod-sysadmin-01',
-          provider: 'firebase_auth' as const,
+          provider: 'jano_postgres' as const,
           roles: ['system_administrator'],
           facilityIds: ['fac-addis-ababa-demo-referral'],
         });
 
         assert.strictEqual(
-          isAuthorizedForLedgerRecovery(prodFirebaseAdmin),
+          isAuthorizedForLedgerRecovery(prodJanoAdmin),
           true,
-          'Firebase authenticated admin must be authorized in production mode'
+          'Jano authenticated admin must be authorized in production mode'
         );
       } finally {
         process.env.NODE_ENV = prevEnv;

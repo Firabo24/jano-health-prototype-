@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
 
 const regressionSuites = [
+  'test/security-hardening.test.ts',
+  'test/stage-1-auth-ai-security.test.ts',
+  'test/postgres-auth.test.ts',
   'test/offline-architecture.test.ts',
   'test/failure-recovery.test.ts',
-  'test/security-hardening.test.ts',
   'test/multi-role-security.test.ts',
   'test/clinical-core-patient.test.ts',
   'test/clinical-core-encounters.test.ts',
@@ -24,7 +26,6 @@ const regressionSuites = [
   'test/v21-production-readiness.test.ts',
   'test/v22-clinical-validation-safety.test.ts',
   'test/v23-controlled-pilot.test.ts',
-  'test/stage-1-auth-ai-security.test.ts',
   'test/stage-2-sync-facility-isolation.test.ts',
   'test/stage-3-persistence-durability.test.ts',
   'test/stage-3-2-corruption-recovery-gate.test.ts',
@@ -43,8 +44,6 @@ const regressionSuites = [
   'test/stage-3-2-5-8-1-2-write-ack-and-migration-race.test.ts',
   'test/stage-3-2-5-8-1-4-cleanup-safety-and-admin-acks.test.ts',
   'test/stage-3-2-5-8-1-12-runtime-protection-and-readiness.test.ts',
-  'test/stage-3-2-5-8-1-13-firestore-backend.test.ts',
-  'test/stage-3-2-5-8-1-13-2-unified-backend-routing.test.ts',
   'test/test-all-flows.ts',
 ];
 

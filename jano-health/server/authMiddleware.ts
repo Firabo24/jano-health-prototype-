@@ -2,25 +2,23 @@
  * Jano Health - Server Authentication & Authorization Middleware
  * 
  * Strict enterprise security boundary:
- * - Production: Verifies Firebase ID tokens, fails closed, rejects development identities.
+ * - Production: Verifies Jano-managed PostgreSQL sessions, fails closed, rejects development identities.
  * - Development: Accepts authenticated development principals with explicit tokens.
  * - Zero trust for raw, arbitrary client-supplied x-user-id headers.
  * - Server-authoritative facility verification (facility ID is context, not authorization).
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { initializeApp, getApps, App, cert, applicationDefault } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { getActiveDatabaseSession } from './authSessions';
 import { serverLedger, isAuthorizedForLedgerRecovery } from './serverLedger';
 import { registerServerAuthenticatedPrincipal } from './trustedPrincipal';
 import { getAuthorizationDirectory } from './authorizationDirectory';
 import { ROLE_DEFINITIONS } from '../src/domain/permissions';
 import type { RoleType } from '../src/domain/types';
-import { JANO_FIREBASE_PROJECT_ID } from '../src/services/security/firebaseConfig';
 
 export interface AuthenticatedPrincipal {
   userId: string;
-  provider: 'local_development' | 'firebase_auth';
+  provider: 'local_development' | 'jano_postgres';
   roles: string[];
   facilityIds: string[];
   email?: string;
@@ -60,109 +58,6 @@ export function resolvePrimaryAuthorizedRole(
     : roles.length === 1 ? roles[0] : null;
   if (!requested || !roles.includes(requested as RoleType)) return null;
   return { roles, primaryRole: requested as RoleType };
-}
-
-// ---------------------------------------------------------------------------
-// Production Firebase Admin Verifier Initialization & Lifecycle Management
-// ---------------------------------------------------------------------------
-let firebaseAdminApp: App | null = null;
-let firebaseInitAttempted = false;
-let firebaseInitError: string | null = null;
-
-export function getFirebaseAdminApp(): App | null {
-  if (firebaseAdminApp) {
-    return firebaseAdminApp;
-  }
-  if (firebaseInitAttempted) {
-    return firebaseAdminApp;
-  }
-  firebaseInitAttempted = true;
-
-  try {
-    const expectedProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || JANO_FIREBASE_PROJECT_ID;
-    const existingApps = getApps();
-    if (existingApps && existingApps.length > 0) {
-      const matchingApp = existingApps.find(
-        (candidate) => candidate.options.projectId === expectedProjectId
-      );
-      if (!matchingApp) {
-        firebaseInitError = 'An initialized Firebase Admin app does not match FIREBASE_PROJECT_ID.';
-        console.error('[Firebase Admin] Project identity mismatch.');
-        return null;
-      }
-      firebaseAdminApp = matchingApp;
-      return firebaseAdminApp;
-    }
-
-    const saEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
-    const configEnv = process.env.FIREBASE_CONFIG;
-    const gCredsEnv = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-
-    if (saEnv) {
-      try {
-        const parsed = JSON.parse(saEnv);
-        const expectedProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || JANO_FIREBASE_PROJECT_ID;
-        if (parsed.project_id !== expectedProjectId) {
-          firebaseInitError = 'Firebase service-account project_id does not match the configured Jano Firebase project.';
-          console.error('[Firebase Admin] Service-account project identity mismatch.');
-          return null;
-        }
-        firebaseAdminApp = initializeApp({
-          credential: cert(parsed),
-          projectId: expectedProjectId || parsed.project_id,
-        });
-        return firebaseAdminApp;
-      } catch (parseErr: any) {
-        console.error('[Firebase Admin] Failed parsing FIREBASE_SERVICE_ACCOUNT JSON:', parseErr?.message);
-        firebaseInitError = `Malformed FIREBASE_SERVICE_ACCOUNT: ${parseErr?.message}`;
-        return null;
-      }
-    } else if (configEnv) {
-      try {
-        const parsed = JSON.parse(configEnv);
-        const configProjectId = parsed.projectId || parsed.project_id;
-        if (configProjectId && configProjectId !== expectedProjectId) {
-          firebaseInitError = 'FIREBASE_CONFIG project ID does not match the configured Jano Firebase project.';
-          console.error('[Firebase Admin] FIREBASE_CONFIG project identity mismatch.');
-          return null;
-        }
-        firebaseAdminApp = initializeApp({
-          credential: applicationDefault(),
-          projectId: expectedProjectId,
-        });
-        return firebaseAdminApp;
-      } catch (parseErr: any) {
-        console.error('[Firebase Admin] Failed parsing FIREBASE_CONFIG JSON:', parseErr?.message);
-        firebaseInitError = `Malformed FIREBASE_CONFIG: ${parseErr?.message}`;
-        return null;
-      }
-    } else if (gCredsEnv || process.env.FIREBASE_PROJECT_ID) {
-      try {
-        firebaseAdminApp = initializeApp({
-          credential: applicationDefault(),
-          projectId: expectedProjectId,
-        });
-        return firebaseAdminApp;
-      } catch (appErr: any) {
-        console.error('[Firebase Admin] Failed initializeApp with applicationDefault:', appErr?.message);
-        firebaseInitError = appErr?.message;
-        return null;
-      }
-    } else {
-      firebaseInitError = 'No Firebase credentials found in environment (FIREBASE_SERVICE_ACCOUNT, FIREBASE_CONFIG, or GOOGLE_APPLICATION_CREDENTIALS).';
-      return null;
-    }
-  } catch (err: any) {
-    console.error('[Firebase Admin] Initialization failed:', err?.message);
-    firebaseInitError = err?.message;
-    return null;
-  }
-}
-
-export function resetFirebaseAdminForTesting(): void {
-  firebaseAdminApp = null;
-  firebaseInitAttempted = false;
-  firebaseInitError = null;
 }
 
 /**
@@ -432,158 +327,99 @@ export function isProductionMode(): boolean {
  * Rejects unauthenticated requests and refuses to blindly trust client headers like x-user-id.
  */
 export async function authenticateRequest(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const authHeader = req.headers['authorization'] || '';
-  const devTokenHeader = (req.headers['x-dev-token'] as string) || '';
-  const isProd = isProductionMode();
-
-  let token = '';
-  if (authHeader.startsWith('Bearer ')) {
-    token = authHeader.substring(7).trim();
-  } else if (devTokenHeader) {
-    token = devTokenHeader.trim();
-  }
-
-  // In production mode: Firebase authentication is MANDATORY and MUST fail closed
-  if (isProd) {
-    if (!token) {
-      res.status(401).json({
-        error: 'UNAUTHENTICATED',
-        message: 'Production authentication required: missing Bearer authorization token.',
-      });
-      return;
-    }
-
-    // Explicitly reject development tokens in production mode
-    if (token.startsWith('dev-offline-token-') || token in DEVELOPMENT_PRINCIPALS) {
-      res.status(401).json({
-        error: 'INVALID_CREDENTIALS',
-        message: 'Development tokens are strictly forbidden in production mode.',
-      });
-      return;
-    }
-
-    // In production environment: initialize and execute Firebase Admin ID token verification
-    const app = getFirebaseAdminApp();
-    if (!app) {
-      res.status(401).json({
-        error: 'PRODUCTION_AUTH_FAIL_CLOSED',
-        message: 'Firebase Authentication is unconfigured in production environment. Privileged access denied.',
-      });
-      return;
-    }
-
-    try {
-      const decodedToken = await getAuth(app).verifyIdToken(token, true);
-      const uid = decodedToken.uid;
-      const email = decodedToken.email || '';
-
-      // Server-authoritative resolution via persistent Firestore Authorization Directory
-      const authDir = getAuthorizationDirectory();
-      const explicitTenantId =
-        (req.headers['x-tenant-id'] as string) ||
-        (decodedToken.tenantId as string) ||
-        (decodedToken.tenant_id as string) ||
-        undefined;
-
-      const tenantContext = await authDir.resolveActiveTenantContext(uid, explicitTenantId);
-      if (!tenantContext.authorized) {
-        res.status(403).json({
-          error: tenantContext.code || 'UNAUTHORIZED_PRINCIPAL',
-          message: tenantContext.message || 'Authorization directory validation failed.',
+  try {
+    if (isProductionMode()) {
+      const session = await getActiveDatabaseSession(req);
+      if (!session) {
+        res.status(401).json({
+          error: 'UNAUTHENTICATED',
+          message: 'A valid Jano session is required. Sign in again.',
         });
         return;
       }
 
-      const membershipRoles = tenantContext.tenantMembership?.roles;
-      const accountMetadata = tenantContext.account?.metadata || {};
-      const roleResolution = resolvePrimaryAuthorizedRole(membershipRoles, accountMetadata.primaryRole);
+      const authDir = getAuthorizationDirectory();
+      const explicitTenantId = (req.headers['x-tenant-id'] as string | undefined)?.trim() || undefined;
+      const tenantContext = await authDir.resolveActiveTenantContext(session.userId, explicitTenantId);
+      if (!tenantContext.authorized || !tenantContext.tenantId) {
+        res.status(403).json({
+          error: tenantContext.code || 'UNAUTHORIZED_PRINCIPAL',
+          message: tenantContext.message || 'Jano authorization directory validation failed.',
+        });
+        return;
+      }
+
+      const roles = tenantContext.tenantMembership?.roles || [];
+      const metadata = tenantContext.account?.metadata || {};
+      const roleResolution = resolvePrimaryAuthorizedRole(roles, metadata.primaryRole);
       if (!roleResolution) {
         res.status(403).json({
           error: 'ROLE_ASSIGNMENT_REQUIRED',
-          message: 'An active, recognized Jano role is required. Multi-role accounts must define metadata.primaryRole.',
+          message: 'An active recognized Jano role is required. Multi-role accounts must define metadata.primaryRole.',
         });
         return;
       }
 
-      const permittedFacilities = await authDir.resolvePermittedFacilityIds(uid, tenantContext.tenantId!);
-      const displayName = [
-        accountMetadata.displayName,
-        accountMetadata.fullName,
-        (decodedToken as any).name,
-      ].find((value) => typeof value === 'string' && value.trim()) || email;
+      const facilityIds = await authDir.resolvePermittedFacilityIds(session.userId, tenantContext.tenantId);
+      if (facilityIds.length === 0) {
+        res.status(403).json({
+          error: 'FACILITY_MEMBERSHIP_REQUIRED',
+          message: 'No active facility membership is assigned to this Jano account.',
+        });
+        return;
+      }
 
       req.authenticatedPrincipal = registerServerAuthenticatedPrincipal({
-        userId: uid,
-        provider: 'firebase_auth',
+        userId: session.userId,
+        provider: 'jano_postgres',
         roles: roleResolution.roles,
         primaryRole: roleResolution.primaryRole,
-        facilityIds: permittedFacilities,
-        email,
-        displayName: String(displayName),
-        tenantId: tenantContext.tenantId!,
+        facilityIds,
+        email: session.email,
+        displayName: session.displayName || session.email,
+        tenantId: tenantContext.tenantId,
         accountStatus: tenantContext.account?.accountStatus || 'active',
-        syncCapabilities: Array.isArray(tenantContext.tenantMembership?.capabilities)
-          ? tenantContext.tenantMembership.capabilities.filter((capability) => typeof capability === 'string')
-          : [],
+        syncCapabilities: tenantContext.tenantMembership?.capabilities || [],
       });
-
+      (req as any).authSession = session;
       next();
       return;
-    } catch (verifyErr: any) {
-      const errMsg = String(verifyErr?.message || '');
-      const errCode = String(verifyErr?.code || '');
+    }
 
-      if (errCode === 'auth/id-token-expired') {
-        res.status(401).json({
-          error: 'TOKEN_EXPIRED',
-          message: 'Firebase ID token has expired. Please refresh credentials.',
-        });
-        return;
-      }
+    const authHeader = req.headers['authorization'] || '';
+    const devTokenHeader = (req.headers['x-dev-token'] as string) || '';
+    const token = authHeader.startsWith('Bearer ')
+      ? authHeader.substring(7).trim()
+      : devTokenHeader.trim();
 
-      if (errCode === 'auth/id-token-revoked') {
-        res.status(401).json({
-          error: 'TOKEN_REVOKED',
-          message: 'Firebase ID token has been revoked.',
-        });
-        return;
-      }
-
+    let resolvedPrincipal: AuthenticatedPrincipal | undefined;
+    if (token.startsWith('dev-offline-token-')) {
+      resolvedPrincipal = DEVELOPMENT_PRINCIPALS[token.replace('dev-offline-token-', '')];
+    } else if (token in DEVELOPMENT_PRINCIPALS) {
+      resolvedPrincipal = DEVELOPMENT_PRINCIPALS[token];
+    }
+    if (!resolvedPrincipal) {
       res.status(401).json({
         error: 'UNAUTHENTICATED',
-        message: `Invalid Firebase ID token: ${errMsg}`,
+        message: 'Missing or invalid authentication credentials. Please sign in.',
       });
       return;
     }
-  }
 
-  // In development mode: Validate development session / token
-  // If no token is provided, check if valid dev token pattern or fallback to default test identity
-  let resolvedPrincipal: AuthenticatedPrincipal | undefined;
-
-  if (token.startsWith('dev-offline-token-')) {
-    const userId = token.replace('dev-offline-token-', '');
-    resolvedPrincipal = DEVELOPMENT_PRINCIPALS[userId];
-  } else if (token in DEVELOPMENT_PRINCIPALS) {
-    resolvedPrincipal = DEVELOPMENT_PRINCIPALS[token];
-  }
-
-  // Never trust x-user-id header alone without valid authentication token
-  if (!resolvedPrincipal) {
-    res.status(401).json({
-      error: 'UNAUTHENTICATED',
-      message: 'Missing or invalid authentication credentials. Please sign in.',
+    req.authenticatedPrincipal = registerServerAuthenticatedPrincipal({
+      ...resolvedPrincipal,
+      tenantId: resolvedPrincipal.tenantId || serverLedger.getUserTenant(resolvedPrincipal.userId),
+      accountStatus: resolvedPrincipal.accountStatus || serverLedger.getUserAccountStatus(resolvedPrincipal.userId),
+      syncCapabilities: resolvedPrincipal.syncCapabilities || serverLedger.getUserSyncCapabilities(resolvedPrincipal.userId),
     });
-    return;
+    next();
+  } catch (error: any) {
+    console.error('[Jano Auth] Session verification failed:', error?.message || 'Unknown error');
+    res.status(503).json({
+      error: 'AUTH_SERVICE_UNAVAILABLE',
+      message: 'Jano could not verify the current session. Access remains blocked.',
+    });
   }
-
-  req.authenticatedPrincipal = registerServerAuthenticatedPrincipal({
-    ...resolvedPrincipal,
-    tenantId: resolvedPrincipal.tenantId || serverLedger.getUserTenant(resolvedPrincipal.userId),
-    accountStatus: resolvedPrincipal.accountStatus || serverLedger.getUserAccountStatus(resolvedPrincipal.userId),
-    syncCapabilities: resolvedPrincipal.syncCapabilities || serverLedger.getUserSyncCapabilities(resolvedPrincipal.userId),
-  });
-  next();
 }
 
 /**
@@ -591,7 +427,7 @@ export async function authenticateRequest(req: Request, res: Response, next: Nex
  * Authorizes sync requests with server-controlled tenant, facility, account status,
  * and capability checks. Rejects unauthorized multi-facility scope and actor spoofing.
  */
-export function requireSyncAuthorization(req: Request, res: Response, next: NextFunction): void {
+export async function requireSyncAuthorization(req: Request, res: Response, next: NextFunction): Promise<void> {
   const principal = req.authenticatedPrincipal;
   if (!principal) {
     res.status(401).json({
@@ -634,6 +470,72 @@ export function requireSyncAuthorization(req: Request, res: Response, next: Next
     });
     return;
   }
+  if (isProductionMode()) {
+    try {
+      const directory = getAuthorizationDirectory();
+      if (req.method === 'GET') {
+        const requestedFacility = String(req.query.facilityId || '');
+        if (requestedFacility === 'all' || requestedFacility === '*') {
+          const canCross = await directory.hasCrossFacilityCapability(principal.userId, tenantId);
+          if (!canCross) {
+            res.status(403).json({ error: 'CROSS_FACILITY_ACCESS_DENIED', message: 'Cross-facility synchronization capability is required.' });
+            return;
+          }
+          const active = await directory.getActiveFacilitiesForTenant(tenantId);
+          if (active.length === 0) {
+            res.status(403).json({ error: 'FACILITY_MEMBERSHIP_REQUIRED', message: 'No active facilities exist in this tenant.' });
+            return;
+          }
+        } else if (requestedFacility) {
+          const access = await directory.validateFacilityAccess(principal.userId, tenantId, requestedFacility);
+          if (!access.authorized) {
+            res.status(403).json({ error: access.code || 'FACILITY_ACCESS_FORBIDDEN', message: access.message || 'Facility access denied.' });
+            return;
+          }
+        } else if (principal.facilityIds.length === 0) {
+          res.status(403).json({ error: 'FACILITY_MEMBERSHIP_REQUIRED', message: 'An active facility membership is required.' });
+          return;
+        }
+        next();
+        return;
+      }
+
+      if (req.method === 'POST') {
+        const { deviceId, events } = req.body || {};
+        if (typeof deviceId !== 'string' || deviceId.trim().length === 0) {
+          res.status(400).json({ error: 'INVALID_REQUEST', message: 'Sync push request must include a valid deviceId string.' });
+          return;
+        }
+        const eventList = Array.isArray(events) ? events : [];
+        if (eventList.length > 250) {
+          res.status(413).json({ error: 'BATCH_SIZE_EXCEEDS_TRANSACTION_LIMIT', message: 'Sync batches are limited to 250 events.' });
+          return;
+        }
+        const delegation = principal.roles.includes('system_administrator')
+          || Boolean(principal.syncCapabilities?.includes('sync:delegation'));
+        for (const event of eventList) {
+          if (!event || typeof event !== 'object' || typeof event.facilityId !== 'string' || event.facilityId.trim().length === 0) {
+            res.status(400).json({ error: 'MALFORMED_EVENT_BATCH', message: 'Every sync event must include a facility ID.' });
+            return;
+          }
+          const assertedActor = event.actorId || event.metadata?.actorId;
+          if (assertedActor && assertedActor !== principal.userId && !delegation) {
+            res.status(403).json({ error: 'ACTOR_ATTRIBUTION_FORBIDDEN', message: 'Sync event actor must match the authenticated Jano identity.' });
+            return;
+          }
+        }
+        // Tenant, facility and membership are revalidated with row locks in the
+        // same PostgreSQL transaction that commits the ledger mutations.
+        next();
+        return;
+      }
+    } catch (error: any) {
+      console.error('[Jano Sync Auth] PostgreSQL authorization lookup failed:', error?.message || 'Unknown error');
+      res.status(503).json({ error: 'AUTHORIZATION_DIRECTORY_UNAVAILABLE', message: 'Jano could not verify synchronization authorization.' });
+      return;
+    }
+  }
+
   const hasCrossFacility = (principal.syncCapabilities && principal.syncCapabilities.includes('sync:cross_facility'))
     || (!isProductionMode() && serverLedger.hasCrossFacilitySyncCapability(principal.userId));
 
@@ -770,72 +672,83 @@ export function requireSyncAuthorization(req: Request, res: Response, next: Next
  * Never trusts client-supplied facilityId as proof of authority.
  * Independently validates that the authenticated principal has permission for the facility.
  */
-export function requireFacilityAuthorization(req: Request, res: Response, next: NextFunction): void {
+export async function requireFacilityAuthorization(req: Request, res: Response, next: NextFunction): Promise<void> {
   const principal = req.authenticatedPrincipal;
   if (!principal) {
-    res.status(401).json({
-      error: 'UNAUTHENTICATED',
-      message: 'Authentication required before facility authorization check.',
-    });
+    res.status(401).json({ error: 'UNAUTHENTICATED', message: 'Authentication required before facility authorization check.' });
     return;
   }
-
-  if (principal.accountStatus === 'suspended') {
+  if (principal.accountStatus !== 'active') {
     res.status(403).json({
-      error: 'ACCOUNT_SUSPENDED',
-      message: `Principal '${principal.userId}' account is suspended.`,
+      error: principal.accountStatus === 'suspended' ? 'ACCOUNT_SUSPENDED' : 'ACCOUNT_REVOKED',
+      message: 'Jano account is not active.',
     });
     return;
   }
 
-  if (principal.accountStatus === 'revoked') {
-    res.status(403).json({
-      error: 'ACCOUNT_REVOKED',
-      message: `Principal '${principal.userId}' account has been revoked.`,
-    });
-    return;
+  const requestedFacilityId = String(req.query.facilityId || req.body?.facilityId || '').trim();
+  if (isProductionMode()) {
+    try {
+      const directory = getAuthorizationDirectory();
+      if (!principal.tenantId) {
+        res.status(403).json({ error: 'TENANT_IDENTITY_MISSING', message: 'An active tenant assignment is required.' });
+        return;
+      }
+      if (!requestedFacilityId) {
+        if (principal.facilityIds.length === 0) {
+          res.status(403).json({ error: 'FACILITY_MEMBERSHIP_REQUIRED', message: 'An active facility membership is required.' });
+          return;
+        }
+        next();
+        return;
+      }
+      if (requestedFacilityId === 'all' || requestedFacilityId === '*') {
+        const canCross = await directory.hasCrossFacilityCapability(principal.userId, principal.tenantId);
+        if (!canCross) {
+          res.status(403).json({ error: 'CROSS_FACILITY_ACCESS_DENIED', message: 'Cross-facility access is not granted.' });
+          return;
+        }
+        next();
+        return;
+      }
+      const access = await directory.validateFacilityAccess(principal.userId, principal.tenantId, requestedFacilityId);
+      if (!access.authorized) {
+        res.status(403).json({ error: access.code || 'FACILITY_ACCESS_FORBIDDEN', message: access.message || 'Facility access denied.' });
+        return;
+      }
+      next();
+      return;
+    } catch (error: any) {
+      console.error('[Jano Facility Auth] Directory lookup failed:', error?.message || 'Unknown error');
+      res.status(503).json({ error: 'AUTHORIZATION_DIRECTORY_UNAVAILABLE', message: 'Facility authorization could not be verified.' });
+      return;
+    }
   }
 
-  // Extract requested facility context from query or body (do not trust arbitrary caller headers)
-  const requestedFacilityId = (req.query.facilityId as string) || req.body?.facilityId;
-
-  // If no specific facility requested, verify principal has at least one active facility
   if (!requestedFacilityId) {
     if (!principal.facilityIds || principal.facilityIds.length === 0) {
-      res.status(403).json({
-        error: 'FACILITY_AUTHORIZATION_DENIED',
-        message: `Principal '${principal.userId}' is not associated with any healthcare facility.`,
-      });
+      res.status(403).json({ error: 'FACILITY_AUTHORIZATION_DENIED', message: 'Principal has no facility membership.' });
       return;
     }
     next();
     return;
   }
 
-  // If 'all' is requested, require explicit cross-facility capability
   if (requestedFacilityId === 'all' || requestedFacilityId === '*') {
     const hasCrossFacility = (principal.syncCapabilities && principal.syncCapabilities.includes('sync:cross_facility'))
       || serverLedger.hasCrossFacilitySyncCapability(principal.userId);
     if (!hasCrossFacility) {
-      res.status(403).json({
-        error: 'CROSS_FACILITY_ACCESS_DENIED',
-        message: `Principal '${principal.userId}' lacks explicit cross-facility authorization.`,
-      });
+      res.status(403).json({ error: 'CROSS_FACILITY_ACCESS_DENIED', message: 'Explicit cross-facility capability is required.' });
       return;
     }
     next();
     return;
   }
 
-  const isAuthorized = serverLedger.verifyFacilityAccess(principal.userId, requestedFacilityId, principal.tenantId);
-  if (!isAuthorized) {
-    res.status(403).json({
-      error: 'FACILITY_ACCESS_FORBIDDEN',
-      message: `Access denied: Principal '${principal.userId}' is not authorized to access or mutate facility '${requestedFacilityId}'.`,
-    });
+  if (!serverLedger.verifyFacilityAccess(principal.userId, requestedFacilityId, principal.tenantId)) {
+    res.status(403).json({ error: 'FACILITY_ACCESS_FORBIDDEN', message: 'Facility access denied.' });
     return;
   }
-
   next();
 }
 
@@ -926,7 +839,7 @@ export function requireLedgerRecoveryAuth(req: Request, res: Response, next: Nex
 
 /**
  * Directory Administration Authorization Middleware
- * Authorizes operations on the persistent Firestore directory.
+ * Authorizes operations on the persistent PostgreSQL directory.
  * Fails closed in production if local development principals are used.
  * Requires system_administrator, tenant_administrator, facility_administrator, or directory:provision capability.
  */

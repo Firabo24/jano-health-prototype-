@@ -11,7 +11,7 @@
 
 export interface ValidatedPrincipalData {
   readonly userId: string;
-  readonly provider: 'local_development' | 'firebase_auth';
+  readonly provider: 'local_development' | 'jano_postgres';
   readonly roles: readonly string[];
   readonly facilityIds: readonly string[];
   readonly email?: string;
@@ -54,8 +54,8 @@ export function registerServerAuthenticatedPrincipal<T extends object>(
     ? p.syncCapabilities.filter((c: unknown) => typeof c === 'string')
     : undefined;
 
-  const provider: 'local_development' | 'firebase_auth' =
-    p.provider === 'firebase_auth' ? 'firebase_auth' : 'local_development';
+  const provider: 'local_development' | 'jano_postgres' =
+    p.provider === 'jano_postgres' ? 'jano_postgres' : 'local_development';
 
   const validatedData: ValidatedPrincipalData = {
     userId,
