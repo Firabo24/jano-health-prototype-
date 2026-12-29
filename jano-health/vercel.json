@@ -4,7 +4,7 @@
   "buildCommand": "bun run build",
   "functions": {
     "server.ts": {
-      "includeFiles": "dist/**"
+      "includeFiles": "dist/server.cjs"
     }
   },
   "git": {
