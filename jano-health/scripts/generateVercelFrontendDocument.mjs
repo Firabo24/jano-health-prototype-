@@ -4,7 +4,6 @@ import path from 'node:path';
 const projectRoot = process.cwd();
 const distDirectory = path.join(projectRoot, 'dist');
 const sourcePath = path.join(distDirectory, 'index.html');
-const assetsDirectory = path.join(distDirectory, 'assets');
 const serverDirectory = path.join(projectRoot, 'server');
 const generatedDocumentPath = path.join(serverDirectory, 'frontendDocument.generated.ts');
 const generatedAssetsPath = path.join(serverDirectory, 'frontendAssets.generated.ts');
@@ -54,17 +53,20 @@ if (!html.trim()) {
   throw new Error(`Vite produced an empty frontend document at ${sourcePath}`);
 }
 
-const assetFiles = await listFiles(assetsDirectory);
+const outputFiles = await listFiles(distDirectory);
 const assets = {};
 let totalBytes = 0;
 
-for (const absolutePath of assetFiles) {
+for (const absolutePath of outputFiles) {
+  const relativePath = path.relative(distDirectory, absolutePath).split(path.sep).join('/');
+  const basename = path.posix.basename(relativePath);
   const extension = path.extname(absolutePath).toLowerCase();
 
-  // Never ship source maps through the public asset manifest.
-  if (extension === '.map') continue;
+  // The HTML is embedded separately; source maps and server bundles are not public assets.
+  if (relativePath === 'index.html' || extension === '.map' || basename.startsWith('server.')) {
+    continue;
+  }
 
-  const relativePath = path.relative(distDirectory, absolutePath).split(path.sep).join('/');
   const publicPath = `/${relativePath}`;
   const body = await readFile(absolutePath);
   totalBytes += body.byteLength;
@@ -82,7 +84,7 @@ for (const absolutePath of assetFiles) {
 }
 
 if (Object.keys(assets).length === 0) {
-  throw new Error(`Vite produced no deployable frontend assets in ${assetsDirectory}`);
+  throw new Error(`Vite produced no deployable frontend assets in ${distDirectory}`);
 }
 
 await mkdir(serverDirectory, { recursive: true });
@@ -107,4 +109,4 @@ await writeFile(
   'utf8'
 );
 
-console.log(`[Jano Vercel] Embedded frontend document and ${Object.keys(assets).length} assets (${totalBytes.toLocaleString()} bytes).`);
+console.log(`[Jano Vercel] Embedded frontend document and ${Object.keys(assets).length} files (${totalBytes.toLocaleString()} bytes).`);
