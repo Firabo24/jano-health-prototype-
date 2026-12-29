@@ -28,7 +28,7 @@ async function run(): Promise<void> {
   await withServer(app, async (origin) => {
     const root = await fetch(origin + '/');
     assert.equal(root.status, 200, 'GET / must return the bundled SPA document');
-    assert.match(root.headers.get('content-type') || '', /text\\/html/i);
+    assert.match(root.headers.get('content-type') || '', /text\/html/i);
     assert.equal(await root.text(), indexHtml);
 
     const clientRoute = await fetch(origin + '/dashboard/patients');
